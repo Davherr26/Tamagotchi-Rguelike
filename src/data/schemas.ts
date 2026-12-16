@@ -26,7 +26,14 @@ const positivo = z.number().int().positive();
 // ---------- Configuración ----------
 export const configSchema = obj({
   idioma: z.enum(['es', 'en']),
+});
+
+// ---------- Balance (todos los valores numéricos ajustables) ----------
+export const balanceSchema = obj({
+  /** Tamaño de mano base. */
   cartasEnMano: positivo,
+  /** K de la armadura: daño recibido = daño × K / (K + armadura). */
+  armaduraK: z.number().positive(),
 });
 
 // ---------- Estados alterados ----------
@@ -38,7 +45,7 @@ export const estadoSchema = obj({
 });
 
 // ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
-export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado'] as const;
+export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'aumentarMano', 'barajarMazo', 'buscarCarta'] as const;
 
 export const efectoSchema = z.discriminatedUnion(
   'tipo',
@@ -47,6 +54,9 @@ export const efectoSchema = z.discriminatedUnion(
     obj({ tipo: z.literal('armadura'), cantidad: positivo }),
     obj({ tipo: z.literal('curar'), cantidad: positivo }),
     obj({ tipo: z.literal('aplicarEstado'), estado: idSchema, cantidad: positivo.default(1) }),
+    obj({ tipo: z.literal('aumentarMano'), cantidad: positivo }),
+    obj({ tipo: z.literal('barajarMazo') }),
+    obj({ tipo: z.literal('buscarCarta'), carta: idSchema }),
   ],
   { error: () => `tipo de efecto desconocido; los válidos son: ${TIPOS_EFECTO.join(', ')}` },
 );
@@ -74,6 +84,8 @@ export const atributosSchema = obj({
   daño: z.number().positive(),
   velocidad: entero.min(0),
   armadura: entero.min(0),
+  /** Reducción de daño pasiva (0.2 = 20 %). Se combina con la armadura multiplicando. */
+  reduccionDaño: z.number().min(0).lt(1, 'la reducción debe ser menor que 1 (nunca 100 %)').default(0),
 });
 
 // ---------- Mascotas ----------
@@ -143,6 +155,7 @@ export const desbloqueoSchema = obj({
 /** Archivo de /data → esquema de su contenido. */
 export const ARCHIVOS = {
   config: { archivo: 'config.json', schema: configSchema },
+  balance: { archivo: 'balance.json', schema: balanceSchema },
   estados: { archivo: 'estados.json', schema: z.array(estadoSchema) },
   cartas: { archivo: 'cartas.json', schema: z.array(cartaSchema) },
   mascotas: { archivo: 'mascotas.json', schema: z.array(mascotaSchema) },

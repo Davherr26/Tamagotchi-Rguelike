@@ -1,5 +1,4 @@
 {
-  "_nota": "Constantes generales del juego.",
-  "idioma": "es",
-  "cartasEnMano": 5
+  "_nota": "Opciones generales. Los valores de balance van en balance.json.",
+  "idioma": "es"
 }

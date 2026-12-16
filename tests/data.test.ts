@@ -1,17 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadGameData } from '../src/data/loader';
-
-/** Lee los JSON reales de /data, igual que hace el juego. */
-function realFiles(): Record<string, string> {
-  const dir = join(process.cwd(), 'data');
-  const files: Record<string, string> = {};
-  for (const name of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
-    files[name] = readFileSync(join(dir, name), 'utf8');
-  }
-  return files;
-}
+import { realFiles } from './helpers';
 
 /** Copia de los datos reales con un archivo modificado. */
 function withFile(name: string, edit: (json: any) => any): Record<string, string> {
@@ -32,7 +21,7 @@ describe('datos reales de /data', () => {
   it('son válidos', () => {
     const result = loadGameData(realFiles());
     if (!result.ok) throw new Error(result.errors.join('\n'));
-    expect(result.data.config.cartasEnMano).toBe(5);
+    expect(result.data.balance.cartasEnMano).toBe(5);
     expect(result.data.recorridos.map((r) => r.id)).toContain('el_parque');
   });
 });
@@ -46,8 +35,8 @@ describe('validación de datos', () => {
 
   it('avisa de JSON mal escrito indicando la línea', () => {
     const files = realFiles();
-    files['config.json'] = '{\n  "idioma": "es",\n  "cartasEnMano": 5,\n}';
-    expectError(files, 'data/config.json: no es un JSON válido', 'línea 4');
+    files['balance.json'] = '{\n  "cartasEnMano": 5,\n  "armaduraK": 20,\n}';
+    expectError(files, 'data/balance.json: no es un JSON válido', 'línea 4');
   });
 
   it('avisa de claves mal escritas', () => {

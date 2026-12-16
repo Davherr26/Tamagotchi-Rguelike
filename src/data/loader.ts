@@ -2,7 +2,7 @@
  * Carga y valida los datos del juego a partir del texto de cada archivo de /data.
  * Lógica pura: no depende de Vite ni de Phaser, así se puede probar.
  */
-import { ARCHIVOS, type GameData } from './schemas';
+import { ARCHIVOS, type Efecto, type GameData } from './schemas';
 
 export type LoadResult = { ok: true; data: GameData } | { ok: false; errors: string[] };
 
@@ -63,9 +63,10 @@ export function checkReferences(data: GameData): string[] {
   const existe = (conjunto: Set<string>, id: string, queEs: string, donde: string) => {
     if (!conjunto.has(id)) errors.push(`${donde}: ${queEs} "${id}" no existe`);
   };
-  const revisarEfectos = (efectos: { tipo: string; estado?: string }[], donde: string) => {
+  const revisarEfectos = (efectos: Efecto[], donde: string) => {
     for (const ef of efectos) {
-      if (ef.tipo === 'aplicarEstado' && ef.estado) existe(estados, ef.estado, 'el estado', donde);
+      if (ef.tipo === 'aplicarEstado') existe(estados, ef.estado, 'el estado', donde);
+      if (ef.tipo === 'buscarCarta') existe(cartas, ef.carta, 'la carta', donde);
     }
   };
 

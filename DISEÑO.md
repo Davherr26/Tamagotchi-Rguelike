@@ -23,13 +23,22 @@ Hambre, Salud, Concentración, Higiene y Felicidad.
 - Bajan poco a poco en **tiempo real** (también con la app cerrada).
 - Cada una baja según cómo se juegue y según la criatura.
 
-### Efecto del cuidado en la expedición
-| Necesidad descuidada | Efecto al empezar la expedición |
-|---|---|
-| Hambre | Se reduce una cantidad de la vida máxima |
-| Poca higiene | Empieza con un estado negativo aleatorio, con más probabilidad de uno que afecte a la salud |
-| Sueño | Pierde parte del maná utilizable |
-| Aburrimiento | Las cartas mágicas tienen menos efecto |
+### Condiciones de expedición (vienen del cuidado)
+Se calculan **al salir de casa** según las necesidades: por debajo del 30 % se aplica la condición mala y por encima del 80 % la buena (umbrales en `balance.json`).
+Duran **toda la expedición** y se pueden quitar con el curandero, objetos o eventos.
+
+| Necesidad | Condición buena | Condición mala |
+|---|---|---|
+| Hambre | **Lleno**: +20 % de vida máxima | **Hambriento**: −15 % de daño |
+| Higiene | **Saludable**: bloquea el primer estado negativo de cada combate | **Enfermo**: al inicio de cada combate recibe un estado negativo aleatorio (Envenenado 3, Debilitado 2 o Vulnerable 2) |
+| Sueño | **Inspirado**: +25 % de concentración máxima | **Cansado**: −25 % de concentración máxima |
+| Entretenimiento | **Animado**: empieza cada combate con Energizado 2 | **Deprimido**: la primera carta de Magia de cada turno cuesta +1 de concentración |
+
+Condición que no depende de las necesidades:
+
+| Condición | Efecto | Acumulable |
+|---|---|---|
+| **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un boss. Se cura con el curandero | Sí, hasta 3 niveles |
 
 ### Efecto de la expedición en la mascota
 - Trae principalmente **objetos** (para ir mejor equipada en expediciones posteriores) y **dinero**.
@@ -55,37 +64,78 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 
 ## Combate de cartas
 
-### Reglas base
+### Concentración
 - **Concentración = maná = energía.** Es la misma estadística de cuidado: se gasta para jugar cartas y dura **toda la expedición** (no se recarga por turno). Se recarga con objetos o eventos aleatorios.
-- **Mano de 5 cartas** siempre. Algunos objetos la aumentan y algunos estados la reducen.
 - En tu turno puedes jugar **todas las cartas que quieras** mientras te alcance la concentración.
-- Las cartas no jugadas al final del turno **se mezclan y pasan a la parte inferior del mazo**.
-- Combates contra **1 a 3 enemigos** (o más). En combates avanzados los enemigos pueden **invocar súbditos o ayuda**, por lo que hay que elegir objetivo.
-- Los enemigos **no muestran** lo que harán en su turno. Solo se ve la dificultad de cada combate con un icono en el mapa.
+- Los turnos largos están permitidos. El simulador avisa al desarrollador si un turno pasa de 30 acciones (posible bucle), pero **nunca bloquea al jugador**.
+
+### Mazo y mano
+- **Mazo circular, sin pila de descarte**: la carta jugada vuelve al fondo del mazo.
+- Al inicio de cada combate el mazo se baraja.
+- Tamaño de mano base: **5** (en `balance.json`). Al inicio de tu turno robas hasta completar tu tamaño de mano actual. Las cartas no jugadas **se quedan en la mano**.
+- Las cartas de objeto pueden aumentar el tamaño de mano, **sin tope máximo** (acumularlo es una estrategia válida para romper el juego en etapas avanzadas). Los objetos que aumentan la mano deben ser raros o de rutas avanzadas.
+- Las cartas con **Agotar** salen del mazo hasta el final del combate.
+- Si no quedan cartas por robar, no se roba (sin error).
+- Existen cartas que **barajan el mazo** y cartas que **buscan una carta específica**.
+- Interfaz: la mano debe verse bien con muchas cartas (probar con 5, 10 y 20), en vertical y horizontal. Las cartas se superponen en abanico y la seleccionada se agranda.
 
 ### Atributos de combate
 - **Salud** y **Vida máxima**.
 - **Concentración**: el maná (ver arriba).
 - **Daño**: multiplicador que se aplica solo a las cartas de daño.
-- **Velocidad**: determina quién empieza el turno.
-- **Armadura**.
+- **Velocidad**: decide el orden de turnos (ver abajo).
+- **Armadura**: reduce un porcentaje del daño (ver abajo).
 - Se podrán añadir más.
 
-### Estados alterados
-| Estado | Efecto | Tipo |
-|---|---|---|
-| Envenenado / Quemado / Sangrado | Pierde salud cada turno | Negativo |
-| Enfermo | Da un estado negativo aleatorio de salud (asociado a la falta de higiene) | Negativo |
-| Debilitado | Reduce el daño | Negativo |
-| Mojado | Reduce la velocidad | Negativo |
-| Deprimido / Cansado / Confundido | Da un estado negativo aleatorio de concentración (asociado a la falta de sueño o felicidad) | Negativo |
-| Herido | Reduce la vida máxima | Negativo |
-| Energizado | Aumenta la velocidad | Positivo |
-| Saludable | Menor probabilidad de adquirir estados negativos | Positivo |
-| Lleno | Aumenta la vida máxima | Positivo |
-| Potenciado | Aumento ligero de todos los atributos | Positivo |
-| Inspirado | Aumenta la concentración máxima | Positivo |
-| Enfurecido | Aumenta el daño, reduce la armadura y pierde salud cada turno | Especial (ni positivo ni negativo) |
+### Armadura
+- Reduce el daño recibido con rendimientos decrecientes (no exponencial):
+  `daño recibido = daño × K / (K + armadura)`, redondeado, **mínimo 1 de daño**.
+- **K = 20** al empezar, en `balance.json` para poder ajustarla.
+- Nunca se llega al 100 % de reducción.
+- Otras reducciones (como la pasiva del hámster) se combinan multiplicando:
+  `reducción total = 1 − (1 − reducción armadura) × (1 − reducción pasiva)`.
+- La armadura baja a la mitad cada turno.
+- El daño de los estados **ignora la armadura**.
+
+### Velocidad y orden de turnos
+- Al inicio de cada ronda, todos los combatientes (mascota, enemigos y súbditos) se ordenan de mayor a menor velocidad en una sola fila de turnos.
+- Empate: cada empatado lanza un d6 oculto y **el número menor va primero**. Si vuelven a empatar, se relanza solo entre ellos.
+- La velocidad puede cambiar durante el combate (cartas y estados); el cambio afecta al orden **desde la ronda siguiente**.
+- La fila de turnos se muestra en pantalla.
+- Los valores del dado se registran en la pantalla de depuración.
+- Combates contra **1 a 3 enemigos** (o más). En combates avanzados los enemigos pueden **invocar súbditos o ayuda**, por lo que hay que elegir objetivo.
+- Los enemigos **no muestran** lo que harán en su turno. Solo se ve la dificultad de cada combate con un icono en el mapa.
+
+### Estados de combate
+- Solo existen en combate y **desaparecen al terminarlo**.
+- Enemigos y mascotas usan los mismos estados.
+- El daño por turno se aplica **al inicio del turno** del afectado; las duraciones bajan **al final de su turno**.
+- Los porcentajes de daño **se suman** entre sí (Potenciado +25 % y Debilitado −25 % = 0 %).
+- Los estados aleatorios (como los de Enfermo) usan el flujo de azar de combate.
+- Cada estado se muestra como icono con su número (N = acumulaciones); al tocarlo aparece su descripción.
+- Todos los valores numéricos van en `balance.json`.
+
+| Estado | Efecto | Tipo | Duración | Si se aplica de nuevo |
+|---|---|---|---|---|
+| Envenenado | Pierde N de vida al inicio de su turno, luego N baja en 1 | Negativo | Hasta llegar a 0 | Suma N |
+| Quemado | Pierde N de vida por turno y recibe 50 % menos curación | Negativo | 3 turnos | Suma N y reinicia los 3 turnos |
+| Sangrado | Pierde N de vida cada vez que juega una carta de Ataque; N baja 1 por turno | Negativo | Hasta llegar a 0 | Suma N |
+| Debilitado | Hace 25 % menos daño | Negativo | N turnos | Suma turnos |
+| Vulnerable | Recibe 25 % más daño | Negativo | N turnos | Suma turnos |
+| Mojado | −3 de velocidad. Elimina Quemado y da inmunidad a él | Negativo | 2 turnos | Reinicia la duración |
+| Embarrado | −N de velocidad; N baja 1 por turno | Negativo | Hasta llegar a 0 | Suma N |
+| Confundido | No puede jugar cartas de Magia | Negativo | N turnos | Suma turnos |
+| Intimidado | No puede jugar cartas de Ataque | Negativo | N turnos | Suma turnos |
+| Enredado | No puede jugar cartas de Objeto | Negativo | N turnos | Suma turnos |
+| Aturdido | Pierde su próximo turno. Después queda inmune a Aturdido 1 ronda | Negativo | 1 turno | No hace nada |
+| Energizado | +3 de velocidad | Positivo | N turnos | Suma turnos |
+| Potenciado | +25 % de daño, +25 % de armadura ganada, +2 de velocidad | Positivo | N turnos | Suma turnos |
+| Regenerando | Recupera N de vida al inicio de su turno; N baja 1 | Positivo | Hasta llegar a 0 | Suma N |
+| Concentrado | La próxima carta de Magia cuesta 0 | Positivo | N cargas | Suma cargas |
+| Esquiva | Esquiva los próximos N ataques | Positivo | N cargas | Suma cargas |
+| Espinas | Devuelve N de daño a quien lo ataque | Positivo | 3 turnos | Suma N |
+| Enfurecido | +50 % de daño, −50 % de armadura, pierde 2 de vida por turno. Inmune a Asustado e Intimidado | Especial | 3 turnos | Reinicia la duración |
+| Asustado | +3 de velocidad, −25 % de daño y −25 % de armadura (pelea o huida). Se cancela con Enfurecido | Especial | 2 turnos | Reinicia la duración |
 
 ### Mazos y cartas
 - Cada criatura tiene un **mazo original de unas 15 cartas**, intentando que estén niveladas.
@@ -93,7 +143,23 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - Las cartas se pueden cambiar por otras compatibles.
 - Nuevas cartas se consiguen al desbloquear criaturas, avanzar a rutas más difíciles y conseguir logros.
 - Solo mejoran las **cartas de objeto**, mediante sinergias.
-- Hay cartas **mágicas** (afectadas por el aburrimiento).
+- Tipos de carta mencionados: **Ataque**, **Magia** y **Objeto**.
+
+## Rareza y recompensas
+- Niveles: **Común, Poco común, Rara, Legendaria**.
+- La rareza la tienen los objetos; las cartas que da un objeto muestran su rareza. Las cartas sueltas de recompensa usan el mismo sistema.
+- Cada objeto o carta en `/data` tiene **rareza** y **ruta mínima** donde puede aparecer.
+- Probabilidades base (en `/data`): 60 % común, 30 % poco común, 9 % rara, 1 % legendaria.
+  - Enemigos de élite: mejores probabilidades (tabla aparte en `/data`).
+  - Boss: garantiza al menos una recompensa Rara o superior.
+- **Protección contra mala suerte**: cada recompensa sin Rara suma +2 % a la probabilidad de Rara; se reinicia al obtener una. El valor se guarda con la partida.
+- Precios de la tienda según la rareza (tabla en `/data`).
+- Balance: el script de valor permite que una Rara exceda el presupuesto en 20 % y una Legendaria en 40 %; marca las que se pasen de eso.
+- Borde provisional con 1, 2, 3 o 4 estrellas según la rareza, hasta que llegue el arte final.
+
+## Azar
+- Todo el azar del juego usa un **generador con semilla**, guardado con la partida.
+- La semilla de la expedición genera **flujos aleatorios separados**: mapa, combate y recompensas. Las decisiones en combate no alteran el mapa ni las recompensas.
 
 ## Recorridos
 - El mapa de cada ruta **se ramifica**, con tramos más difíciles pero de mayor recompensa.
@@ -112,25 +178,24 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - Vertical (móvil) y horizontal (PC), con controles táctiles y ratón.
 
 ## Preguntas abiertas
-### Combate (bloquean el motor de combate)
-1. ¿Cuánto dura cada estado alterado (un número de turnos, todo el combate, toda la expedición)? ¿Se acumulan si se aplican dos veces?
-2. ¿Qué hace la Armadura: resta un valor fijo a cada golpe, o es un escudo que se gasta?
-3. Si la mascota y el enemigo tienen la misma velocidad, ¿quién empieza?
-4. ¿Qué tipos de carta hay además de las mágicas y las de objeto (ataque, defensa…)?
-5. ¿Qué son exactamente las "cartas de objeto" y cómo funcionan sus sinergias?
-6. Si el mazo se queda sin cartas para robar, ¿qué pasa?
+### Combate
+1. Armadura: ¿la armadura base de la criatura (su atributo) también baja a la mitad cada turno, o solo la armadura ganada con cartas? ¿Baja al inicio del turno de quien la tiene?
+2. ¿Qué es la pasiva del hámster y cuánto reduce? ¿Cada mascota tiene una pasiva?
+3. ¿Hay más tipos de carta además de Ataque, Magia y Objeto (por ejemplo, Defensa)?
+4. ¿Qué son exactamente las "cartas de objeto" y cómo funcionan sus sinergias?
+5. ¿Qué es el "presupuesto" del script de valor y cómo se calcula el valor de una carta u objeto?
 
 ### Mascota y cuidado
-7. ¿El "aburrimiento" corresponde a la Felicidad? (El "sueño" ya se entiende como Concentración.)
-8. Si la Salud llega a 0 fuera de una expedición, ¿es eso la muerte por descuido? ¿Cuánto tiempo real tarda en pasar?
-9. ¿Cuáles son las penalizaciones para revivirla y cómo funciona la deuda?
-10. ¿Cómo se decide si una carta es compatible con una mascota (por ejemplo, etiquetas como "volador" o "acuático")?
+6. ¿El "Entretenimiento" de las condiciones es la estadística Felicidad?
+7. Si la Salud llega a 0 fuera de una expedición, ¿es eso la muerte por descuido? ¿Cuánto tiempo real tarda en pasar?
+8. ¿Cuáles son las penalizaciones para revivirla y cómo funciona la deuda?
+9. ¿Cómo se decide si una carta es compatible con una mascota (por ejemplo, etiquetas como "volador" o "acuático")?
 
 ### Rutas y economía
-11. ¿Cómo se llaman las rutas 2, 3 y 4 y qué las distingue?
-12. ¿Qué porcentaje de dinero se pierde al ser derrotado? (Puede quedar como valor provisional en config.json.)
-13. Los objetos que llevas a una expedición se pierden si te derrotan: ¿también los que ya tenías antes de entrar, o solo los conseguidos en esa expedición?
-14. ¿Qué tipos de nodo tiene el mapa (combate, élite, evento, tienda, descanso, jefe…)?
+10. ¿Cómo se llaman las rutas 2, 3 y 4 y qué las distingue?
+11. ¿Qué porcentaje de dinero se pierde al ser derrotado?
+12. Los objetos que llevas a una expedición se pierden si te derrotan: ¿también los que ya tenías antes de entrar, o solo los conseguidos en esa expedición?
+13. ¿Qué tipos de nodo tiene el mapa (combate, élite, evento, tienda, descanso, jefe…)?
 
 ### Guardado
-15. ¿Qué pasa en el easter egg al salir en mitad de una pelea?
+14. ¿Qué pasa en el easter egg al salir en mitad de una pelea?

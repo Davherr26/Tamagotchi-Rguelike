@@ -17,5 +17,11 @@ export function describeEffect(ef: Efecto, estados: Estado[], idioma: Idioma): s
       const veces = ef.cantidad > 1 ? ` ×${ef.cantidad}` : '';
       return en ? `Apply ${nombre}${veces}` : `Aplica ${nombre}${veces}`;
     }
+    case 'aumentarMano':
+      return en ? `+${ef.cantidad} hand size` : `+${ef.cantidad} al tamaño de mano`;
+    case 'barajarMazo':
+      return en ? 'Shuffle your deck' : 'Baraja el mazo';
+    case 'buscarCarta':
+      return en ? `Search your deck for ${ef.carta}` : `Busca ${ef.carta} en el mazo`;
   }
 }
