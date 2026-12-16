@@ -1,0 +1,160 @@
+/**
+ * Esquemas de validación de los archivos de /data.
+ * Las claves de los JSON están en español para que se puedan editar sin programar.
+ * Cualquier objeto admite una clave "_nota" con comentarios libres (JSON no permite comentarios).
+ * Una clave desconocida (por ejemplo, un error de escritura) se reporta como error.
+ */
+import { z } from 'zod';
+
+z.config(z.locales.es());
+
+const nota = z.string().optional();
+const obj = <T extends z.ZodRawShape>(shape: T) => z.strictObject({ ...shape, _nota: nota });
+
+export const idSchema = z
+  .string()
+  .regex(/^[a-z0-9_]+$/, 'el id solo puede tener minúsculas, números y _ (sin tildes, ñ ni espacios)');
+
+/** Texto traducible: el español es obligatorio y el inglés opcional. */
+export const textoSchema = obj({ es: z.string().min(1), en: z.string().min(1).optional() });
+export type Texto = z.infer<typeof textoSchema>;
+
+const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'el color debe tener el formato #RRGGBB');
+const entero = z.number().int();
+const positivo = z.number().int().positive();
+
+// ---------- Configuración ----------
+export const configSchema = obj({
+  idioma: z.enum(['es', 'en']),
+  cartasEnMano: positivo,
+});
+
+// ---------- Estados alterados ----------
+export const estadoSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  tipo: z.enum(['negativo', 'positivo', 'especial']),
+  descripcion: textoSchema,
+});
+
+// ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
+export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado'] as const;
+
+export const efectoSchema = z.discriminatedUnion(
+  'tipo',
+  [
+    obj({ tipo: z.literal('daño'), cantidad: positivo }),
+    obj({ tipo: z.literal('armadura'), cantidad: positivo }),
+    obj({ tipo: z.literal('curar'), cantidad: positivo }),
+    obj({ tipo: z.literal('aplicarEstado'), estado: idSchema, cantidad: positivo.default(1) }),
+  ],
+  { error: () => `tipo de efecto desconocido; los válidos son: ${TIPOS_EFECTO.join(', ')}` },
+);
+export type Efecto = z.infer<typeof efectoSchema>;
+
+const objetivoSchema = z.enum(['enemigo', 'todosLosEnemigos', 'propio']);
+
+// ---------- Cartas ----------
+export const cartaSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  /** Concentración que cuesta jugarla. */
+  coste: entero.min(0),
+  /** Etiquetas libres, por ejemplo "magica" u "objeto". */
+  etiquetas: z.array(idSchema).default([]),
+  objetivo: objetivoSchema,
+  efectos: z.array(efectoSchema),
+});
+
+// ---------- Atributos de combate ----------
+export const atributosSchema = obj({
+  vidaMaxima: positivo,
+  concentracion: entero.min(0),
+  /** Multiplicador de las cartas de daño (1 = normal). */
+  daño: z.number().positive(),
+  velocidad: entero.min(0),
+  armadura: entero.min(0),
+});
+
+// ---------- Mascotas ----------
+export const mascotaSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  desbloqueadaAlInicio: z.boolean(),
+  /** Color del rectángulo provisional hasta que exista el arte. */
+  color: colorSchema,
+  atributos: atributosSchema,
+  mazo: z.array(obj({ carta: idSchema, copias: positivo })).min(1),
+  animaciones: z.array(idSchema),
+});
+
+// ---------- Enemigos ----------
+export const enemigoSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  color: colorSchema,
+  atributos: atributosSchema,
+  acciones: z
+    .array(
+      obj({
+        nombre: textoSchema,
+        /** Probabilidad relativa de elegir esta acción. */
+        peso: positivo,
+        objetivo: objetivoSchema,
+        efectos: z.array(efectoSchema).min(1),
+      }),
+    )
+    .min(1),
+});
+
+// ---------- Objetos ----------
+export const objetoSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  descripcion: textoSchema,
+});
+
+// ---------- Recorridos (rutas y ubicaciones del mapa del mundo) ----------
+export const recorridoSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  tipo: z.enum(['ruta', 'ubicacion']),
+  desbloqueadaAlInicio: z.boolean(),
+  enemigos: z.array(idSchema).default([]),
+});
+
+// ---------- Desbloqueos ----------
+export const desbloqueoSchema = obj({
+  id: idSchema,
+  descripcion: textoSchema,
+  condicion: obj({
+    tipo: z.literal('derrotarEnemigos'),
+    enemigo: idSchema,
+    cantidad: positivo,
+    ruta: idSchema.optional(),
+    enUnaExpedicion: z.boolean(),
+  }),
+  recompensas: obj({
+    mascotas: z.array(idSchema).default([]),
+    cartas: z.array(idSchema).default([]),
+  }),
+});
+
+/** Archivo de /data → esquema de su contenido. */
+export const ARCHIVOS = {
+  config: { archivo: 'config.json', schema: configSchema },
+  estados: { archivo: 'estados.json', schema: z.array(estadoSchema) },
+  cartas: { archivo: 'cartas.json', schema: z.array(cartaSchema) },
+  mascotas: { archivo: 'mascotas.json', schema: z.array(mascotaSchema) },
+  enemigos: { archivo: 'enemigos.json', schema: z.array(enemigoSchema) },
+  objetos: { archivo: 'objetos.json', schema: z.array(objetoSchema) },
+  recorridos: { archivo: 'recorridos.json', schema: z.array(recorridoSchema) },
+  desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
+} as const;
+
+type Archivos = typeof ARCHIVOS;
+export type GameData = { [K in keyof Archivos]: z.infer<Archivos[K]['schema']> };
+export type Carta = GameData['cartas'][number];
+export type Mascota = GameData['mascotas'][number];
+export type Enemigo = GameData['enemigos'][number];
+export type Estado = GameData['estados'][number];

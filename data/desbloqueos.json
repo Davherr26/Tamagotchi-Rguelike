@@ -1,0 +1,17 @@
+[
+  {
+    "id": "desbloquear_paloma",
+    "descripcion": { "es": "Vence 5 palomas en una expedición de El Parque.", "en": "Defeat 5 pigeons in one run of The Park." },
+    "condicion": {
+      "tipo": "derrotarEnemigos",
+      "enemigo": "paloma",
+      "cantidad": 5,
+      "ruta": "el_parque",
+      "enUnaExpedicion": true
+    },
+    "recompensas": {
+      "mascotas": ["paloma"],
+      "cartas": ["vuelo"]
+    }
+  }
+]

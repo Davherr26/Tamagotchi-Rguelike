@@ -1,0 +1,29 @@
+[
+  {
+    "_nota": "PROVISIONAL: carta de prueba hasta definir el mazo real.",
+    "id": "golpe",
+    "nombre": { "es": "Golpe", "en": "Strike" },
+    "coste": 1,
+    "etiquetas": [],
+    "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 6 }]
+  },
+  {
+    "_nota": "PROVISIONAL: carta de prueba hasta definir el mazo real.",
+    "id": "defensa",
+    "nombre": { "es": "Defensa", "en": "Defend" },
+    "coste": 1,
+    "etiquetas": [],
+    "objetivo": "propio",
+    "efectos": [{ "tipo": "armadura", "cantidad": 5 }]
+  },
+  {
+    "_nota": "Se desbloquea con la paloma. Efecto por definir.",
+    "id": "vuelo",
+    "nombre": { "es": "Vuelo", "en": "Flight" },
+    "coste": 1,
+    "etiquetas": [],
+    "objetivo": "propio",
+    "efectos": []
+  }
+]

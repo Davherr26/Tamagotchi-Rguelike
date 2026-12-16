@@ -1,0 +1,17 @@
+[
+  {
+    "_nota": "PROVISIONAL: atributos y acciones de prueba.",
+    "id": "paloma",
+    "nombre": { "es": "Paloma", "en": "Pigeon" },
+    "color": "#9aa7c7",
+    "atributos": { "vidaMaxima": 12, "concentracion": 0, "daño": 1, "velocidad": 6, "armadura": 0 },
+    "acciones": [
+      {
+        "nombre": { "es": "Picotazo", "en": "Peck" },
+        "peso": 1,
+        "objetivo": "enemigo",
+        "efectos": [{ "tipo": "daño", "cantidad": 3 }]
+      }
+    ]
+  }
+]

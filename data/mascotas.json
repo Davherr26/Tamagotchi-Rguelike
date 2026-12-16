@@ -1,0 +1,29 @@
+[
+  {
+    "_nota": "PROVISIONAL: nombre, atributos y mazo de prueba. El mazo suma 15 cartas.",
+    "id": "mascota_base",
+    "nombre": { "es": "Mascota base", "en": "Starter pet" },
+    "desbloqueadaAlInicio": true,
+    "color": "#f5c451",
+    "atributos": { "vidaMaxima": 50, "concentracion": 30, "daño": 1, "velocidad": 5, "armadura": 0 },
+    "mazo": [
+      { "carta": "golpe", "copias": 8 },
+      { "carta": "defensa", "copias": 7 }
+    ],
+    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+  },
+  {
+    "_nota": "PROVISIONAL: atributos y mazo de prueba. Se desbloquea en desbloqueos.json.",
+    "id": "paloma",
+    "nombre": { "es": "Paloma", "en": "Pigeon" },
+    "desbloqueadaAlInicio": false,
+    "color": "#9aa7c7",
+    "atributos": { "vidaMaxima": 40, "concentracion": 30, "daño": 1, "velocidad": 8, "armadura": 0 },
+    "mazo": [
+      { "carta": "golpe", "copias": 7 },
+      { "carta": "defensa", "copias": 7 },
+      { "carta": "vuelo", "copias": 1 }
+    ],
+    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+  }
+]
