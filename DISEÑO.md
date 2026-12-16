@@ -25,7 +25,7 @@ Hambre, Salud, Concentración, Higiene y Felicidad.
 
 ### Condiciones de expedición (vienen del cuidado)
 Se calculan **al salir de casa** según las necesidades: por debajo del 30 % se aplica la condición mala y por encima del 80 % la buena (umbrales en `balance.json`).
-Duran **toda la expedición** y se pueden quitar con el curandero, objetos o eventos.
+Duran **toda la expedición** y se pueden quitar con el Vet (veterinario), objetos o eventos.
 
 | Necesidad | Condición buena | Condición mala |
 |---|---|---|
@@ -38,7 +38,7 @@ Condición que no depende de las necesidades:
 
 | Condición | Efecto | Acumulable |
 |---|---|---|
-| **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un boss. Se cura con el curandero | Sí, hasta 3 niveles |
+| **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un boss. Se cura con el Vet (veterinario) | Sí, hasta 3 niveles |
 
 ### Efecto de la expedición en la mascota
 - Trae principalmente **objetos** (para ir mejor equipada en expediciones posteriores) y **dinero**.
