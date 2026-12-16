@@ -32,7 +32,7 @@ Duran **toda la expedición** y se pueden quitar con el curandero, objetos o eve
 | Hambre | **Lleno**: +20 % de vida máxima | **Hambriento**: −15 % de daño |
 | Higiene | **Saludable**: bloquea el primer estado negativo de cada combate | **Enfermo**: al inicio de cada combate recibe un estado negativo aleatorio (Envenenado 3, Debilitado 2 o Vulnerable 2) |
 | Sueño | **Inspirado**: +25 % de concentración máxima | **Cansado**: −25 % de concentración máxima |
-| Entretenimiento | **Animado**: empieza cada combate con Energizado 2 | **Deprimido**: la primera carta de Magia de cada turno cuesta +1 de concentración |
+| Entretenimiento | **Animado**: empieza cada combate con Energizado 2 | **Deprimido**: la primera carta de Magia de cada turno cuesta +10 de concentración |
 
 Condición que no depende de las necesidades:
 
@@ -65,8 +65,14 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 ## Combate de cartas
 
 ### Concentración
-- **Concentración = maná = energía.** Es la misma estadística de cuidado: se gasta para jugar cartas y dura **toda la expedición** (no se recarga por turno). Se recarga con objetos o eventos aleatorios.
-- En tu turno puedes jugar **todas las cartas que quieras** mientras te alcance la concentración.
+- **Concentración = maná = energía.** Las cartas de Magia la gastan; las de Ataque cuestan 0.
+- Se **llena al inicio de cada combate** y **no se recupera por turno**.
+- Solo se recupera durante el combate con cartas, pasivas u objetos, y fuera del combate con eventos.
+- En tu turno puedes jugar todas las cartas de Magia que te alcance la concentración. **Una carta de Ataque termina el turno.**
+
+### Vida
+- Se mantiene entre combates durante toda la expedición.
+- Solo se recupera con cartas de curación en combate, eventos y cuidados al volver a casa.
 - Los turnos largos están permitidos. El simulador avisa al desarrollador si un turno pasa de 30 acciones (posible bucle), pero **nunca bloquea al jugador**.
 
 ### Mazo y mano
@@ -94,7 +100,7 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - Nunca se llega al 100 % de reducción.
 - Otras reducciones (como la pasiva del hámster) se combinan multiplicando:
   `reducción total = 1 − (1 − reducción armadura) × (1 − reducción pasiva)`.
-- La armadura baja a la mitad cada turno.
+- La armadura **ganada** baja a la mitad al inicio de cada turno de quien la tiene. La armadura base (atributo) no baja.
 - El daño de los estados **ignora la armadura**.
 
 ### Velocidad y orden de turnos
@@ -104,7 +110,14 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - La fila de turnos se muestra en pantalla.
 - Los valores del dado se registran en la pantalla de depuración.
 - Combates contra **1 a 3 enemigos** (o más). En combates avanzados los enemigos pueden **invocar súbditos o ayuda**, por lo que hay que elegir objetivo.
-- Los enemigos **no muestran** lo que harán en su turno. Solo se ve la dificultad de cada combate con un icono en el mapa.
+- Los enemigos **nunca muestran** lo que harán: el jugador aprende sus patrones por ensayo y error. Solo se ve la dificultad de cada combate con un icono en el mapa.
+
+### Enemigos
+- Juegan cartas con las mismas reglas que el jugador: una carta de Ataque termina su turno y la Magia gasta su concentración. **Máximo 2 magias por turno** (en `balance.json`).
+- No tienen mazo ni límite de mano: tienen disponibles todas las cartas de su especie y de su arquetipo (tanque, evasivo, cañón de cristal).
+- Cada enemigo tiene en `/data` una **lista de prioridades** con condiciones. Al inicio de su turno planea en secreto: revisa la lista en orden y elige la primera carta que se cumpla y que pueda pagar; repite hasta jugar una carta de Ataque o no encontrar ninguna. Al planear **predice los efectos** de las cartas ya elegidas (por ejemplo, tras Bombardeo ya cuenta al jugador como Vulnerable). Empates de prioridad: flujo de azar de combate.
+- Si al jugar su plan un estado le impide una carta (por ejemplo Intimidado), **pierde esa acción**.
+- Después de Intimidado, Confundido o Enredado, el afectado queda **inmune a ese estado 1 ronda** (en `balance.json`).
 
 ### Estados de combate
 - Solo existen en combate y **desaparecen al terminarlo**.
@@ -136,6 +149,32 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 | Espinas | Devuelve N de daño a quien lo ataque | Positivo | 3 turnos | Suma N |
 | Enfurecido | +50 % de daño, −50 % de armadura, pierde 2 de vida por turno. Inmune a Asustado e Intimidado | Especial | 3 turnos | Reinicia la duración |
 | Asustado | +3 de velocidad, −25 % de daño y −25 % de armadura (pelea o huida). Se cancela con Enfurecido | Especial | 2 turnos | Reinicia la duración |
+
+### Mascotas jugables
+Datos completos (cartas y mazos de 15) en `data/mascotas.json` y `data/cartas.json`.
+
+| | Perro | Hámster | Gato | Paloma (desbloqueable) |
+|---|---|---|---|---|
+| Rol | Peleador | Tanque | Mago | Hostigador / Control |
+| Vida | 40 | 50 | 30 | 30 |
+| Concentración por combate | 60 | 60 | 100 | 80 |
+| Velocidad | 5 | 3 | 7 | 8 |
+| Armadura base | 0 | 10 | 0 | 0 |
+
+Pasivas:
+- **Perro, Calentamiento**: +10 % de daño por cada carta de Ataque jugada en el combate. Se reinicia al terminarlo.
+- **Hámster, Esfera**: 10 de armadura permanente que no baja cada turno.
+- **Hámster, Hacerse el muerto**: la primera vez en cada combate que baja del 30 % de vida, recibe en la mano la carta Hacerse el muerto (Magia, coste 0, Agotar), que anula el siguiente daño recibido.
+- **Gato, Felino**: empieza cada combate con 1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25.
+- **Paloma, Vuelo alto**: cada vez que una carga de Esquiva bloquea un ataque, recupera 10 de concentración.
+
+### Enemigos de El Parque
+**Paloma** (evasiva): 18 de vida, 40 de concentración, velocidad 6, armadura 0, empieza con 1 Esquiva. Usa las cartas de la paloma mascota menos Robar migas. Prioridades:
+1. Vida por debajo del 50 % → Arrullo
+2. Sin Esquiva → Vuelo
+3. El jugador no está Vulnerable → Bombardeo
+4. El jugador no está Confundido ni inmune → Aleteo
+5. Si no → Picotazo
 
 ### Mazos y cartas
 - Cada criatura tiene un **mazo original de unas 15 cartas**, intentando que estén niveladas.
@@ -179,8 +218,6 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 
 ## Preguntas abiertas
 ### Combate
-1. Armadura: ¿la armadura base de la criatura (su atributo) también baja a la mitad cada turno, o solo la armadura ganada con cartas? ¿Baja al inicio del turno de quien la tiene?
-2. ¿Qué es la pasiva del hámster y cuánto reduce? ¿Cada mascota tiene una pasiva?
 3. ¿Hay más tipos de carta además de Ataque, Magia y Objeto (por ejemplo, Defensa)?
 4. ¿Qué son exactamente las "cartas de objeto" y cómo funcionan sus sinergias?
 5. ¿Qué es el "presupuesto" del script de valor y cómo se calcula el valor de una carta u objeto?

@@ -1,5 +1,7 @@
 {
   "_nota": "Todos los valores numéricos ajustables del juego.",
   "cartasEnMano": 5,
-  "armaduraK": 20
+  "armaduraK": 20,
+  "magiasPorTurnoEnemigo": 2,
+  "inmunidadTrasEstado": { "intimidado": 1, "confundido": 1, "enredado": 1 }
 }

@@ -17,6 +17,12 @@ export function describeEffect(ef: Efecto, estados: Estado[], idioma: Idioma): s
       const veces = ef.cantidad > 1 ? ` ×${ef.cantidad}` : '';
       return en ? `Apply ${nombre}${veces}` : `Aplica ${nombre}${veces}`;
     }
+    case 'quitarEstado': {
+      const nombres = ef.estados.map((id) => t(estados.find((s) => s.id === id)?.nombre ?? { es: id }, idioma)).join(en ? ' or ' : ' o ');
+      return en ? `Remove ${ef.cantidad} ${nombres}` : `Quita ${ef.cantidad} de ${nombres}`;
+    }
+    case 'robar':
+      return en ? `Draw ${ef.cantidad}` : `Roba ${ef.cantidad} cartas`;
     case 'aumentarMano':
       return en ? `+${ef.cantidad} hand size` : `+${ef.cantidad} al tamaño de mano`;
     case 'barajarMazo':

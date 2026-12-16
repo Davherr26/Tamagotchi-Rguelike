@@ -66,6 +66,7 @@ export function checkReferences(data: GameData): string[] {
   const revisarEfectos = (efectos: Efecto[], donde: string) => {
     for (const ef of efectos) {
       if (ef.tipo === 'aplicarEstado') existe(estados, ef.estado, 'el estado', donde);
+      if (ef.tipo === 'quitarEstado') for (const id of ef.estados) existe(estados, id, 'el estado', donde);
       if (ef.tipo === 'buscarCarta') existe(cartas, ef.carta, 'la carta', donde);
     }
   };
@@ -75,7 +76,15 @@ export function checkReferences(data: GameData): string[] {
     for (const entrada of m.mazo) existe(cartas, entrada.carta, 'la carta', `data/mascotas.json → "${m.id}" → mazo`);
   }
   for (const e of data.enemigos) {
-    for (const a of e.acciones) revisarEfectos(a.efectos, `data/enemigos.json → "${e.id}"`);
+    const donde = `data/enemigos.json → "${e.id}"`;
+    for (const id of Object.keys(e.estadosIniciales)) existe(estados, id, 'el estado', donde);
+    for (const p of e.prioridades) {
+      existe(cartas, p.carta, 'la carta', `${donde} → prioridades`);
+      for (const c of p.condiciones) if (c.tipo === 'sinEstado') existe(estados, c.estado, 'el estado', `${donde} → prioridades`);
+    }
+  }
+  for (const id of Object.keys(data.balance.inmunidadTrasEstado)) {
+    existe(estados, id, 'el estado', 'data/balance.json → inmunidadTrasEstado');
   }
   for (const r of data.recorridos) {
     for (const id of r.enemigos) existe(enemigos, id, 'el enemigo', `data/recorridos.json → "${r.id}"`);

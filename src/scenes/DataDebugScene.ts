@@ -159,7 +159,7 @@ export class DataDebugScene extends ScrollScene {
       const nombre = addText(this, x + pad, y + pad, t(carta.nombre, this.idioma), { size: f, bold: true, wrapWidth: tileW - pad * 3 - f });
       const coste = addText(this, x + tileW - pad, y + pad, String(carta.coste), { size: f, bold: true, color: COLORS.accent }).setOrigin(1, 0);
       const cuerpo = addText(this, x + pad, nombre.y + nombre.height + pad / 2,
-        `${efectos}\n\nObjetivo: ${carta.objetivo}${carta.etiquetas.length ? `\n${carta.etiquetas.join(', ')}` : ''}`,
+        `${efectos}\n\n${carta.tipo} · objetivo: ${carta.objetivo}${carta.etiquetas.length ? `\n${carta.etiquetas.join(', ')}` : ''}`,
         { size: f * 0.8, color: COLORS.textDim, wrapWidth: tileW - pad * 2 });
       const h = cuerpo.y + cuerpo.height + pad - y;
       c.add(this.add.rectangle(x, y, tileW, h, COLORS.panelLight).setOrigin(0).setStrokeStyle(2, 0x555a70));
@@ -173,8 +173,12 @@ export class DataDebugScene extends ScrollScene {
     const items = this.gameData.enemigos.map((e) => [
       { text: t(e.nombre, this.idioma), bold: true },
       { text: this.atributos(e.atributos), color: COLORS.textDim },
-      ...e.acciones.map((a) => ({
-        text: `${t(a.nombre, this.idioma)} (peso ${a.peso}): ${a.efectos.map((ef) => describeEffect(ef, this.gameData.estados, this.idioma)).join(', ')}`,
+      ...e.prioridades.map((p) => ({
+        text: `${p.prioridad}. ${t(this.gameData.cartas.find((c) => c.id === p.carta)!.nombre, this.idioma)}${
+          p.condiciones.length
+            ? ` — si ${p.condiciones.map((c) => (c.tipo === 'vidaMenorQue' ? `vida < ${c.porcentaje} %` : `${c.objetivo === 'propio' ? '' : 'rival '}sin ${c.estado}`)).join(' y ')}`
+            : ''
+        }`,
       })),
     ]);
     return this.list(c, w, l, items, this.gameData.enemigos.map((e) => e.color));

@@ -1,29 +1,117 @@
 [
   {
-    "_nota": "PROVISIONAL: carta de prueba hasta definir el mazo real.",
-    "id": "golpe",
-    "nombre": { "es": "Golpe", "en": "Strike" },
-    "coste": 1,
-    "etiquetas": [],
-    "objetivo": "enemigo",
+    "id": "golpe", "nombre": { "es": "Golpe", "en": "Strike" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 6 }]
   },
   {
-    "_nota": "PROVISIONAL: carta de prueba hasta definir el mazo real.",
-    "id": "defensa",
-    "nombre": { "es": "Defensa", "en": "Defend" },
-    "coste": 1,
-    "etiquetas": [],
-    "objetivo": "propio",
-    "efectos": [{ "tipo": "armadura", "cantidad": 5 }]
+    "id": "mordisco", "nombre": { "es": "Mordisco", "en": "Bite" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 8 }, { "tipo": "curar", "cantidad": 3, "objetivo": "propio" }]
   },
   {
-    "_nota": "Se desbloquea con la paloma. Efecto por definir.",
-    "id": "vuelo",
-    "nombre": { "es": "Vuelo", "en": "Flight" },
-    "coste": 1,
-    "etiquetas": [],
-    "objetivo": "propio",
-    "efectos": []
+    "id": "rasguno", "nombre": { "es": "Rasguño", "en": "Scratch" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 5 }, { "tipo": "aplicarEstado", "estado": "sangrado", "cantidad": 1 }]
+  },
+  {
+    "id": "lanzar_polvo", "nombre": { "es": "Lanzar polvo", "en": "Throw dust" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 1 }]
+  },
+  {
+    "id": "ladrido", "nombre": { "es": "Ladrido", "en": "Bark" },
+    "tipo": "magia", "coste": 10, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "intimidado", "cantidad": 1 }]
+  },
+  {
+    "id": "perseguir_cola", "nombre": { "es": "Perseguir cola", "en": "Chase tail" },
+    "tipo": "magia", "coste": 30, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 1 }]
+  },
+  {
+    "id": "hacerse_bola", "nombre": { "es": "Hacerse bola", "en": "Curl up" },
+    "tipo": "ataque", "coste": 0, "objetivo": "propio",
+    "efectos": [{ "tipo": "armadura", "cantidad": 8 }]
+  },
+  {
+    "id": "acicalar", "nombre": { "es": "Acicalar", "en": "Groom" },
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [
+      { "tipo": "quitarEstado", "estados": ["envenenado", "sangrado"], "cantidad": 1 },
+      { "tipo": "aplicarEstado", "estado": "mojado" }
+    ]
+  },
+  {
+    "id": "apretar_sienes", "nombre": { "es": "Apretar sienes", "en": "Press temples" },
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "concentrado", "cantidad": 1 }]
+  },
+  {
+    "id": "frotarse", "nombre": { "es": "Frotarse", "en": "Rub" },
+    "tipo": "magia", "coste": 30, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "espinas", "cantidad": 3 }]
+  },
+  {
+    "id": "mal_temperamento", "nombre": { "es": "Mal temperamento", "en": "Bad temper" },
+    "tipo": "magia", "coste": 10, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "enfurecido" }]
+  },
+  {
+    "id": "aranazo", "nombre": { "es": "Arañazo", "en": "Claw" },
+    "tipo": "magia", "coste": 20, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "sangrado", "cantidad": 3 }]
+  },
+  {
+    "id": "camuflaje", "nombre": { "es": "Camuflaje", "en": "Camouflage" },
+    "tipo": "magia", "coste": 30, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "esquiva", "cantidad": 2 }]
+  },
+  {
+    "id": "bufido", "nombre": { "es": "Bufido", "en": "Hiss" },
+    "tipo": "magia", "coste": 20, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "asustado", "cantidad": 2 }]
+  },
+  {
+    "id": "ronroneo", "nombre": { "es": "Ronroneo", "en": "Purr" },
+    "tipo": "magia", "coste": 30, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 3 }]
+  },
+  {
+    "id": "picotazo", "nombre": { "es": "Picotazo", "en": "Peck" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 5 }]
+  },
+  {
+    "id": "aleteo", "nombre": { "es": "Aleteo", "en": "Flap" },
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "confundido", "cantidad": 1 }]
+  },
+  {
+    "_nota": "Se desbloquea con la paloma (desbloqueos.json).",
+    "id": "vuelo", "nombre": { "es": "Vuelo", "en": "Flight" },
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [
+      { "tipo": "aplicarEstado", "estado": "esquiva", "cantidad": 1 },
+      { "tipo": "aplicarEstado", "estado": "energizado", "cantidad": 2 }
+    ]
+  },
+  {
+    "id": "bombardeo", "nombre": { "es": "Bombardeo", "en": "Bombing run" },
+    "tipo": "magia", "coste": 30, "objetivo": "enemigo",
+    "efectos": [
+      { "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 2 },
+      { "tipo": "aplicarEstado", "estado": "debilitado", "cantidad": 1 }
+    ]
+  },
+  {
+    "id": "robar_migas", "nombre": { "es": "Robar migas", "en": "Steal crumbs" },
+    "tipo": "magia", "coste": 10, "objetivo": "propio",
+    "efectos": [{ "tipo": "robar", "cantidad": 2 }]
+  },
+  {
+    "id": "arrullo", "nombre": { "es": "Arrullo", "en": "Coo" },
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 2 }]
   }
 ]

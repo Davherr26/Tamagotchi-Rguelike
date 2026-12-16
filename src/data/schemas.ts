@@ -34,6 +34,10 @@ export const balanceSchema = obj({
   cartasEnMano: positivo,
   /** K de la armadura: daño recibido = daño × K / (K + armadura). */
   armaduraK: z.number().positive(),
+  /** Máximo de cartas de Magia que juega un enemigo por turno. */
+  magiasPorTurnoEnemigo: positivo,
+  /** Estado → rondas de inmunidad que da al terminarse. */
+  inmunidadTrasEstado: z.record(idSchema, positivo),
 });
 
 // ---------- Estados alterados ----------
@@ -45,18 +49,24 @@ export const estadoSchema = obj({
 });
 
 // ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
-export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'aumentarMano', 'barajarMazo', 'buscarCarta'] as const;
+export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'quitarEstado', 'robar', 'aumentarMano', 'barajarMazo', 'buscarCarta'] as const;
+
+/** Un efecto con "objetivo": "propio" se aplica a quien juega la carta, aunque la carta apunte a un enemigo. */
+const ef = <T extends z.ZodRawShape>(shape: T) => obj({ ...shape, objetivo: z.literal('propio').optional() });
 
 export const efectoSchema = z.discriminatedUnion(
   'tipo',
   [
-    obj({ tipo: z.literal('daño'), cantidad: positivo }),
-    obj({ tipo: z.literal('armadura'), cantidad: positivo }),
-    obj({ tipo: z.literal('curar'), cantidad: positivo }),
-    obj({ tipo: z.literal('aplicarEstado'), estado: idSchema, cantidad: positivo.default(1) }),
-    obj({ tipo: z.literal('aumentarMano'), cantidad: positivo }),
-    obj({ tipo: z.literal('barajarMazo') }),
-    obj({ tipo: z.literal('buscarCarta'), carta: idSchema }),
+    ef({ tipo: z.literal('daño'), cantidad: positivo }),
+    ef({ tipo: z.literal('armadura'), cantidad: positivo }),
+    ef({ tipo: z.literal('curar'), cantidad: positivo }),
+    ef({ tipo: z.literal('aplicarEstado'), estado: idSchema, cantidad: positivo.default(1) }),
+    /** Quita cargas del primer estado de la lista que tenga el objetivo. */
+    ef({ tipo: z.literal('quitarEstado'), estados: z.array(idSchema).min(1), cantidad: positivo.default(1) }),
+    ef({ tipo: z.literal('robar'), cantidad: positivo }),
+    ef({ tipo: z.literal('aumentarMano'), cantidad: positivo }),
+    ef({ tipo: z.literal('barajarMazo') }),
+    ef({ tipo: z.literal('buscarCarta'), carta: idSchema }),
   ],
   { error: () => `tipo de efecto desconocido; los válidos son: ${TIPOS_EFECTO.join(', ')}` },
 );
@@ -68,9 +78,11 @@ const objetivoSchema = z.enum(['enemigo', 'todosLosEnemigos', 'propio']);
 export const cartaSchema = obj({
   id: idSchema,
   nombre: textoSchema,
+  /** Ataque: termina el turno al jugarla. Magia: gasta concentración. */
+  tipo: z.enum(['ataque', 'magia']),
   /** Concentración que cuesta jugarla. */
   coste: entero.min(0),
-  /** Etiquetas libres, por ejemplo "magica" u "objeto". */
+  /** Etiquetas libres, por ejemplo "agotar". */
   etiquetas: z.array(idSchema).default([]),
   objetivo: objetivoSchema,
   efectos: z.array(efectoSchema),
@@ -101,21 +113,23 @@ export const mascotaSchema = obj({
 });
 
 // ---------- Enemigos ----------
+/** Condiciones de la IA. "objetivo": "enemigo" es el rival del enemigo (la mascota). */
+export const condicionSchema = z.discriminatedUnion('tipo', [
+  obj({ tipo: z.literal('vidaMenorQue'), porcentaje: z.number().positive().max(100) }),
+  /** No tiene el estado ni es inmune a él. */
+  obj({ tipo: z.literal('sinEstado'), objetivo: z.enum(['propio', 'enemigo']), estado: idSchema }),
+]);
+
 export const enemigoSchema = obj({
   id: idSchema,
   nombre: textoSchema,
   color: colorSchema,
   atributos: atributosSchema,
-  acciones: z
-    .array(
-      obj({
-        nombre: textoSchema,
-        /** Probabilidad relativa de elegir esta acción. */
-        peso: positivo,
-        objetivo: objetivoSchema,
-        efectos: z.array(efectoSchema).min(1),
-      }),
-    )
+  /** Estados con los que empieza cada combate, por ejemplo { "esquiva": 1 }. */
+  estadosIniciales: z.record(idSchema, positivo).default({}),
+  /** Revisa de menor a mayor prioridad y juega la primera carta cuyas condiciones se cumplan. Empates: al azar. */
+  prioridades: z
+    .array(obj({ prioridad: positivo, carta: idSchema, condiciones: z.array(condicionSchema).default([]) }))
     .min(1),
 });
 
@@ -171,3 +185,4 @@ export type Carta = GameData['cartas'][number];
 export type Mascota = GameData['mascotas'][number];
 export type Enemigo = GameData['enemigos'][number];
 export type Estado = GameData['estados'][number];
+export type Condicion = z.infer<typeof condicionSchema>;

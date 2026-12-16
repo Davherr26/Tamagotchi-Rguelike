@@ -1,17 +1,17 @@
 [
   {
-    "_nota": "PROVISIONAL: atributos y acciones de prueba.",
+    "_nota": "Evasiva. Usa las cartas de la paloma mascota. Sin Robar migas: los enemigos no tienen mano.",
     "id": "paloma",
     "nombre": { "es": "Paloma", "en": "Pigeon" },
     "color": "#9aa7c7",
-    "atributos": { "vidaMaxima": 12, "concentracion": 0, "daño": 1, "velocidad": 6, "armadura": 0 },
-    "acciones": [
-      {
-        "nombre": { "es": "Picotazo", "en": "Peck" },
-        "peso": 1,
-        "objetivo": "enemigo",
-        "efectos": [{ "tipo": "daño", "cantidad": 3 }]
-      }
+    "atributos": { "vidaMaxima": 18, "concentracion": 40, "daño": 1, "velocidad": 6, "armadura": 0 },
+    "estadosIniciales": { "esquiva": 1 },
+    "prioridades": [
+      { "prioridad": 1, "carta": "arrullo", "condiciones": [{ "tipo": "vidaMenorQue", "porcentaje": 50 }] },
+      { "prioridad": 2, "carta": "vuelo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "propio", "estado": "esquiva" }] },
+      { "prioridad": 3, "carta": "bombardeo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "enemigo", "estado": "vulnerable" }] },
+      { "prioridad": 4, "carta": "aleteo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "enemigo", "estado": "confundido" }] },
+      { "prioridad": 5, "carta": "picotazo" }
     ]
   }
 ]
