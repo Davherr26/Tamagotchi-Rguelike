@@ -409,6 +409,7 @@ export class CombatScene extends Phaser.Scene {
   private refrescarCartas() {
     this.vistas.forEach((v, i) => {
       const jugable = !motivoBloqueo(this.combate!, this.gameData, i, this.idioma);
+      v.textos[1].setText(String(this.combate!.coste(this.combate!.mascota, v.id))); // Concentrado deja la Magia en 0
       v.bg.setFillStyle(jugable ? COLORS.panelLight : COLORS.panel);
       for (const txt of v.textos) txt.setAlpha(jugable ? 1 : 0.45);
       const tipo = this.carta(v.id).tipo;
@@ -625,6 +626,9 @@ export class CombatScene extends Phaser.Scene {
       else if (e.tipo === 'curar') [id, texto, color] = [e.id, `+${e.cantidad}`, COLORS.ok];
       else if (e.tipo === 'armadura') [id, texto, color] = [e.id, `+${e.cantidad} armadura`, COLORS.text];
       else if (e.tipo === 'estado' && e.cantidad > 0) [id, texto, color] = [e.id, `${this.nombreEstado(e.estado)} ${e.cantidad}`, COLORS.accent];
+      else if (e.tipo === 'esquiva') [id, texto, color] = [e.id, 'Esquiva', COLORS.ok];
+      else if (e.tipo === 'anulado') [id, texto, color] = [e.id, 'Anulado', COLORS.ok];
+      else if (e.tipo === 'aturdido') [id, texto, color] = [e.id, 'Aturdido', COLORS.error];
       else if (e.tipo === 'inmune') [id, texto, color] = [e.id, `Inmune a ${this.nombreEstado(e.estado)}`, COLORS.textDim];
       else continue;
       const zona = this.m.criaturas.get(id);
@@ -694,6 +698,12 @@ export class CombatScene extends Phaser.Scene {
     return this.gameData.estados.find((s) => s.id === id);
   }
 
+  private nombrePasiva(id: string, tipo: string) {
+    const def = this.def(this.combate!.combatiente(id));
+    const p = 'pasivas' in def ? def.pasivas.find((pp) => pp.efecto?.tipo === tipo) : undefined;
+    return p ? t(p.nombre, this.idioma) : tipo;
+  }
+
   private nombreEstado(id: string) {
     const e = this.estadoDef(id);
     return e ? t(e.nombre, this.idioma) : id;
@@ -722,7 +732,11 @@ export class CombatScene extends Phaser.Scene {
       case 'cambioMano': return `Cambia la mano: ${e.devueltas.map(nc).join(', ')} al fondo del mazo`;
       case 'carta': return `${n(e.id)} juega ${nc(e.carta)}${e.objetivo && e.objetivo !== e.id ? ` sobre ${n(e.objetivo)}` : ''}`;
       case 'cartaPerdida': return `${n(e.id)} pierde ${nc(e.carta)}: está ${this.nombreEstado(e.estado)}`;
-      case 'dano': return `${n(e.origen)} hace ${e.cantidad} de daño a ${n(e.objetivo)}`;
+      case 'dano': return e.estado ? `${n(e.objetivo)} pierde ${e.cantidad} de vida por ${this.nombreEstado(e.estado)}` : `${n(e.origen)} hace ${e.cantidad} de daño a ${n(e.objetivo)}`;
+      case 'esquiva': return `${n(e.id)} esquiva ${nc(e.carta)}`;
+      case 'anulado': return `${n(e.id)} se hace el muerto: no recibe daño`;
+      case 'aturdido': return `${n(e.id)} está Aturdido y pierde el turno`;
+      case 'pasiva': return `${n(e.id)} activa ${this.nombrePasiva(e.id, e.pasiva)}`;
       case 'armadura': return `${n(e.id)} gana ${e.cantidad} de armadura`;
       case 'curar': return `${n(e.id)} recupera ${e.cantidad} de vida`;
       case 'estado':
@@ -857,7 +871,7 @@ export class CombatScene extends Phaser.Scene {
     ui.add(this.add.rectangle(x + f * 0.3, cy, w - f * 0.6, barraH, 0x55303a).setOrigin(0));
     ui.add(this.add.rectangle(x + f * 0.3, cy, (w - f * 0.6) * (cb.salud / cb.vidaMaxima), barraH, 0x4fae5d).setOrigin(0));
     cy += barraH + 2;
-    const concMax = def.atributos.concentracion;
+    const concMax = cb.concentracionMax;
     ui.add(this.add.rectangle(x + f * 0.3, cy, w - f * 0.6, barraH, 0x2a3350).setOrigin(0));
     if (concMax > 0) ui.add(this.add.rectangle(x + f * 0.3, cy, (w - f * 0.6) * Math.min(1, cb.concentracion / concMax), barraH, 0x5b8def).setOrigin(0));
     cy += barraH;
@@ -934,7 +948,7 @@ export class CombatScene extends Phaser.Scene {
     const lineas = [
       `Vida ${cb.salud}/${cb.vidaMaxima}`,
       `Armadura ${armadura}${cb.armaduraBase && cb.armadura ? ` (base ${cb.armaduraBase} + ganada ${cb.armadura})` : ''}`,
-      `Velocidad ${cb.velocidad}`,
+      `Velocidad ${this.combate.velocidad(cb)}`,
       ...('pasivas' in def ? def.pasivas.map((p) => `Pasiva — ${t(p.nombre, this.idioma)}: ${t(p.descripcion, this.idioma)}`) : []),
       ...Object.entries(cb.estados).map(([id, n]) => `${this.nombreEstado(id)} ${n}: ${t(this.estadoDef(id)!.descripcion, this.idioma)}`),
       ...Object.entries(cb.inmunidades).map(([id]) => `Inmune a ${this.nombreEstado(id)} (1 ronda)`),

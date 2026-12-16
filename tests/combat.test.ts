@@ -45,7 +45,7 @@ describe('combate', () => {
     const { combate, eventos } = iniciar();
     expect(combate.orden).toEqual(['paloma_0', 'mascota']);
     expect(cartasDe(eventos, 'paloma_0')).toEqual(['bombardeo', 'aleteo']);
-    expect(combate.mascota.salud).toBe(37);
+    expect(combate.mascota.salud).toBe(36); // Aleteo: 3 × 1,25 (Vulnerable) = 4
     expect(combate.combatiente('paloma_0').concentracion).toBe(10);
     expect(combate.mascota.estados).toMatchObject({ vulnerable: 2, debilitado: 1, confundido: 1 });
   });
@@ -241,5 +241,153 @@ describe('combate', () => {
       return todo;
     };
     expect(jugar()).toEqual(jugar());
+  });
+});
+
+describe('estados y pasivas (hito 4)', () => {
+  /** Perro (vel. 5) contra un muñeco lento que golpea: el perro juega primero, con la mano indicada. */
+  const contraMuneco = (mano: string[], extra: Parameters<typeof iniciar>[2] = {}) => {
+    const { combate } = iniciar(conMuneco(golpea), ['muneco'], extra);
+    combate.mazo.mano = [...mano];
+    return { combate, muneco: combate.combatiente('muneco_0') };
+  };
+  const danos = (eventos: Evento[], objetivo: string) =>
+    eventos.flatMap((e) => (e.tipo === 'dano' && e.objetivo === objetivo ? [e.estado ? `${e.estado} ${e.cantidad}` : e.cantidad] : []));
+
+  it('los porcentajes de daño se suman: Vulnerable +25 % y Debilitado −25 % = 0 %', () => {
+    const solo = contraMuneco(['golpe']);
+    solo.muneco.estados.vulnerable = 1;
+    expect(danos(solo.combate.jugarCarta(0, 'muneco_0'), 'muneco_0')[0]).toBe(8); // 6 × 1,25 = 7,5
+    const ambos = contraMuneco(['golpe']);
+    ambos.muneco.estados.vulnerable = 1;
+    ambos.combate.mascota.estados.debilitado = 1;
+    expect(danos(ambos.combate.jugarCarta(0, 'muneco_0'), 'muneco_0')[0]).toBe(6);
+  });
+
+  it('Envenenado quita N al inicio del turno y baja 1; Regenerando cura igual', () => {
+    const { combate } = contraMuneco(['ladrido']);
+    combate.mascota.estados.envenenado = 3;
+    combate.mascota.estados.regenerando = 2;
+    const eventos = combate.terminarTurno();
+    expect(danos(eventos, 'mascota')).toContain('envenenado 3');
+    expect(eventos).toContainEqual({ tipo: 'curar', id: 'mascota', cantidad: 2 });
+    expect(combate.mascota.estados).toMatchObject({ envenenado: 2, regenerando: 1 });
+  });
+
+  it('Esquiva anula la carta de Ataque entera (daño y estados) y gasta una carga; la Magia no la gasta', () => {
+    const { combate, muneco } = contraMuneco(['ladrido', 'lanzar_polvo']);
+    muneco.estados.esquiva = 1;
+    combate.jugarCarta(0, 'muneco_0'); // Ladrido es Magia: le aplica Intimidado
+    expect(muneco.estados).toMatchObject({ esquiva: 1, intimidado: 1 });
+    const eventos = combate.jugarCarta(0, 'muneco_0');
+    expect(eventos).toContainEqual({ tipo: 'esquiva', id: 'muneco_0', carta: 'lanzar_polvo' });
+    expect(danos(eventos, 'muneco_0')).toEqual([]);
+    expect(muneco.estados.vulnerable).toBeUndefined();
+    expect(muneco.estados.esquiva).toBeUndefined();
+  });
+
+  it('la Esquiva anula también lo que la carta da a quien la juega, salvo los efectos con aunqueEsquive', () => {
+    const sinMarca = contraMuneco(['mordisco']);
+    sinMarca.muneco.estados.esquiva = 1;
+    sinMarca.combate.mascota.salud = 30;
+    const curas = (ev: Evento[]) => ev.filter((e) => e.tipo === 'curar' && e.id === 'mascota');
+    expect(curas(sinMarca.combate.jugarCarta(0, 'muneco_0'))).toEqual([]); // Mordisco no cura
+    const d = conMuneco(golpea);
+    d.cartas.find((c) => c.id === 'mordisco')!.efectos.find((e) => e.tipo === 'curar')!.aunqueEsquive = true;
+    const { combate } = iniciar(d, ['muneco']);
+    combate.mazo.mano = ['mordisco'];
+    combate.combatiente('muneco_0').estados.esquiva = 1;
+    combate.mascota.salud = 30;
+    const eventos = combate.jugarCarta(0, 'muneco_0');
+    expect(curas(eventos)).toEqual([{ tipo: 'curar', id: 'mascota', cantidad: 3 }]);
+    expect(eventos.some((e) => e.tipo === 'dano' && e.objetivo === 'muneco_0')).toBe(false);
+  });
+
+  it('Espinas devuelve N a quien ataca; Sangrado quita N al jugar un Ataque', () => {
+    const { combate, muneco } = contraMuneco(['golpe']);
+    muneco.estados.espinas = 2;
+    combate.mascota.estados.sangrado = 3;
+    const eventos = combate.jugarCarta(0, 'muneco_0');
+    expect(danos(eventos, 'mascota').slice(0, 2)).toEqual(['sangrado 3', 'espinas 2']);
+  });
+
+  it('Aturdido pierde el turno y luego queda inmune a Aturdido', () => {
+    const { combate, muneco } = contraMuneco(['ladrido']);
+    muneco.estados.aturdido = 1;
+    const eventos = combate.terminarTurno();
+    expect(eventos).toContainEqual({ tipo: 'aturdido', id: 'muneco_0' });
+    expect(cartasDe(eventos, 'muneco_0')).toEqual([]);
+    expect(muneco.inmunidades.aturdido).toBe(1);
+  });
+
+  it('Quemado dura 3 turnos y reduce la curación a la mitad; Mojado lo quita y da inmunidad a él', () => {
+    const { combate } = contraMuneco(['ladrido']);
+    const m = combate.mascota;
+    combate['ponerEstado'](m, 'quemado', 2);
+    expect(m.duraciones.quemado).toBe(3);
+    m.salud = 20;
+    combate['curar'](m, 4);
+    expect(m.salud).toBe(22);
+    combate['ponerEstado'](m, 'mojado', 1);
+    expect(m.estados.quemado).toBeUndefined();
+    const eventos: Evento[] = combate['eventos'];
+    combate['ponerEstado'](m, 'quemado', 1);
+    expect(eventos.at(-1)).toEqual({ tipo: 'inmune', id: 'mascota', estado: 'quemado' });
+  });
+
+  it('Concentrado deja la próxima Magia en 0', () => {
+    const { combate } = contraMuneco(['ladrido']);
+    combate.mascota.estados.concentrado = 1;
+    expect(combate.coste(combate.mascota, 'ladrido')).toBe(0);
+    combate.jugarCarta(0, 'muneco_0');
+    expect(combate.mascota.concentracion).toBe(60);
+    expect(combate.mascota.estados.concentrado).toBeUndefined();
+  });
+
+  it('la velocidad con estados cambia el orden desde la ronda siguiente', () => {
+    const { combate } = contraMuneco(['ladrido']);
+    combate.mascota.estados.embarrado = 5;
+    expect(combate.velocidad(combate.mascota)).toBe(0);
+    expect(combate.orden).toEqual(['mascota', 'muneco_0']);
+    combate.terminarTurno();
+    expect(combate.orden).toEqual(['muneco_0', 'mascota']);
+  });
+
+  it('Calentamiento: cada Ataque jugado antes en el combate suma +10 % al siguiente', () => {
+    const { combate } = contraMuneco(['golpe']);
+    expect(danos(combate.jugarCarta(0, 'muneco_0'), 'muneco_0')[0]).toBe(6);
+    combate.mazo.mano = ['golpe'];
+    expect(danos(combate.jugarCarta(0, 'muneco_0'), 'muneco_0')[0]).toBe(7); // 6 × 1,1 = 6,6
+  });
+
+  it('Felino: el gato empieza con 1 Esquiva cada 50 de concentración y +1 de velocidad cada 25', () => {
+    const { combate } = iniciar(conMuneco(golpea), ['muneco'], { mascota: 'gato' });
+    expect(combate.mascota.estados.esquiva).toBe(2);
+    expect(combate.velocidad(combate.mascota)).toBe(11);
+  });
+
+  it('Vuelo alto: al esquivar, la paloma recupera 10 de concentración', () => {
+    const { combate } = iniciar(conMuneco(golpea), ['muneco'], { mascota: 'paloma' });
+    Object.assign(combate.mascota, { concentracion: 5 });
+    combate.mascota.estados.esquiva = 1;
+    const eventos = combate.terminarTurno();
+    expect(eventos).toContainEqual({ tipo: 'pasiva', id: 'mascota', pasiva: 'vueloAlto' });
+    expect(combate.mascota.concentracion).toBe(15);
+  });
+
+  it('Hacerse el muerto: bajo el 30 % recibe la carta (una vez por combate) y anula el siguiente daño de cualquier origen', () => {
+    const { combate } = iniciar(conMuneco(golpea), ['muneco'], { mascota: 'hamster', saludMascota: 16 });
+    combate.terminarTurno(); // el muñeco golpea: 6 contra 10 de armadura = 4
+    expect(combate.mascota.salud).toBe(12);
+    expect(combate.mazo.mano).toContain('hacerse_el_muerto');
+    combate.jugarCarta(combate.mazo.mano.indexOf('hacerse_el_muerto'));
+    expect(combate.mazo.agotadas).toContain('hacerse_el_muerto');
+    combate.mascota.estados.envenenado = 1;
+    const eventos = combate.terminarTurno();
+    expect(eventos).toContainEqual({ tipo: 'anulado', id: 'mascota' });
+    expect(combate.mascota.salud).toBe(11); // anuló el golpe; luego el veneno, al inicio de su turno, quita 1
+    combate.mascota.salud = 9;
+    combate.terminarTurno();
+    expect(combate.mazo.mano.filter((c) => c === 'hacerse_el_muerto')).toHaveLength(0);
   });
 });

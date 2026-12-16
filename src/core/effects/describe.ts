@@ -3,6 +3,12 @@ import { t, type Idioma } from '../../i18n/texto';
 
 /** Texto legible de un efecto, generado a partir de sus datos. */
 export function describeEffect(ef: Efecto, estados: Estado[], idioma: Idioma): string {
+  const texto = describir(ef, estados, idioma);
+  if (!ef.aunqueEsquive) return texto;
+  return idioma === 'en' ? `${texto} (even if dodged)` : `${texto} (aunque lo esquiven)`;
+}
+
+function describir(ef: Efecto, estados: Estado[], idioma: Idioma): string {
   const en = idioma === 'en';
   switch (ef.tipo) {
     case 'daño':

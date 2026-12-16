@@ -1,7 +1,51 @@
 {
-  "_nota": "Todos los valores numéricos ajustables del juego.",
+  "_nota": "Todos los valores numéricos ajustables del juego. estados: Valores de los estados. dano y recibido: % de daño hecho y recibido (se suman entre sí). armadura: % de la armadura total; armaduraGanada: % de la que dan las cartas. curacion: % de curación recibida. velocidad: suma fija. perdidaPorTurno: vida que pierde al inicio de su turno. turnos: duración de los estados de duración fija.",
   "cartasEnMano": 5,
   "armaduraK": 20,
   "magiasPorTurnoEnemigo": 2,
-  "inmunidadTrasEstado": { "intimidado": 1, "confundido": 1, "enredado": 1 }
+  "inmunidadTrasEstado": {
+    "intimidado": 1,
+    "confundido": 1,
+    "enredado": 1,
+    "aturdido": 1
+  },
+  "estados": {
+    "debilitado": {
+      "dano": -25
+    },
+    "vulnerable": {
+      "recibido": 25
+    },
+    "quemado": {
+      "turnos": 3,
+      "curacion": -50
+    },
+    "mojado": {
+      "turnos": 2,
+      "velocidad": -3
+    },
+    "energizado": {
+      "velocidad": 3
+    },
+    "potenciado": {
+      "dano": 25,
+      "armaduraGanada": 25,
+      "velocidad": 2
+    },
+    "espinas": {
+      "turnos": 3
+    },
+    "enfurecido": {
+      "turnos": 3,
+      "dano": 50,
+      "armadura": -50,
+      "perdidaPorTurno": 2
+    },
+    "asustado": {
+      "turnos": 2,
+      "velocidad": 3,
+      "dano": -25,
+      "armadura": -25
+    }
+  }
 }

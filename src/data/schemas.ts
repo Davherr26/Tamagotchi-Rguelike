@@ -38,6 +38,12 @@ export const balanceSchema = obj({
   magiasPorTurnoEnemigo: positivo,
   /** Estado → rondas de inmunidad que da al terminarse. */
   inmunidadTrasEstado: z.record(idSchema, positivo),
+  /** Números de cada estado (los que no aparecen no tienen modificadores). */
+  estados: z.record(idSchema, obj({
+    dano: z.number().optional(), recibido: z.number().optional(), armadura: z.number().optional(),
+    armaduraGanada: z.number().optional(), curacion: z.number().optional(), velocidad: z.number().optional(),
+    perdidaPorTurno: entero.min(0).optional(), turnos: positivo.optional(),
+  })),
 });
 
 // ---------- Estados alterados ----------
@@ -45,14 +51,21 @@ export const estadoSchema = obj({
   id: idSchema,
   nombre: textoSchema,
   tipo: z.enum(['negativo', 'positivo', 'especial']),
+  /** turnos: N baja 1 al final de su turno. alInicio: actúa al inicio de su turno y N baja 1. fija: dura balance.estados.turnos. cargas: se gastan al usarse. */
+  duracion: z.enum(['turnos', 'alInicio', 'fija', 'cargas']),
+  /** Qué pasa si se aplica teniéndolo ya. */
+  reaplicar: z.enum(['suma', 'sumaYReinicia', 'reinicia', 'nada']),
   descripcion: textoSchema,
 });
 
 // ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
 export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'quitarEstado', 'robar', 'aumentarMano', 'barajarMazo', 'buscarCarta'] as const;
 
-/** Un efecto con "objetivo": "propio" se aplica a quien juega la carta, aunque la carta apunte a un enemigo. */
-const ef = <T extends z.ZodRawShape>(shape: T) => obj({ ...shape, objetivo: z.literal('propio').optional() });
+/**
+ * Un efecto con "objetivo": "propio" se aplica a quien juega la carta, aunque la carta apunte a un enemigo.
+ * Si el rival esquiva, la carta se anula entera, salvo los efectos con "aunqueEsquive": true.
+ */
+const ef = <T extends z.ZodRawShape>(shape: T) => obj({ ...shape, objetivo: z.literal('propio').optional(), aunqueEsquive: z.boolean().optional() });
 
 export const efectoSchema = z.discriminatedUnion(
   'tipo',
@@ -102,7 +115,18 @@ export const atributosSchema = obj({
 
 // ---------- Mascotas ----------
 /** Texto de una pasiva para la interfaz. Su efecto lo programa el motor. */
-const pasivaSchema = obj({ nombre: textoSchema, descripcion: textoSchema });
+/** Efecto de una pasiva; sin efecto, la pasiva es solo descriptiva (por ejemplo, la armadura base del hámster). */
+export const efectoPasivaSchema = z.discriminatedUnion('tipo', [
+  /** +X % de daño por cada carta de Ataque jugada antes en el combate. */
+  obj({ tipo: z.literal('calentamiento'), danoPorAtaque: z.number().positive() }),
+  /** La primera vez en el combate que la vida baja del X %, recibe la carta en la mano. */
+  obj({ tipo: z.literal('hacerseElMuerto'), vidaMenorQue: z.number().positive().max(100), carta: idSchema }),
+  /** Al empezar: 1 Esquiva cada X de concentración máxima y +1 de velocidad cada Y. */
+  obj({ tipo: z.literal('felino'), esquivaCada: positivo, velocidadCada: positivo }),
+  /** Recupera X de concentración cada vez que una Esquiva bloquea un ataque. */
+  obj({ tipo: z.literal('vueloAlto'), concentracion: positivo }),
+]);
+const pasivaSchema = obj({ nombre: textoSchema, descripcion: textoSchema, efecto: efectoPasivaSchema.optional() });
 
 export const mascotaSchema = obj({
   id: idSchema,

@@ -38,7 +38,8 @@ export function motivoBloqueo(combate: Combate, data: GameData, i: number, idiom
     const nombre = data.estados.find((s) => s.id === estado);
     return `${nombre ? t(nombre.nombre, idioma) : estado}: no puedes jugar ${c.tipo === 'ataque' ? 'Ataques' : 'Magia'}`;
   }
-  if (c.coste > combate.mascota.concentracion) return `Falta concentración (cuesta ${c.coste}, tienes ${combate.mascota.concentracion})`;
+  const coste = combate.coste(combate.mascota, c);
+  if (coste > combate.mascota.concentracion) return `Falta concentración (cuesta ${coste}, tienes ${combate.mascota.concentracion})`;
   return null;
 }
 

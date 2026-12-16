@@ -3,6 +3,7 @@
  * Cada acción devuelve la lista de eventos ocurridos; la escena solo los anima.
  */
 import type { Carta, Condicion, Efecto, GameData } from '../../data/schemas';
+type EfectoPasiva = NonNullable<GameData['mascotas'][number]['pasivas'][number]['efecto']>;
 import { Rng } from '../rng';
 import { calcularDanoRecibido } from './damage';
 import { buscarCarta, crearMazo, robarHasta, sacarDeMano, type Mazo } from './deck';
@@ -13,6 +14,11 @@ export const LIMITE_ACCIONES_TURNO = 30;
 /** Estado que impide jugar cada tipo de carta. (Enredado bloqueará las cartas de Objeto.) */
 export const BLOQUEO: Record<Carta['tipo'], string> = { ataque: 'intimidado', magia: 'confundido' };
 
+/** Estados que, al aplicarse, quitan otros y dan inmunidad a ellos mientras duran. */
+const ANULA: Record<string, string[]> = { mojado: ['quemado'], enfurecido: ['asustado', 'intimidado'] };
+/** Estados que cambian N de vida al inicio de su turno (−1 quita, +1 cura). */
+const VIDA_POR_TURNO: Record<string, 1 | -1> = { envenenado: -1, quemado: -1, regenerando: 1 };
+
 export interface Combatiente {
   id: string;
   defId: string;
@@ -21,14 +27,19 @@ export interface Combatiente {
   vidaMaxima: number;
   /** Se llena al empezar el combate y no se recupera por turno. */
   concentracion: number;
+  concentracionMax: number;
   dano: number;
   velocidad: number;
   armaduraBase: number;
   /** Armadura ganada con cartas; baja a la mitad al inicio de cada turno propio. */
   armadura: number;
   reduccionPasiva: number;
-  /** Acumulaciones por estado. */
+  /** Acumulaciones (o turnos, o cargas) por estado. */
   estados: Record<string, number>;
+  /** Turnos que le quedan a cada estado de duración fija. */
+  duraciones: Record<string, number>;
+  /** Pasivas de una vez por combate ya activadas. */
+  pasivasUsadas: string[];
   /** Estado → turnos propios que le quedan de inmunidad. */
   inmunidades: Record<string, number>;
   /** Carta → veces jugada en este combate. */
@@ -42,7 +53,11 @@ export type Evento =
   | { tipo: 'cambioMano'; devueltas: string[] }
   | { tipo: 'carta'; id: string; carta: string; objetivo?: string }
   | { tipo: 'cartaPerdida'; id: string; carta: string; estado: string }
-  | { tipo: 'dano'; origen: string; objetivo: string; cantidad: number }
+  | { tipo: 'dano'; origen: string; objetivo: string; cantidad: number; estado?: string }
+  | { tipo: 'esquiva'; id: string; carta: string }
+  | { tipo: 'anulado'; id: string }
+  | { tipo: 'aturdido'; id: string }
+  | { tipo: 'pasiva'; id: string; pasiva: EfectoPasiva['tipo'] }
   | { tipo: 'armadura'; id: string; cantidad: number }
   | { tipo: 'curar'; id: string; cantidad: number }
   | { tipo: 'estado'; id: string; estado: string; cantidad: number }
@@ -71,18 +86,30 @@ export class Combate {
   /** Ya cambió la mano este turno. */
   cambioManoUsado = false;
   private eventos: Evento[] = [];
+  private defMascota: GameData['mascotas'][number];
 
   private constructor(private data: GameData, private rng: Rng, opts: OpcionesCombate) {
     const mascota = data.mascotas.find((m) => m.id === opts.mascota);
     if (!mascota) throw new Error(`La mascota "${opts.mascota}" no existe`);
+    this.defMascota = mascota;
     const m = crearCombatiente('mascota', mascota, 'mascota', {});
     if (opts.saludMascota !== undefined) m.salud = Math.min(m.vidaMaxima, opts.saludMascota);
     this.combatientes.push(m);
+    const felino = this.pasiva(m, 'felino');
+    if (felino) {
+      const esquivas = Math.floor(m.concentracionMax / felino.esquivaCada);
+      if (esquivas) m.estados.esquiva = esquivas;
+      m.velocidad += Math.floor(m.concentracionMax / felino.velocidadCada);
+      this.eventos.push({ tipo: 'pasiva', id: m.id, pasiva: 'felino' });
+    }
     opts.enemigos.forEach((defId, i) => {
       const enemigo = data.enemigos.find((e) => e.id === defId);
       if (!enemigo) throw new Error(`El enemigo "${defId}" no existe`);
       this.combatientes.push(crearCombatiente(`${defId}_${i}`, enemigo, 'enemigo', enemigo.estadosIniciales));
     });
+    for (const c of this.combatientes) {
+      for (const id of Object.keys(c.estados)) if (this.defEstado(id).duracion === 'fija') c.duraciones[id] = data.balance.estados[id]!.turnos!;
+    }
     this.mazo = crearMazo(mascota.mazo.flatMap((e) => Array<string>(e.copias).fill(e.carta)), rng);
     this.tamanoMano = data.balance.cartasEnMano;
   }
@@ -113,7 +140,7 @@ export class Combate {
     if (cartaId === undefined) throw new Error(`No hay carta en la posición ${indiceMano}`);
     const carta = this.carta(cartaId);
     if (this.mascota.estados[BLOQUEO[carta.tipo]]) throw new Error(`Está ${BLOQUEO[carta.tipo]}: no puede jugar esa carta`);
-    if (carta.coste > this.mascota.concentracion) throw new Error('No hay concentración suficiente');
+    if (this.coste(this.mascota, carta) > this.mascota.concentracion) throw new Error('No hay concentración suficiente');
     const objetivo = objetivoId ? this.combatiente(objetivoId) : undefined;
     if (carta.objetivo === 'enemigo' && (!objetivo || objetivo.bando !== 'enemigo' || objetivo.salud <= 0)) {
       throw new Error('La carta necesita un enemigo vivo como objetivo');
@@ -156,6 +183,33 @@ export class Combate {
     return this.data.cartas.find((c) => c.id === id)!;
   }
 
+  /** Concentración que le cuesta la carta (Concentrado deja la próxima Magia en 0). */
+  coste(c: Combatiente, carta: Carta | string): number {
+    const k = typeof carta === 'string' ? this.carta(carta) : carta;
+    return k.tipo === 'magia' && c.estados.concentrado ? 0 : k.coste;
+  }
+
+  /** Velocidad con los estados (decide el orden desde la ronda siguiente). */
+  velocidad(c: Combatiente): number {
+    return c.velocidad + this.suma(c, 'velocidad') - (c.estados.embarrado ?? 0);
+  }
+
+  /** Suma de un modificador de balance.estados entre todos los estados de la criatura. */
+  private suma(c: Combatiente, campo: 'dano' | 'recibido' | 'armadura' | 'armaduraGanada' | 'curacion' | 'velocidad'): number {
+    let total = 0;
+    for (const id of Object.keys(c.estados)) total += this.data.balance.estados[id]?.[campo] ?? 0;
+    return total;
+  }
+
+  private pasiva<K extends EfectoPasiva['tipo']>(c: Combatiente, tipo: K): Extract<EfectoPasiva, { tipo: K }> | undefined {
+    if (c.bando !== 'mascota') return undefined;
+    return this.defMascota.pasivas.find((p) => p.efecto?.tipo === tipo)?.efecto as Extract<EfectoPasiva, { tipo: K }> | undefined;
+  }
+
+  private defEstado(id: string) {
+    return this.data.estados.find((e) => e.id === id)!;
+  }
+
   private sacarEventos() {
     const eventos = this.eventos;
     this.eventos = [];
@@ -165,7 +219,7 @@ export class Combate {
   private nuevaRonda() {
     this.ronda++;
     const vivos = this.combatientes.filter((c) => c.salud > 0);
-    const { orden, tiradas } = ordenarTurnos(vivos, this.rng);
+    const { orden, tiradas } = ordenarTurnos(vivos.map((c) => ({ id: c.id, velocidad: this.velocidad(c) })), this.rng);
     this.orden = orden;
     this.turno = 0;
     this.eventos.push({ tipo: 'ronda', ronda: this.ronda, orden, tiradas });
@@ -189,6 +243,14 @@ export class Combate {
     if (actor.salud <= 0) return this.siguienteTurno();
     this.eventos.push({ tipo: 'turno', id: actor.id });
     actor.armadura = Math.floor(actor.armadura / 2);
+    this.inicioDeTurno(actor);
+    this.comprobarFin();
+    if (this.resultado) return;
+    if (actor.salud <= 0) return this.siguienteTurno();
+    if (actor.estados.aturdido) {
+      this.eventos.push({ tipo: 'aturdido', id: actor.id });
+      return this.pasarTurno();
+    }
     if (actor.bando === 'mascota') {
       this.accionesTurno = 0;
       this.cambioManoUsado = false;
@@ -201,23 +263,87 @@ export class Combate {
     }
   }
 
-  /**
-   * Las duraciones de los estados que bloquean cartas bajan al final del turno propio;
-   * al terminarse dan inmunidad.
-   * shortcut: solo estos estados bajan por ahora; el resto de duraciones llega con el hito 4.
-   */
+  /** Daño y curación por turno de los estados; los de duración "alInicio" bajan aquí. */
+  private inicioDeTurno(c: Combatiente) {
+    for (const id of Object.keys(c.estados)) {
+      if (c.salud <= 0) return;
+      const n = c.estados[id];
+      if (VIDA_POR_TURNO[id] === 1) this.curar(c, n);
+      else if (VIDA_POR_TURNO[id] === -1) this.recibirDano(c, n, c.id, id);
+      const perdida = this.data.balance.estados[id]?.perdidaPorTurno;
+      if (perdida) this.recibirDano(c, perdida, c.id, id);
+      if (this.defEstado(id).duracion === 'alInicio') this.bajar(c, id, 1, true);
+    }
+  }
+
+  /** Al final del turno propio bajan las duraciones; los que bloquean cartas dan inmunidad al terminarse. */
   private finDeTurno(c: Combatiente) {
     for (const estado of Object.keys(c.inmunidades)) {
       if (--c.inmunidades[estado] <= 0) delete c.inmunidades[estado];
     }
-    for (const [estado, rondas] of Object.entries(this.data.balance.inmunidadTrasEstado)) {
-      if (!c.estados[estado]) continue;
-      this.eventos.push({ tipo: 'estado', id: c.id, estado, cantidad: -1 });
-      if (--c.estados[estado] <= 0) {
-        delete c.estados[estado];
-        c.inmunidades[estado] = rondas;
-      }
+    for (const id of Object.keys(c.estados)) {
+      const duracion = this.defEstado(id).duracion;
+      if (duracion === 'turnos') this.bajar(c, id, 1, true);
+      else if (duracion === 'fija' && --c.duraciones[id] <= 0) this.bajar(c, id, c.estados[id], false);
     }
+  }
+
+  /** Baja N un estado; al llegar a 0 lo quita (y, si toca, da inmunidad). */
+  private bajar(c: Combatiente, id: string, n: number, inmunidad: boolean) {
+    const quitadas = Math.min(n, c.estados[id]);
+    c.estados[id] -= quitadas;
+    this.eventos.push({ tipo: 'estado', id: c.id, estado: id, cantidad: -quitadas });
+    if (c.estados[id] > 0) return;
+    delete c.estados[id];
+    delete c.duraciones[id];
+    const rondas = this.data.balance.inmunidadTrasEstado[id];
+    if (inmunidad && rondas) c.inmunidades[id] = rondas;
+  }
+
+  private inmuneA(c: Combatiente, estado: string): boolean {
+    return !!c.inmunidades[estado] || Object.entries(ANULA).some(([activo, anulados]) => c.estados[activo] && anulados.includes(estado));
+  }
+
+  private ponerEstado(c: Combatiente, estado: string, cantidad: number) {
+    if (this.inmuneA(c, estado)) {
+      this.eventos.push({ tipo: 'inmune', id: c.id, estado });
+      return;
+    }
+    const def = this.defEstado(estado);
+    const tenia = c.estados[estado] ?? 0;
+    if (tenia && def.reaplicar === 'nada') return;
+    c.estados[estado] = tenia && def.reaplicar === 'reinicia' ? cantidad : tenia + cantidad;
+    if (def.duracion === 'fija' && (!tenia || def.reaplicar !== 'suma')) c.duraciones[estado] = this.data.balance.estados[estado]!.turnos!;
+    this.eventos.push({ tipo: 'estado', id: c.id, estado, cantidad });
+    for (const anulado of ANULA[estado] ?? []) if (c.estados[anulado]) this.bajar(c, anulado, c.estados[anulado], false);
+  }
+
+  /** Daño ya calculado (o de un estado, que ignora la armadura). Haciéndose el muerto lo anula. */
+  private recibirDano(c: Combatiente, cantidad: number, origen: string, estado?: string) {
+    if (cantidad <= 0 || c.salud <= 0) return;
+    if (c.estados.haciendose_el_muerto) {
+      this.bajar(c, 'haciendose_el_muerto', 1, false);
+      this.eventos.push({ tipo: 'anulado', id: c.id });
+      return;
+    }
+    c.salud = Math.max(0, c.salud - cantidad);
+    this.eventos.push({ tipo: 'dano', origen, objetivo: c.id, cantidad, ...(estado ? { estado } : {}) });
+    if (c.salud === 0) {
+      this.eventos.push({ tipo: 'muerte', id: c.id });
+      return;
+    }
+    const muerto = this.pasiva(c, 'hacerseElMuerto');
+    if (muerto && !c.pasivasUsadas.includes('hacerseElMuerto') && c.salud < (c.vidaMaxima * muerto.vidaMenorQue) / 100) {
+      c.pasivasUsadas.push('hacerseElMuerto');
+      this.mazo.mano.push(muerto.carta);
+      this.eventos.push({ tipo: 'pasiva', id: c.id, pasiva: 'hacerseElMuerto' }, { tipo: 'robo', cartas: [muerto.carta] });
+    }
+  }
+
+  private curar(c: Combatiente, cantidad: number) {
+    const antes = c.salud;
+    c.salud = Math.min(c.vidaMaxima, c.salud + Math.round(cantidad * Math.max(0, 1 + this.suma(c, 'curacion') / 100)));
+    this.eventos.push({ tipo: 'curar', id: c.id, cantidad: c.salud - antes });
   }
 
   /** El enemigo planea en secreto y luego juega; si un estado le bloquea una carta, pierde esa acción. */
@@ -248,7 +374,7 @@ export class Combate {
       const posibles = def.prioridades.filter((p) => {
         const carta = this.carta(p.carta);
         return (carta.tipo !== 'magia' || magias < this.data.balance.magiasPorTurnoEnemigo)
-          && carta.coste <= yo.concentracion
+          && sim.coste(yo, carta) <= yo.concentracion
           && p.condiciones.every((c) => sim.cumple(yo, c, p.carta));
       });
       if (posibles.length === 0) return plan;
@@ -276,17 +402,51 @@ export class Combate {
     if (c.tipo === 'vidaMenorQue') return yo.salud < (yo.vidaMaxima * c.porcentaje) / 100;
     if (c.tipo === 'usadaMenosDe') return (yo.usos[carta] ?? 0) < c.veces;
     const quien = c.objetivo === 'propio' ? yo : this.mascota;
-    return !quien.estados[c.estado] && !quien.inmunidades[c.estado];
+    return !quien.estados[c.estado] && !this.inmuneA(quien, c.estado);
   }
 
   private ejecutarCarta(origen: Combatiente, carta: Carta, objetivo?: Combatiente) {
-    origen.concentracion -= carta.coste;
+    origen.concentracion -= this.coste(origen, carta);
+    if (carta.tipo === 'magia' && origen.estados.concentrado) this.bajar(origen, 'concentrado', 1, false);
     origen.usos[carta.id] = (origen.usos[carta.id] ?? 0) + 1;
     this.eventos.push({ tipo: 'carta', id: origen.id, carta: carta.id, objetivo: objetivo?.id });
-    for (const ef of carta.efectos) {
-      const objetivos = ef.objetivo === 'propio' ? [origen] : this.objetivos(origen, carta.objetivo, objetivo);
-      this.aplicarEfecto(origen, ef, objetivos);
+    if (carta.tipo === 'ataque' && origen.estados.sangrado) this.recibirDano(origen, origen.estados.sangrado, origen.id, 'sangrado');
+    if (origen.salud <= 0) return;
+
+    // Una carta de Ataque contra quien tiene Esquiva no le hace nada (gasta una carga).
+    const rivales = this.objetivos(origen, carta.objetivo, objetivo).filter((c) => c.bando !== origen.bando);
+    const esquivan = carta.tipo === 'ataque' ? rivales.filter((c) => c.estados.esquiva) : [];
+    for (const c of esquivan) {
+      this.bajar(c, 'esquiva', 1, false);
+      this.eventos.push({ tipo: 'esquiva', id: c.id, carta: carta.id });
+      const vuelo = this.pasiva(c, 'vueloAlto');
+      if (vuelo) {
+        c.concentracion = Math.min(c.concentracionMax, c.concentracion + vuelo.concentracion);
+        this.eventos.push({ tipo: 'pasiva', id: c.id, pasiva: 'vueloAlto' });
+      }
     }
+    // Si todos los rivales esquivan, la carta se anula entera, también lo que da a quien la juega (salvo "aunqueEsquive").
+    const anulada = esquivan.length > 0 && esquivan.length === rivales.length;
+    for (const ef of carta.efectos) {
+      if (anulada && !ef.aunqueEsquive) continue;
+      const objetivos = ef.objetivo === 'propio' ? [origen] : this.objetivos(origen, carta.objetivo, objetivo).filter((c) => !esquivan.includes(c));
+      this.aplicarEfecto(origen, carta, ef, objetivos);
+    }
+    if (carta.tipo !== 'ataque') return;
+    for (const c of rivales) {
+      if (!esquivan.includes(c) && c.estados.espinas) this.recibirDano(origen, c.estados.espinas, c.id, 'espinas');
+    }
+  }
+
+  /** % de daño extra de quien ataca: sus estados y Calentamiento (Ataques jugados antes en el combate). */
+  private bonusDano(origen: Combatiente, carta: Carta): number {
+    let pct = this.suma(origen, 'dano');
+    const calentamiento = this.pasiva(origen, 'calentamiento');
+    if (calentamiento) {
+      const ataques = Object.entries(origen.usos).reduce((n, [id, veces]) => n + (this.carta(id).tipo === 'ataque' ? veces : 0), 0);
+      pct += calentamiento.danoPorAtaque * (ataques - (carta.tipo === 'ataque' ? 1 : 0));
+    }
+    return pct;
   }
 
   private objetivos(origen: Combatiente, tipo: Carta['objetivo'], elegido?: Combatiente) {
@@ -295,52 +455,35 @@ export class Combate {
     return this.combatientes.filter((c) => c.bando !== origen.bando && c.salud > 0);
   }
 
-  private aplicarEfecto(origen: Combatiente, ef: Efecto, objetivos: Combatiente[]) {
+  private aplicarEfecto(origen: Combatiente, carta: Carta, ef: Efecto, objetivos: Combatiente[]) {
     switch (ef.tipo) {
       case 'daño':
         for (const obj of objetivos) {
-          const cantidad = calcularDanoRecibido(
-            ef.cantidad * origen.dano,
-            obj.armaduraBase + obj.armadura,
-            this.data.balance.armaduraK,
-            obj.reduccionPasiva,
-          );
-          obj.salud = Math.max(0, obj.salud - cantidad);
-          this.eventos.push({ tipo: 'dano', origen: origen.id, objetivo: obj.id, cantidad });
-          if (obj.salud === 0) this.eventos.push({ tipo: 'muerte', id: obj.id });
+          // Los porcentajes se suman: los de quien ataca y Vulnerable de quien recibe.
+          const pct = this.bonusDano(origen, carta) + this.suma(obj, 'recibido');
+          const armadura = (obj.armaduraBase + obj.armadura) * Math.max(0, 1 + this.suma(obj, 'armadura') / 100);
+          this.recibirDano(obj, calcularDanoRecibido(
+            ef.cantidad * origen.dano * Math.max(0, 1 + pct / 100), armadura, this.data.balance.armaduraK, obj.reduccionPasiva,
+          ), origen.id);
         }
         break;
       case 'armadura':
         for (const obj of objetivos) {
-          obj.armadura += ef.cantidad;
-          this.eventos.push({ tipo: 'armadura', id: obj.id, cantidad: ef.cantidad });
+          const cantidad = Math.round(ef.cantidad * Math.max(0, 1 + this.suma(obj, 'armaduraGanada') / 100));
+          obj.armadura += cantidad;
+          this.eventos.push({ tipo: 'armadura', id: obj.id, cantidad });
         }
         break;
       case 'curar':
-        for (const obj of objetivos) {
-          const antes = obj.salud;
-          obj.salud = Math.min(obj.vidaMaxima, obj.salud + ef.cantidad);
-          this.eventos.push({ tipo: 'curar', id: obj.id, cantidad: obj.salud - antes });
-        }
+        for (const obj of objetivos) this.curar(obj, ef.cantidad);
         break;
       case 'aplicarEstado':
-        for (const obj of objetivos) {
-          if (obj.inmunidades[ef.estado]) {
-            this.eventos.push({ tipo: 'inmune', id: obj.id, estado: ef.estado });
-            continue;
-          }
-          obj.estados[ef.estado] = (obj.estados[ef.estado] ?? 0) + ef.cantidad;
-          this.eventos.push({ tipo: 'estado', id: obj.id, estado: ef.estado, cantidad: ef.cantidad });
-        }
+        for (const obj of objetivos) this.ponerEstado(obj, ef.estado, ef.cantidad);
         break;
       case 'quitarEstado':
         for (const obj of objetivos) {
           const estado = ef.estados.find((s) => obj.estados[s]);
-          if (!estado) continue;
-          const quitadas = Math.min(ef.cantidad, obj.estados[estado]);
-          obj.estados[estado] -= quitadas;
-          if (obj.estados[estado] === 0) delete obj.estados[estado];
-          this.eventos.push({ tipo: 'estado', id: obj.id, estado, cantidad: -quitadas });
+          if (estado) this.bajar(obj, estado, ef.cantidad, false);
         }
         break;
       case 'robar':
@@ -380,12 +523,15 @@ function crearCombatiente(
     salud: a.vidaMaxima,
     vidaMaxima: a.vidaMaxima,
     concentracion: a.concentracion,
+    concentracionMax: a.concentracion,
     dano: a.daño,
     velocidad: a.velocidad,
     armaduraBase: a.armadura,
     armadura: 0,
     reduccionPasiva: a.reduccionDaño,
     estados: { ...estadosIniciales },
+    duraciones: {},
+    pasivasUsadas: [],
     inmunidades: {},
     usos: {},
   };

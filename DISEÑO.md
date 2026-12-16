@@ -143,6 +143,12 @@ Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Ti
 - Los estados aleatorios (como los de Enfermo) usan el flujo de azar de combate.
 - Cada estado se muestra como icono con su número (N = acumulaciones); al tocarlo aparece su descripción.
 - Todos los valores numéricos van en `balance.json`.
+- Cómo dura y cómo se reaplica cada estado está en `estados.json` (`duracion`, `reaplicar`).
+- **Ataque** (para Esquiva y Espinas) = una carta de tipo Ataque que lo tiene como objetivo. Una Esquiva anula la carta entera: ni daño ni estados, y tampoco lo que la carta da a quien la juega (por ejemplo, la curación de Mordisco), salvo los efectos marcados en la carta con `"aunqueEsquive": true` (la carta lo dice: "aunque lo esquiven"). Si la carta apunta a varios rivales y solo algunos esquivan, a los demás les llega normal.
+- Los porcentajes de daño (Debilitado, Potenciado, Enfurecido, Asustado, Calentamiento y Vulnerable de quien recibe) se aplican solo al daño de las cartas; el daño de los estados es fijo.
+- Espinas: si se aplica teniéndolo, suma N pero no reinicia sus 3 turnos.
+- Enfurecido quita Asustado e Intimidado al aplicarse; Mojado quita Quemado. Mientras duran, la criatura es inmune a ellos.
+- Aturdido: en su turno solo sufre los estados de inicio de turno y no actúa.
 
 | Estado | Efecto | Tipo | Duración | Si se aplica de nuevo |
 |---|---|---|---|---|
@@ -178,9 +184,9 @@ Datos completos (cartas y mazos de 15) en `data/mascotas.json` y `data/cartas.js
 | Armadura base | 0 | 10 | 0 | 0 |
 
 Pasivas:
-- **Perro, Calentamiento**: +10 % de daño por cada carta de Ataque jugada en el combate. Se reinicia al terminarlo.
+- **Perro, Calentamiento**: +10 % de daño por cada carta de Ataque jugada antes en el combate (la que se está jugando no cuenta). Se reinicia al terminarlo.
 - **Hámster, Esfera**: 10 de armadura permanente que no baja cada turno.
-- **Hámster, Hacerse el muerto**: la primera vez en cada combate que baja del 30 % de vida, recibe en la mano la carta Hacerse el muerto (Magia, coste 0, Agotar), que anula el siguiente daño recibido.
+- **Hámster, Hacerse el muerto**: la primera vez en cada combate que baja del 30 % de vida, recibe en la mano la carta Hacerse el muerto (Magia, coste 0, Agotar), que anula el siguiente daño recibido, de cualquier origen (también el de estados).
 - **Gato, Felino**: empieza cada combate con 1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25.
 - **Paloma, Vuelo alto**: cada vez que una carga de Esquiva bloquea un ataque, recupera 10 de concentración.
 

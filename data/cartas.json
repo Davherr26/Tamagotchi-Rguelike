@@ -113,5 +113,11 @@
     "id": "arrullo", "nombre": { "es": "Arrullo", "en": "Coo" },
     "tipo": "magia", "coste": 10, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 2 }]
+  },
+  {
+    "_nota": "No está en ningún mazo: la da la pasiva Hacerse el muerto del hámster.",
+    "id": "hacerse_el_muerto", "nombre": { "es": "Hacerse el muerto", "en": "Play dead" },
+    "tipo": "magia", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "haciendose_el_muerto", "cantidad": 1 }]
   }
 ]

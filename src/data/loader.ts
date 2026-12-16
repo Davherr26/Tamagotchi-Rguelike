@@ -83,6 +83,13 @@ export function checkReferences(data: GameData): string[] {
       for (const c of p.condiciones) if (c.tipo === 'sinEstado') existe(estados, c.estado, 'el estado', `${donde} → prioridades`);
     }
   }
+  for (const id of Object.keys(data.balance.estados)) existe(estados, id, 'el estado', 'data/balance.json → estados');
+  for (const m of data.mascotas) {
+    for (const p of m.pasivas) if (p.efecto?.tipo === 'hacerseElMuerto') existe(cartas, p.efecto.carta, 'la carta', `data/mascotas.json → "${m.id}" → pasivas`);
+  }
+  for (const e of data.estados) {
+    if (e.duracion === 'fija' && !data.balance.estados[e.id]?.turnos) errors.push(`data/estados.json → ${e.id}: su duración es fija, pero falta "turnos" en data/balance.json → estados → ${e.id}`);
+  }
   for (const id of Object.keys(data.balance.inmunidadTrasEstado)) {
     existe(estados, id, 'el estado', 'data/balance.json → inmunidadTrasEstado');
   }
