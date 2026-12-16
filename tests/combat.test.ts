@@ -182,18 +182,20 @@ describe('combate', () => {
     expect(combate.mazo.mano).toEqual(['acicalar', 'robar_migas']);
   });
 
-  it('mandar al fondo: una vez por turno, la carta va al fondo y se repone al turno siguiente', () => {
+  it('cambiar mano: una vez por turno, la mano vuelve al fondo y roba una carta menos', () => {
     const { combate } = iniciar(conMuneco(golpea), ['muneco']);
-    const carta = combate.mazo.mano[2];
-    expect(combate.mandarAlFondo(2)).toEqual([{ tipo: 'alFondo', carta }]);
-    expect(combate.mazo.robo.at(-1)).toBe(carta);
-    expect(combate.mazo.mano).toHaveLength(4);
+    const mano = [...combate.mazo.mano];
+    const robo = [...combate.mazo.robo];
+    const eventos = combate.cambiarMano();
+    expect(eventos[0]).toEqual({ tipo: 'cambioMano', devueltas: mano });
+    expect(combate.mazo.mano).toEqual(robo.slice(0, 4));
+    expect(combate.mazo.robo.slice(-5)).toEqual(mano);
     expect(combate.mascota.concentracion).toBe(60);
     expect(combate.ronda).toBe(1);
-    expect(() => combate.mandarAlFondo(0)).toThrow('Ya mandaste');
+    expect(() => combate.cambiarMano()).toThrow('Ya cambiaste');
     combate.terminarTurno();
     expect(combate.mazo.mano).toHaveLength(5);
-    expect(() => combate.mandarAlFondo(0)).not.toThrow();
+    expect(() => combate.cambiarMano()).not.toThrow();
   });
 
   it('el aumento de mano se nota al robar el turno siguiente', () => {

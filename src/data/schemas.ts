@@ -101,6 +101,9 @@ export const atributosSchema = obj({
 });
 
 // ---------- Mascotas ----------
+/** Texto de una pasiva para la interfaz. Su efecto lo programa el motor. */
+const pasivaSchema = obj({ nombre: textoSchema, descripcion: textoSchema });
+
 export const mascotaSchema = obj({
   id: idSchema,
   nombre: textoSchema,
@@ -108,6 +111,7 @@ export const mascotaSchema = obj({
   /** Color del rectángulo provisional hasta que exista el arte. */
   color: colorSchema,
   atributos: atributosSchema,
+  pasivas: z.array(pasivaSchema).default([]),
   mazo: z.array(obj({ carta: idSchema, copias: positivo })).min(1),
   animaciones: z.array(idSchema),
 });
@@ -168,6 +172,39 @@ export const desbloqueoSchema = obj({
   }),
 });
 
+// ---------- Animaciones de la interfaz ----------
+export const CURVAS = [
+  'Linear', 'Quad.easeOut', 'Cubic.easeOut', 'Quart.easeOut', 'Expo.easeOut', 'Sine.easeInOut',
+  'Back.easeOut', 'Back.easeIn', 'Back.easeInOut', 'Elastic.easeOut', 'Bounce.easeOut',
+] as const;
+const ms = z.number().min(0);
+const fraccion = z.number().min(0).max(2);
+const movimiento = obj({ duracion: ms, curva: z.enum(CURVAS) });
+
+export const animacionesSchema = obj({
+  movimientos: obj({
+    robar: movimiento, reacomodar: movimiento, hover: movimiento, seleccionar: movimiento,
+    jugar: movimiento, volver: movimiento, cambiarMano: movimiento, ordenar: movimiento,
+  }),
+  rebote: z.number().min(0),
+  esperaEntreRobos: ms,
+  /** Multiplicador de duraciones con la velocidad "rápida". */
+  velocidadRapida: z.number().positive().max(1),
+  carta: obj({ altoMaxPantalla: z.number().positive().max(0.6), anchoMaxVertical: z.number().positive().max(0.6), proporcion: z.number().positive() }),
+  abanico: obj({ giroPorCarta: z.number().min(0), giroMaximo: z.number().min(0).max(45), caida: fraccion, superposicionMaxima: z.number().positive().max(1.5) }),
+  poses: obj({
+    hoverSubida: fraccion, hoverEscala: z.number().positive(), vecinosSubida: fraccion, vecinosApartar: fraccion,
+    seleccionSubida: fraccion, seleccionEscala: z.number().positive(), arrastreEscala: z.number().positive(),
+  }),
+  balanceo: obj({ grados: z.number().min(0), pixeles: z.number().min(0), periodo: z.number().positive(), detener: ms, retomar: ms }),
+  hover: obj({ histeresis: z.number().min(0) }),
+  sacudida: obj({ duracion: ms, distancia: z.number().min(0), veces: entero.min(0) }),
+  arrastre: obj({ umbral: z.number().min(0) }),
+  aviso: obj({ duracion: ms }),
+  cartaEnemiga: obj({ entrar: ms, mostrar: ms, salir: ms, escala: z.number().positive(), numeros: ms }),
+});
+export type Animaciones = z.infer<typeof animacionesSchema>;
+
 /** Archivo de /data → esquema de su contenido. */
 export const ARCHIVOS = {
   config: { archivo: 'config.json', schema: configSchema },
@@ -179,6 +216,7 @@ export const ARCHIVOS = {
   objetos: { archivo: 'objetos.json', schema: z.array(objetoSchema) },
   recorridos: { archivo: 'recorridos.json', schema: z.array(recorridoSchema) },
   desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
+  animaciones: { archivo: 'animaciones.json', schema: animacionesSchema },
 } as const;
 
 type Archivos = typeof ARCHIVOS;

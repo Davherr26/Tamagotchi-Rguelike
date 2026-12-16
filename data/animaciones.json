@@ -1,0 +1,58 @@
+{
+  "_nota": "Ajustes de animación de la interfaz de combate. Tiempos en milisegundos; 'subida' y 'caida' son fracciones del alto de la carta; 'apartar' es fracción del ancho. Curvas válidas: Linear, Quad.easeOut, Cubic.easeOut, Quart.easeOut, Expo.easeOut, Sine.easeInOut, Back.easeOut, Back.easeIn, Back.easeInOut, Elastic.easeOut, Bounce.easeOut. 'rebote' controla cuánto se pasa de largo con las curvas Back (1.7 es lo normal; más = más elástico).",
+
+  "movimientos": {
+    "robar":      { "duracion": 420, "curva": "Back.easeOut" },
+    "reacomodar": { "duracion": 260, "curva": "Back.easeOut" },
+    "hover":      { "duracion": 160, "curva": "Back.easeOut" },
+    "seleccionar":{ "duracion": 220, "curva": "Back.easeOut" },
+    "jugar":      { "duracion": 300, "curva": "Cubic.easeOut" },
+    "volver":     { "duracion": 320, "curva": "Back.easeOut" },
+    "cambiarMano":{ "duracion": 320, "curva": "Quad.easeOut" },
+    "ordenar":    { "duracion": 380, "curva": "Cubic.easeOut" }
+  },
+  "rebote": 1.7,
+  "esperaEntreRobos": 80,
+  "velocidadRapida": 0.5,
+
+  "carta": {
+    "_nota": "Alto máximo de la carta como fracción del alto de la pantalla. El ancho es alto / proporcion. En vertical (celular), el ancho tampoco pasa de anchoMaxVertical × ancho de la pantalla.",
+    "altoMaxPantalla": 0.235,
+    "anchoMaxVertical": 0.25,
+    "proporcion": 1.4
+  },
+  "abanico": {
+    "giroPorCarta": 6,
+    "giroMaximo": 12,
+    "caida": 0.08,
+    "superposicionMaxima": 0.95
+  },
+  "poses": {
+    "hoverSubida": 0.15,
+    "hoverEscala": 1.12,
+    "vecinosSubida": 0.05,
+    "vecinosApartar": 0.12,
+    "seleccionSubida": 0.3,
+    "seleccionEscala": 1.3,
+    "arrastreEscala": 1.1
+  },
+  "balanceo": {
+    "_nota": "Movimiento en reposo. La carta con hover o seleccionada se queda quieta; 'detener' y 'retomar' son lo que tarda en pararse y en volver a balancearse.",
+    "grados": 0.5, "pixeles": 0.8, "periodo": 2600, "detener": 150, "retomar": 450
+  },
+  "hover": {
+    "_nota": "histeresis: píxeles de más que hay que pasar el borde entre dos cartas para cambiar de carta con el cursor.",
+    "histeresis": 6
+  },
+  "sacudida": { "duracion": 60, "distancia": 8, "veces": 3 },
+  "arrastre": {
+    "_nota": "umbral: píxeles que hay que mover para que cuente como arrastre y no como toque.",
+    "umbral": 10
+  },
+  "aviso": { "duracion": 1800 },
+  "cartaEnemiga": {
+    "_nota": "Carta que juega el enemigo: sale de él, se queda en el centro 'mostrar' ms y vuelve a él desvaneciéndose. Varias cartas van una tras otra. Tocar la pantalla salta la animación.",
+    "entrar": 250, "mostrar": 700, "salir": 250, "escala": 1.5,
+    "numeros": 900
+  }
+}

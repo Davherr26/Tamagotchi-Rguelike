@@ -84,11 +84,22 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - Al inicio de cada combate el mazo se baraja.
 - Tamaño de mano base: **5** (en `balance.json`). Al inicio de tu turno robas hasta completar tu tamaño de mano actual. Las cartas no jugadas **se quedan en la mano**.
 - Las cartas de objeto pueden aumentar el tamaño de mano, **sin tope máximo** (acumularlo es una estrategia válida para romper el juego en etapas avanzadas). Los objetos que aumentan la mano deben ser raros o de rutas avanzadas.
-- **Mandar al fondo**: una vez por turno, el jugador puede mandar gratis una carta de su mano al fondo del mazo (no gasta el turno ni concentración). El hueco se rellena al robar en el turno siguiente. Sirve para no quedarse con cartas inútiles en ese momento. En la escena de combate es un botón.
+- **Cambiar mano**: una vez por turno, gratis (no gasta el turno ni concentración), toda la mano vuelve al fondo del mazo (no hay descarte) y se roba el tamaño de mano menos 1 (con mano de 5 quedan 4). La mano se completa al robar en el turno siguiente. En la escena de combate es un botón que se apaga tras usarlo y se enciende en el turno siguiente.
 - Las cartas con **Agotar** salen del mazo hasta el final del combate.
 - Si no quedan cartas por robar, no se roba (sin error).
 - Existen cartas que **barajan el mazo** y cartas que **buscan una carta específica**.
-- Interfaz: la mano debe verse bien con muchas cartas (probar con 5, 10 y 20), en vertical y horizontal. Las cartas se superponen en abanico y la seleccionada se agranda.
+### Interfaz de combate
+Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Tiempos, curvas, escalas y rebotes en `data/animaciones.json`.
+- **Mano en abanico**, ligeramente girada; con más cartas se superponen más, sin salirse de la pantalla (probado con 5, 10 y 20, vertical y horizontal). Movimiento suave y elástico al robar (vuela desde el mazo), reordenar, seleccionar, jugar (vuela al objetivo) y volver. Balanceo sutil en reposo; la carta con hover o seleccionada se queda quieta y luego retoma el balanceo suavemente.
+- **Ordenar la mano** con el botón "Ordenar" bajo las cartas (Ataque, luego Magia, luego Objeto; dentro de cada tipo por coste, con las copias de una misma carta juntas) o arrastrando cartas. Las cartas se deslizan a su nuevo sitio.
+- **Hover (PC):** la carta sube un poco y pasa al frente sin seleccionarse; las vecinas suben y se apartan un poco. Qué carta está bajo el cursor (o el dedo) lo decide su franja en la mano, la del centro más cercano, igual en ambas direcciones; subir o agrandar una carta no cambia la detección.
+- **Seleccionar y jugar:** primer toque selecciona (sube más, se resalta y muestra su descripción completa); tocar otra cambia la selección; tocar un espacio vacío la quita. Segundo toque (o doble clic) la juega.
+- **Arrastrar:** sobre un enemigo lo ataca; las cartas sin objetivo se juegan soltándolas arriba, fuera de la mano; soltada en otro lugar vuelve a la mano.
+- **Objetivo:** con varios enemigos, al seleccionar la carta se resaltan los válidos y tocar uno la juega; con uno solo es automático.
+- **Carta no jugable** (falta concentración o la bloquea un estado): se ve apagada; al intentarlo se sacude y muestra el motivo.
+- **Cartas del enemigo:** cada carta que juega sale de él, se agranda en el centro para leerla, aplica su efecto (números y estados flotan sobre las criaturas) y vuelve a él desvaneciéndose. Varias cartas van una tras otra. Tocar la pantalla salta lo que queda.
+- **Criaturas:** siempre visibles la barra de vida delgada, debajo la barra de concentración (mismo ancho, otro color, con su valor actual/máximo) y los íconos de estado. El panel completo (vida exacta, armadura, velocidad, pasivas y estados) sale con hover en PC o con un toque en el celular; tocar fuera lo cierra. En el celular, con una carta que pide objetivo seleccionada, tocar un enemigo lo ataca.
+- **Ajustes:** reducir animaciones, y velocidad de animación normal o rápida. Se guardan en el dispositivo.
 
 ### Atributos de combate
 - **Salud** y **Vida máxima**.

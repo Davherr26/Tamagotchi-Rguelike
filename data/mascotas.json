@@ -2,71 +2,271 @@
   {
     "_nota": "Peleador. Pasiva Calentamiento (+10 % de daño por cada Ataque jugado en el combate): pendiente, hito 4.",
     "id": "perro",
-    "nombre": { "es": "Perro", "en": "Dog" },
+    "nombre": {
+      "es": "Perro",
+      "en": "Dog"
+    },
     "desbloqueadaAlInicio": true,
     "color": "#c8894f",
-    "atributos": { "vidaMaxima": 40, "concentracion": 60, "daño": 1, "velocidad": 5, "armadura": 0 },
-    "mazo": [
-      { "carta": "golpe", "copias": 3 },
-      { "carta": "mordisco", "copias": 2 },
-      { "carta": "rasguno", "copias": 3 },
-      { "carta": "lanzar_polvo", "copias": 2 },
-      { "carta": "ladrido", "copias": 3 },
-      { "carta": "perseguir_cola", "copias": 2 }
+    "atributos": {
+      "vidaMaxima": 40,
+      "concentracion": 60,
+      "daño": 1,
+      "velocidad": 5,
+      "armadura": 0
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Calentamiento",
+          "en": "Warm-up"
+        },
+        "descripcion": {
+          "es": "+10 % de daño por cada carta de Ataque jugada en este combate.",
+          "en": "+10% damage for each Attack card played this combat."
+        }
+      }
     ],
-    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+    "mazo": [
+      {
+        "carta": "golpe",
+        "copias": 3
+      },
+      {
+        "carta": "mordisco",
+        "copias": 2
+      },
+      {
+        "carta": "rasguno",
+        "copias": 3
+      },
+      {
+        "carta": "lanzar_polvo",
+        "copias": 2
+      },
+      {
+        "carta": "ladrido",
+        "copias": 3
+      },
+      {
+        "carta": "perseguir_cola",
+        "copias": 2
+      }
+    ],
+    "animaciones": [
+      "idle",
+      "modo_ataque",
+      "ataque_1",
+      "ataque_2",
+      "herido",
+      "muerto"
+    ]
   },
   {
     "_nota": "Tanque. Pasiva Esfera = armadura base 10 (no baja cada turno). Pasiva Hacerse el muerto: pendiente, hito 4.",
     "id": "hamster",
-    "nombre": { "es": "Hámster", "en": "Hamster" },
+    "nombre": {
+      "es": "Hámster",
+      "en": "Hamster"
+    },
     "desbloqueadaAlInicio": true,
     "color": "#f5c451",
-    "atributos": { "vidaMaxima": 50, "concentracion": 60, "daño": 1, "velocidad": 3, "armadura": 10 },
-    "mazo": [
-      { "carta": "hacerse_bola", "copias": 3 },
-      { "carta": "mordisco", "copias": 3 },
-      { "carta": "golpe", "copias": 2 },
-      { "carta": "acicalar", "copias": 2 },
-      { "carta": "apretar_sienes", "copias": 2 },
-      { "carta": "frotarse", "copias": 2 },
-      { "carta": "mal_temperamento", "copias": 1 }
+    "atributos": {
+      "vidaMaxima": 50,
+      "concentracion": 60,
+      "daño": 1,
+      "velocidad": 3,
+      "armadura": 10
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Esfera",
+          "en": "Sphere"
+        },
+        "descripcion": {
+          "es": "10 de armadura permanente que no baja cada turno.",
+          "en": "10 permanent armor that does not decay."
+        }
+      },
+      {
+        "nombre": {
+          "es": "Hacerse el muerto",
+          "en": "Play dead"
+        },
+        "descripcion": {
+          "es": "La primera vez en cada combate que baja del 30 % de vida, recibe la carta Hacerse el muerto.",
+          "en": "The first time each combat it drops below 30% health, it gets the Play dead card."
+        }
+      }
     ],
-    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+    "mazo": [
+      {
+        "carta": "hacerse_bola",
+        "copias": 3
+      },
+      {
+        "carta": "mordisco",
+        "copias": 3
+      },
+      {
+        "carta": "golpe",
+        "copias": 2
+      },
+      {
+        "carta": "acicalar",
+        "copias": 2
+      },
+      {
+        "carta": "apretar_sienes",
+        "copias": 2
+      },
+      {
+        "carta": "frotarse",
+        "copias": 2
+      },
+      {
+        "carta": "mal_temperamento",
+        "copias": 1
+      }
+    ],
+    "animaciones": [
+      "idle",
+      "modo_ataque",
+      "ataque_1",
+      "ataque_2",
+      "herido",
+      "muerto"
+    ]
   },
   {
     "_nota": "Mago. Pasiva Felino (1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25): pendiente, hito 4.",
     "id": "gato",
-    "nombre": { "es": "Gato", "en": "Cat" },
+    "nombre": {
+      "es": "Gato",
+      "en": "Cat"
+    },
     "desbloqueadaAlInicio": true,
     "color": "#8a8f99",
-    "atributos": { "vidaMaxima": 30, "concentracion": 100, "daño": 1, "velocidad": 7, "armadura": 0 },
-    "mazo": [
-      { "carta": "mordisco", "copias": 2 },
-      { "carta": "rasguno", "copias": 3 },
-      { "carta": "aranazo", "copias": 3 },
-      { "carta": "camuflaje", "copias": 2 },
-      { "carta": "acicalar", "copias": 2 },
-      { "carta": "bufido", "copias": 2 },
-      { "carta": "ronroneo", "copias": 1 }
+    "atributos": {
+      "vidaMaxima": 30,
+      "concentracion": 100,
+      "daño": 1,
+      "velocidad": 7,
+      "armadura": 0
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Felino",
+          "en": "Feline"
+        },
+        "descripcion": {
+          "es": "Empieza cada combate con 1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25.",
+          "en": "Starts each combat with 1 Dodge per 50 max focus and +1 speed per 25."
+        }
+      }
     ],
-    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+    "mazo": [
+      {
+        "carta": "mordisco",
+        "copias": 2
+      },
+      {
+        "carta": "rasguno",
+        "copias": 3
+      },
+      {
+        "carta": "aranazo",
+        "copias": 3
+      },
+      {
+        "carta": "camuflaje",
+        "copias": 2
+      },
+      {
+        "carta": "acicalar",
+        "copias": 2
+      },
+      {
+        "carta": "bufido",
+        "copias": 2
+      },
+      {
+        "carta": "ronroneo",
+        "copias": 1
+      }
+    ],
+    "animaciones": [
+      "idle",
+      "modo_ataque",
+      "ataque_1",
+      "ataque_2",
+      "herido",
+      "muerto"
+    ]
   },
   {
     "_nota": "Hostigador / control. Se desbloquea en desbloqueos.json. Pasiva Vuelo alto (+10 de concentración cuando una Esquiva bloquea un ataque): pendiente, hito 4.",
     "id": "paloma",
-    "nombre": { "es": "Paloma", "en": "Pigeon" },
+    "nombre": {
+      "es": "Paloma",
+      "en": "Pigeon"
+    },
     "desbloqueadaAlInicio": false,
     "color": "#9aa7c7",
-    "atributos": { "vidaMaxima": 30, "concentracion": 80, "daño": 1, "velocidad": 8, "armadura": 0 },
-    "mazo": [
-      { "carta": "picotazo", "copias": 4 },
-      { "carta": "aleteo", "copias": 2 },
-      { "carta": "vuelo", "copias": 3 },
-      { "carta": "bombardeo", "copias": 2 },
-      { "carta": "robar_migas", "copias": 2 },
-      { "carta": "arrullo", "copias": 2 }
+    "atributos": {
+      "vidaMaxima": 30,
+      "concentracion": 80,
+      "daño": 1,
+      "velocidad": 8,
+      "armadura": 0
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Vuelo alto",
+          "en": "High flight"
+        },
+        "descripcion": {
+          "es": "Cada vez que una Esquiva bloquea un ataque, recupera 10 de concentración.",
+          "en": "Each time Dodge blocks an attack, recovers 10 focus."
+        }
+      }
     ],
-    "animaciones": ["idle", "modo_ataque", "ataque_1", "ataque_2", "herido", "muerto"]
+    "mazo": [
+      {
+        "carta": "picotazo",
+        "copias": 4
+      },
+      {
+        "carta": "aleteo",
+        "copias": 2
+      },
+      {
+        "carta": "vuelo",
+        "copias": 3
+      },
+      {
+        "carta": "bombardeo",
+        "copias": 2
+      },
+      {
+        "carta": "robar_migas",
+        "copias": 2
+      },
+      {
+        "carta": "arrullo",
+        "copias": 2
+      }
+    ],
+    "animaciones": [
+      "idle",
+      "modo_ataque",
+      "ataque_1",
+      "ataque_2",
+      "herido",
+      "muerto"
+    ]
   }
 ]

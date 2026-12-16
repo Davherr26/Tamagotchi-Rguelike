@@ -39,7 +39,7 @@ export type Evento =
   | { tipo: 'ronda'; ronda: number; orden: string[]; tiradas: Tirada[] }
   | { tipo: 'turno'; id: string }
   | { tipo: 'robo'; cartas: string[] }
-  | { tipo: 'alFondo'; carta: string }
+  | { tipo: 'cambioMano'; devueltas: string[] }
   | { tipo: 'carta'; id: string; carta: string; objetivo?: string }
   | { tipo: 'cartaPerdida'; id: string; carta: string; estado: string }
   | { tipo: 'dano'; origen: string; objetivo: string; cantidad: number }
@@ -68,8 +68,8 @@ export class Combate {
   turno = 0;
   resultado: 'victoria' | 'derrota' | null = null;
   private accionesTurno = 0;
-  /** Ya mandó una carta al fondo este turno. */
-  alFondoUsado = false;
+  /** Ya cambió la mano este turno. */
+  cambioManoUsado = false;
   private eventos: Evento[] = [];
 
   private constructor(private data: GameData, private rng: Rng, opts: OpcionesCombate) {
@@ -130,13 +130,18 @@ export class Combate {
     return this.sacarEventos();
   }
 
-  /** Una vez por turno, gratis: manda una carta de la mano al fondo del mazo. No roba hasta el turno siguiente. */
-  mandarAlFondo(indiceMano: number): Evento[] {
+  /**
+   * Una vez por turno, gratis: toda la mano vuelve al fondo del mazo (no hay descarte) y roba una carta menos.
+   * La mano se rellena hasta el tamaño normal al robar el turno siguiente.
+   */
+  cambiarMano(): Evento[] {
     if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
-    if (this.alFondoUsado) throw new Error('Ya mandaste una carta al fondo este turno');
-    if (this.mazo.mano[indiceMano] === undefined) throw new Error(`No hay carta en la posición ${indiceMano}`);
-    this.alFondoUsado = true;
-    this.eventos.push({ tipo: 'alFondo', carta: sacarDeMano(this.mazo, indiceMano, false) });
+    if (this.cambioManoUsado) throw new Error('Ya cambiaste la mano este turno');
+    this.cambioManoUsado = true;
+    const devueltas = this.mazo.mano.splice(0);
+    this.mazo.robo.push(...devueltas);
+    this.eventos.push({ tipo: 'cambioMano', devueltas });
+    this.eventos.push({ tipo: 'robo', cartas: robarHasta(this.mazo, this.tamanoMano - 1) });
     return this.sacarEventos();
   }
 
@@ -186,7 +191,7 @@ export class Combate {
     actor.armadura = Math.floor(actor.armadura / 2);
     if (actor.bando === 'mascota') {
       this.accionesTurno = 0;
-      this.alFondoUsado = false;
+      this.cambioManoUsado = false;
       const cartas = robarHasta(this.mazo, this.tamanoMano);
       this.eventos.push({ tipo: 'robo', cartas });
     } else {
