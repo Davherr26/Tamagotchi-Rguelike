@@ -118,6 +118,8 @@ export const condicionSchema = z.discriminatedUnion('tipo', [
   obj({ tipo: z.literal('vidaMenorQue'), porcentaje: z.number().positive().max(100) }),
   /** No tiene el estado ni es inmune a él. */
   obj({ tipo: z.literal('sinEstado'), objetivo: z.enum(['propio', 'enemigo']), estado: idSchema }),
+  /** La carta de esta prioridad se ha jugado menos de N veces en este combate. */
+  obj({ tipo: z.literal('usadaMenosDe'), veces: positivo }),
 ]);
 
 export const enemigoSchema = obj({

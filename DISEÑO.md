@@ -6,7 +6,7 @@ La propia mascota es la que combate; el jugador elige qué cartas usa.
 
 ## Bucle de juego
 1. **Cuidado**: el jugador atiende a la mascota en tiempo real (comida, higiene, descanso, diversión, salud).
-2. **Expedición**: elige una ruta del mapa y la recorre combatiendo con cartas (10–20 minutos según la ruta).
+2. **Expedición**: sale siempre con la mascota que se está cuidando en casa. Elige una ruta del mapa y la recorre combatiendo con cartas (10–20 minutos según la ruta).
 3. **Regreso**: vuelve con objetos y dinero (o con salud baja y pérdidas si fue derrotada) y gasta el dinero en cuidado y desbloqueos.
 
 ### Mapa del mundo
@@ -39,6 +39,10 @@ Condición que no depende de las necesidades:
 | Condición | Efecto | Acumulable |
 |---|---|---|
 | **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un boss. Se cura con el Vet (veterinario) | Sí, hasta 3 niveles |
+
+### Mascota activa y mazos
+- La expedición empieza siempre con la mascota que se está cuidando en casa.
+- Para cambiar de mascota, y también para editar los mazos, se entra al **menú de casa**.
 
 ### Efecto de la expedición en la mascota
 - Trae principalmente **objetos** (para ir mejor equipada en expediciones posteriores) y **dinero**.
@@ -80,6 +84,7 @@ El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
 - Al inicio de cada combate el mazo se baraja.
 - Tamaño de mano base: **5** (en `balance.json`). Al inicio de tu turno robas hasta completar tu tamaño de mano actual. Las cartas no jugadas **se quedan en la mano**.
 - Las cartas de objeto pueden aumentar el tamaño de mano, **sin tope máximo** (acumularlo es una estrategia válida para romper el juego en etapas avanzadas). Los objetos que aumentan la mano deben ser raros o de rutas avanzadas.
+- **Mandar al fondo**: una vez por turno, el jugador puede mandar gratis una carta de su mano al fondo del mazo (no gasta el turno ni concentración). El hueco se rellena al robar en el turno siguiente. Sirve para no quedarse con cartas inútiles en ese momento. En la escena de combate es un botón.
 - Las cartas con **Agotar** salen del mazo hasta el final del combate.
 - Si no quedan cartas por robar, no se roba (sin error).
 - Existen cartas que **barajan el mazo** y cartas que **buscan una carta específica**.
@@ -170,7 +175,7 @@ Pasivas:
 
 ### Enemigos de El Parque
 **Paloma** (evasiva): 18 de vida, 40 de concentración, velocidad 6, armadura 0, empieza con 1 Esquiva. Usa las cartas de la paloma mascota menos Robar migas. Prioridades:
-1. Vida por debajo del 50 % → Arrullo
+1. Vida por debajo del 50 % y aún no lo usó en este combate → Arrullo (1 vez por combate)
 2. Sin Esquiva → Vuelo
 3. El jugador no está Vulnerable → Bombardeo
 4. El jugador no está Confundido ni inmune → Aleteo

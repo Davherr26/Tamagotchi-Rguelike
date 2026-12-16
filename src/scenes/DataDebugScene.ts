@@ -176,7 +176,9 @@ export class DataDebugScene extends ScrollScene {
       ...e.prioridades.map((p) => ({
         text: `${p.prioridad}. ${t(this.gameData.cartas.find((c) => c.id === p.carta)!.nombre, this.idioma)}${
           p.condiciones.length
-            ? ` — si ${p.condiciones.map((c) => (c.tipo === 'vidaMenorQue' ? `vida < ${c.porcentaje} %` : `${c.objetivo === 'propio' ? '' : 'rival '}sin ${c.estado}`)).join(' y ')}`
+            ? ` — si ${p.condiciones.map((c) => (c.tipo === 'vidaMenorQue' ? `vida < ${c.porcentaje} %`
+              : c.tipo === 'usadaMenosDe' ? `usada < ${c.veces} veces`
+              : `${c.objetivo === 'propio' ? '' : 'rival '}sin ${c.estado}`)).join(' y ')}`
             : ''
         }`,
       })),

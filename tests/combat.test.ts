@@ -50,10 +50,15 @@ describe('combate', () => {
     expect(combate.mascota.estados).toMatchObject({ vulnerable: 2, debilitado: 1, confundido: 1 });
   });
 
-  it('la paloma con menos del 50 % de vida usa Arrullo', () => {
+  it('la paloma con menos del 50 % de vida usa Arrullo, solo una vez por combate', () => {
     const { combate } = iniciar();
-    Object.assign(combate.combatiente('paloma_0'), { salud: 8, concentracion: 40 });
-    expect(cartasDe(combate.terminarTurno(), 'paloma_0')[0]).toBe('arrullo');
+    const paloma = combate.combatiente('paloma_0');
+    Object.assign(paloma, { salud: 8, concentracion: 80 });
+    const primero = cartasDe(combate.terminarTurno(), 'paloma_0');
+    expect(primero[0]).toBe('arrullo');
+    expect(primero.filter((c) => c === 'arrullo')).toHaveLength(1);
+    paloma.concentracion = 80;
+    expect(cartasDe(combate.terminarTurno(), 'paloma_0')).not.toContain('arrullo');
   });
 
   it('una carta de Ataque termina el turno del jugador; una de Magia no', () => {
@@ -175,6 +180,20 @@ describe('combate', () => {
     // Mazo de 2: Acicalar volvió al fondo, así que Robar migas lo roba de nuevo.
     combate.jugarCarta(combate.mazo.mano.indexOf('robar_migas'));
     expect(combate.mazo.mano).toEqual(['acicalar', 'robar_migas']);
+  });
+
+  it('mandar al fondo: una vez por turno, la carta va al fondo y se repone al turno siguiente', () => {
+    const { combate } = iniciar(conMuneco(golpea), ['muneco']);
+    const carta = combate.mazo.mano[2];
+    expect(combate.mandarAlFondo(2)).toEqual([{ tipo: 'alFondo', carta }]);
+    expect(combate.mazo.robo.at(-1)).toBe(carta);
+    expect(combate.mazo.mano).toHaveLength(4);
+    expect(combate.mascota.concentracion).toBe(60);
+    expect(combate.ronda).toBe(1);
+    expect(() => combate.mandarAlFondo(0)).toThrow('Ya mandaste');
+    combate.terminarTurno();
+    expect(combate.mazo.mano).toHaveLength(5);
+    expect(() => combate.mandarAlFondo(0)).not.toThrow();
   });
 
   it('el aumento de mano se nota al robar el turno siguiente', () => {

@@ -31,12 +31,15 @@ export interface Combatiente {
   estados: Record<string, number>;
   /** Estado → turnos propios que le quedan de inmunidad. */
   inmunidades: Record<string, number>;
+  /** Carta → veces jugada en este combate. */
+  usos: Record<string, number>;
 }
 
 export type Evento =
   | { tipo: 'ronda'; ronda: number; orden: string[]; tiradas: Tirada[] }
   | { tipo: 'turno'; id: string }
   | { tipo: 'robo'; cartas: string[] }
+  | { tipo: 'alFondo'; carta: string }
   | { tipo: 'carta'; id: string; carta: string; objetivo?: string }
   | { tipo: 'cartaPerdida'; id: string; carta: string; estado: string }
   | { tipo: 'dano'; origen: string; objetivo: string; cantidad: number }
@@ -65,6 +68,8 @@ export class Combate {
   turno = 0;
   resultado: 'victoria' | 'derrota' | null = null;
   private accionesTurno = 0;
+  /** Ya mandó una carta al fondo este turno. */
+  alFondoUsado = false;
   private eventos: Evento[] = [];
 
   private constructor(private data: GameData, private rng: Rng, opts: OpcionesCombate) {
@@ -125,6 +130,16 @@ export class Combate {
     return this.sacarEventos();
   }
 
+  /** Una vez por turno, gratis: manda una carta de la mano al fondo del mazo. No roba hasta el turno siguiente. */
+  mandarAlFondo(indiceMano: number): Evento[] {
+    if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
+    if (this.alFondoUsado) throw new Error('Ya mandaste una carta al fondo este turno');
+    if (this.mazo.mano[indiceMano] === undefined) throw new Error(`No hay carta en la posición ${indiceMano}`);
+    this.alFondoUsado = true;
+    this.eventos.push({ tipo: 'alFondo', carta: sacarDeMano(this.mazo, indiceMano, false) });
+    return this.sacarEventos();
+  }
+
   /** Termina el turno de la mascota; los enemigos actúan hasta que vuelva a tocarle. */
   terminarTurno(): Evento[] {
     if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
@@ -171,6 +186,7 @@ export class Combate {
     actor.armadura = Math.floor(actor.armadura / 2);
     if (actor.bando === 'mascota') {
       this.accionesTurno = 0;
+      this.alFondoUsado = false;
       const cartas = robarHasta(this.mazo, this.tamanoMano);
       this.eventos.push({ tipo: 'robo', cartas });
     } else {
@@ -228,7 +244,7 @@ export class Combate {
         const carta = this.carta(p.carta);
         return (carta.tipo !== 'magia' || magias < this.data.balance.magiasPorTurnoEnemigo)
           && carta.coste <= yo.concentracion
-          && p.condiciones.every((c) => sim.cumple(yo, c));
+          && p.condiciones.every((c) => sim.cumple(yo, c, p.carta));
       });
       if (posibles.length === 0) return plan;
       const mejor = Math.min(...posibles.map((p) => p.prioridad));
@@ -251,14 +267,16 @@ export class Combate {
     });
   }
 
-  private cumple(yo: Combatiente, c: Condicion): boolean {
+  private cumple(yo: Combatiente, c: Condicion, carta: string): boolean {
     if (c.tipo === 'vidaMenorQue') return yo.salud < (yo.vidaMaxima * c.porcentaje) / 100;
+    if (c.tipo === 'usadaMenosDe') return (yo.usos[carta] ?? 0) < c.veces;
     const quien = c.objetivo === 'propio' ? yo : this.mascota;
     return !quien.estados[c.estado] && !quien.inmunidades[c.estado];
   }
 
   private ejecutarCarta(origen: Combatiente, carta: Carta, objetivo?: Combatiente) {
     origen.concentracion -= carta.coste;
+    origen.usos[carta.id] = (origen.usos[carta.id] ?? 0) + 1;
     this.eventos.push({ tipo: 'carta', id: origen.id, carta: carta.id, objetivo: objetivo?.id });
     for (const ef of carta.efectos) {
       const objetivos = ef.objetivo === 'propio' ? [origen] : this.objetivos(origen, carta.objetivo, objetivo);
@@ -364,5 +382,6 @@ function crearCombatiente(
     reduccionPasiva: a.reduccionDaño,
     estados: { ...estadosIniciales },
     inmunidades: {},
+    usos: {},
   };
 }

@@ -111,7 +111,7 @@
   },
   {
     "id": "arrullo", "nombre": { "es": "Arrullo", "en": "Coo" },
-    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "tipo": "magia", "coste": 10, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 2 }]
   }
 ]
