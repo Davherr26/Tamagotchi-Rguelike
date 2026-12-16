@@ -11,7 +11,7 @@ import { ordenarTurnos, type Tirada } from './turnOrder';
 export const LIMITE_ACCIONES_TURNO = 30;
 
 /** Estado que impide jugar cada tipo de carta. (Enredado bloqueará las cartas de Objeto.) */
-const BLOQUEO: Record<Carta['tipo'], string> = { ataque: 'intimidado', magia: 'confundido' };
+export const BLOQUEO: Record<Carta['tipo'], string> = { ataque: 'intimidado', magia: 'confundido' };
 
 export interface Combatiente {
   id: string;

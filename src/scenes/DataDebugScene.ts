@@ -4,6 +4,7 @@ import type { GameData } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import type { Layout } from '../layout/layout';
 import { ScrollScene } from '../ui/ScrollScene';
+import { addButton } from '../ui/button';
 import { addText, COLORS, hexToNumber } from '../ui/text';
 
 type Container = Phaser.GameObjects.Container;
@@ -36,6 +37,9 @@ export class DataDebugScene extends ScrollScene {
     const { margin: m, fontSize: f, width } = layout;
     const d = this.gameData;
     const title = addText(this, m, m, 'Datos del juego', { size: f * 1.4, bold: true, color: COLORS.accent });
+    const volver = addButton(this, 0, m, 'Combate', f * 0.8, () => this.scene.start('Combate'));
+    volver.x = width - m - volver.width / 2;
+    c.add(volver);
     const resumen = addText(this, m, title.y + title.height + m / 3,
       `✓ Datos válidos · ${d.cartas.length} cartas · ${d.mascotas.length} mascotas · ${d.enemigos.length} enemigos · ` +
       `${d.estados.length} estados · ${d.objetos.length} objetos · ${d.recorridos.length} recorridos`,

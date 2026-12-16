@@ -12,7 +12,7 @@ export class BootScene extends Phaser.Scene {
     const result = loadGameData(readDataFiles());
     if (result.ok) {
       this.registry.set('gameData', result.data);
-      this.scene.start('DataDebug');
+      this.scene.start('Combate');
     } else {
       this.registry.set('dataErrors', result.errors);
       this.scene.start('DataError');
