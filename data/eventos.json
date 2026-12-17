@@ -1,0 +1,56 @@
+[
+  {
+    "_nota": "Eventos provisionales del mapa. Efectos: curar (porcentaje de la vida máxima), perderVida (nunca baja de 1) y estado (se aplica al empezar el próximo combate). Una opción sin efectos no hace nada.",
+    "id": "fuente", "rutas": ["el_parque"],
+    "nombre": { "es": "La fuente", "en": "The fountain" },
+    "texto": { "es": "Una fuente con agua fresca en medio del camino.", "en": "A fountain with fresh water in the middle of the path." },
+    "opciones": [
+      { "texto": { "es": "Beber (recupera 25 % de vida)", "en": "Drink (recover 25% health)" }, "efectos": [{ "tipo": "curar", "porcentaje": 25 }] },
+      { "texto": { "es": "Chapotear (Energizado 2 en el próximo combate)", "en": "Splash around (Energized 2 next combat)" }, "efectos": [{ "tipo": "estado", "estado": "energizado", "cantidad": 2 }] }
+    ]
+  },
+  {
+    "id": "charco_lodo", "rutas": ["el_parque"],
+    "nombre": { "es": "Charco de lodo", "en": "Mud puddle" },
+    "texto": { "es": "Un charco enorme corta el camino.", "en": "A huge puddle blocks the path." },
+    "opciones": [
+      { "texto": { "es": "Cruzarlo (Embarrado 3 en el próximo combate)", "en": "Cross it (Muddy 3 next combat)" }, "efectos": [{ "tipo": "estado", "estado": "embarrado", "cantidad": 3 }] },
+      { "texto": { "es": "Rodearlo entre espinas (pierde 4 de vida)", "en": "Go around through thorns (lose 4 health)" }, "efectos": [{ "tipo": "perderVida", "cantidad": 4 }] }
+    ]
+  },
+  {
+    "id": "pan_tirado", "rutas": ["el_parque"],
+    "nombre": { "es": "Pan tirado", "en": "Dropped bread" },
+    "texto": { "es": "Alguien dejó un trozo de pan en el suelo. No huele del todo bien.", "en": "Someone left a piece of bread on the ground. It doesn't smell quite right." },
+    "opciones": [
+      { "texto": { "es": "Comerlo (recupera 20 % de vida, Envenenado 2 en el próximo combate)", "en": "Eat it (recover 20% health, Poisoned 2 next combat)" }, "efectos": [{ "tipo": "curar", "porcentaje": 20 }, { "tipo": "estado", "estado": "envenenado", "cantidad": 2 }] },
+      { "texto": { "es": "Dejarlo", "en": "Leave it" }, "efectos": [] }
+    ]
+  },
+  {
+    "id": "pelota", "rutas": ["el_parque"],
+    "nombre": { "es": "La pelota", "en": "The ball" },
+    "texto": { "es": "Un niño te lanza una pelota para jugar.", "en": "A kid throws you a ball to play." },
+    "opciones": [
+      { "texto": { "es": "Jugar un rato (Potenciado 2 en el próximo combate)", "en": "Play a while (Empowered 2 next combat)" }, "efectos": [{ "tipo": "estado", "estado": "potenciado", "cantidad": 2 }] },
+      { "texto": { "es": "Seguir de largo", "en": "Keep going" }, "efectos": [] }
+    ]
+  },
+  {
+    "id": "banco_soleado", "rutas": ["el_parque"],
+    "nombre": { "es": "Banco soleado", "en": "Sunny bench" },
+    "texto": { "es": "Un banco al sol, perfecto para una siesta.", "en": "A bench in the sun, perfect for a nap." },
+    "opciones": [
+      { "texto": { "es": "Dormir la siesta (recupera 15 % de vida)", "en": "Take a nap (recover 15% health)" }, "efectos": [{ "tipo": "curar", "porcentaje": 15 }] }
+    ]
+  },
+  {
+    "id": "panal", "rutas": ["el_parque"],
+    "nombre": { "es": "El panal", "en": "The beehive" },
+    "texto": { "es": "Un panal cuelga de una rama baja. Las abejas zumban.", "en": "A beehive hangs from a low branch. The bees are buzzing." },
+    "opciones": [
+      { "texto": { "es": "Molestarlo (pierde 5 de vida, Enfurecido en el próximo combate)", "en": "Poke it (lose 5 health, Enraged next combat)" }, "efectos": [{ "tipo": "perderVida", "cantidad": 5 }, { "tipo": "estado", "estado": "enfurecido", "cantidad": 1 }] },
+      { "texto": { "es": "Alejarse despacio (Asustado en el próximo combate)", "en": "Back away slowly (Scared next combat)" }, "efectos": [{ "tipo": "estado", "estado": "asustado", "cantidad": 1 }] }
+    ]
+  }
+]

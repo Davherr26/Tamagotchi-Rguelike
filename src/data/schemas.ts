@@ -38,6 +38,12 @@ export const balanceSchema = obj({
   magiasPorTurnoEnemigo: positivo,
   /** Estado → rondas de inmunidad que da al terminarse. */
   inmunidadTrasEstado: z.record(idSchema, positivo),
+  /** % del dinero ganado en la expedición que se pierde al ser derrotada. */
+  perdidaDineroDerrota: z.number().min(0).max(100),
+  /** % extra de vida y de daño de los enemigos campeones. */
+  campeon: obj({ vida: z.number().min(0), dano: z.number().min(0) }),
+  /** Niveles de penalización por salir del juego en mitad de un combate o evento. */
+  antiTrampas: obj({ niveles: z.array(obj({ nombre: textoSchema, juegaSola: z.boolean().default(false) })).min(1) }),
   /** Números de cada estado (los que no aparecen no tienen modificadores). */
   estados: z.record(idSchema, obj({
     dano: z.number().optional(), recibido: z.number().optional(), armadura: z.number().optional(),
@@ -168,15 +174,64 @@ export const objetoSchema = obj({
   id: idSchema,
   nombre: textoSchema,
   descripcion: textoSchema,
+  /** Solo sale en el Tesoro de zona de su zona. */
+  especialDeZona: z.boolean().default(false),
 });
 
 // ---------- Recorridos (rutas y ubicaciones del mapa del mundo) ----------
+const porcentaje = z.number().min(0).max(100);
+
+// ---------- Mapa de las rutas ----------
+/** Tipos de nodo: el juego decide qué pasa en cada uno según su id. */
+export const TIPOS_NODO = ['casa', 'combate', 'combate_dificil', 'miniboss', 'jefe', 'evento', 'tesoro', 'tesoro_raro', 'tesoro_zona', 'tienda', 'progresion'] as const;
+export const TIPOS_COMBATE = ['combate', 'combate_dificil', 'miniboss', 'jefe'] as const;
+/** Tesoros que dan dinero; el Tesoro de zona da el objeto de su zona (mapa → tesoroZona). */
+export const TIPOS_TESORO = ['tesoro', 'tesoro_raro'] as const;
+const tipoNodoSchema = z.enum(TIPOS_NODO);
+
+export const nodoTipoSchema = obj({
+  id: tipoNodoSchema,
+  nombre: textoSchema,
+  descripcion: textoSchema,
+  /** Icono provisional hasta que llegue el arte. */
+  icono: obj({ letra: z.string().min(1), color: colorSchema }),
+});
+
+const grupoCombateSchema = obj({ enemigos: z.array(idSchema).min(1), campeones: z.boolean().default(false), dinero: entero.min(0) });
+const rangoSchema = obj({ min: entero.min(0), max: entero.min(0) });
+
+/** Mapa fijo de una ruta: siempre el mismo; solo el contenido de cada nodo sale al azar. */
+export const mapaRutaSchema = obj({
+  nodos: z.array(obj({ id: idSchema, tipo: tipoNodoSchema, x: z.number().min(0), y: z.number().min(0), siguientes: z.array(idSchema) })).min(2),
+  combates: obj(Object.fromEntries(TIPOS_COMBATE.map((t) => [t, z.array(grupoCombateSchema).min(1).optional()])) as Record<(typeof TIPOS_COMBATE)[number], z.ZodOptional<z.ZodArray<typeof grupoCombateSchema>>>),
+  tesoroZona: obj({ objeto: idSchema }).optional(),
+  tesoros: obj(Object.fromEntries(TIPOS_TESORO.map((t) => [t, rangoSchema.optional()])) as Record<(typeof TIPOS_TESORO)[number], z.ZodOptional<typeof rangoSchema>>),
+});
+
 export const recorridoSchema = obj({
   id: idSchema,
   nombre: textoSchema,
   tipo: z.enum(['ruta', 'ubicacion']),
   desbloqueadaAlInicio: z.boolean(),
   enemigos: z.array(idSchema).default([]),
+  mapa: mapaRutaSchema.optional(),
+});
+
+// ---------- Eventos del mapa ----------
+export const efectoEventoSchema = z.discriminatedUnion('tipo', [
+  obj({ tipo: z.literal('curar'), porcentaje: porcentaje }),
+  obj({ tipo: z.literal('perderVida'), cantidad: positivo }),
+  /** Se aplica a la mascota al empezar el próximo combate. */
+  obj({ tipo: z.literal('estado'), estado: idSchema, cantidad: positivo }),
+]);
+
+export const eventoSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  texto: textoSchema,
+  /** Rutas donde puede aparecer. */
+  rutas: z.array(idSchema).min(1),
+  opciones: z.array(obj({ texto: textoSchema, efectos: z.array(efectoEventoSchema) })).min(1),
 });
 
 // ---------- Desbloqueos ----------
@@ -239,6 +294,8 @@ export const ARCHIVOS = {
   enemigos: { archivo: 'enemigos.json', schema: z.array(enemigoSchema) },
   objetos: { archivo: 'objetos.json', schema: z.array(objetoSchema) },
   recorridos: { archivo: 'recorridos.json', schema: z.array(recorridoSchema) },
+  eventos: { archivo: 'eventos.json', schema: z.array(eventoSchema) },
+  nodos: { archivo: 'nodos.json', schema: z.array(nodoTipoSchema) },
   desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
   animaciones: { archivo: 'animaciones.json', schema: animacionesSchema },
 } as const;
@@ -250,3 +307,7 @@ export type Mascota = GameData['mascotas'][number];
 export type Enemigo = GameData['enemigos'][number];
 export type Estado = GameData['estados'][number];
 export type Condicion = z.infer<typeof condicionSchema>;
+export type Recorrido = GameData['recorridos'][number];
+export type MapaRuta = z.infer<typeof mapaRutaSchema>;
+export type TipoNodo = (typeof TIPOS_NODO)[number];
+export type EventoMapa = GameData['eventos'][number];

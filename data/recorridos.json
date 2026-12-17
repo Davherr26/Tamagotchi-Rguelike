@@ -2,7 +2,10 @@
   {
     "_nota": "Ubicación donde se desarrolla el tutorial.",
     "id": "tienda_mascotas",
-    "nombre": { "es": "Tienda de Mascotas", "en": "Pet Shop" },
+    "nombre": {
+      "es": "Tienda de Mascotas",
+      "en": "Pet Shop"
+    },
     "tipo": "ubicacion",
     "desbloqueadaAlInicio": true,
     "enemigos": []
@@ -10,9 +13,259 @@
   {
     "_nota": "Ruta principal. Por ahora solo con palomas.",
     "id": "el_parque",
-    "nombre": { "es": "El Parque", "en": "The Park" },
+    "nombre": {
+      "es": "El Parque",
+      "en": "The Park"
+    },
     "tipo": "ruta",
     "desbloqueadaAlInicio": true,
-    "enemigos": ["paloma"]
+    "enemigos": [
+      "paloma",
+      "miniboss_prueba",
+      "jefe_prueba"
+    ],
+    "mapa": {
+      "_nota": "Mapa fijo: siempre el mismo. x = columna (de izquierda a derecha), y = franja (0 arriba). siguientes = ids de los nodos a los que lleva (siempre más a la derecha). Lo que sale al azar con la semilla es el contenido: qué grupo de enemigos lleva cada combate, qué evento cada ?, y cuánto dinero da cada tesoro. Valores provisionales: no hay objetos todavía, así que los tesoros dan dinero.",
+      "nodos": [
+        {
+          "id": "casa",
+          "tipo": "casa",
+          "x": 0,
+          "y": 1,
+          "siguientes": [
+            "c1"
+          ]
+        },
+        {
+          "id": "c1",
+          "tipo": "combate",
+          "x": 1,
+          "y": 1,
+          "siguientes": [
+            "e1"
+          ]
+        },
+        {
+          "id": "e1",
+          "tipo": "evento",
+          "x": 2,
+          "y": 1,
+          "siguientes": [
+            "c2"
+          ]
+        },
+        {
+          "id": "c2",
+          "tipo": "combate",
+          "x": 3,
+          "y": 1,
+          "siguientes": [
+            "t1"
+          ]
+        },
+        {
+          "id": "t1",
+          "tipo": "tesoro",
+          "x": 4,
+          "y": 1,
+          "siguientes": [
+            "e2"
+          ]
+        },
+        {
+          "id": "e2",
+          "tipo": "evento",
+          "x": 5,
+          "y": 1,
+          "siguientes": [
+            "mb"
+          ]
+        },
+        {
+          "id": "mb",
+          "tipo": "miniboss",
+          "x": 6,
+          "y": 1,
+          "siguientes": [
+            "n1",
+            "d1"
+          ]
+        },
+        {
+          "id": "n1",
+          "tipo": "combate",
+          "x": 7,
+          "y": 0,
+          "siguientes": [
+            "n2"
+          ]
+        },
+        {
+          "id": "n2",
+          "tipo": "evento",
+          "x": 8.5,
+          "y": 0,
+          "siguientes": [
+            "n3"
+          ]
+        },
+        {
+          "id": "n3",
+          "tipo": "combate",
+          "x": 10,
+          "y": 0,
+          "siguientes": [
+            "n4"
+          ]
+        },
+        {
+          "id": "n4",
+          "tipo": "tesoro",
+          "x": 11.5,
+          "y": 0,
+          "siguientes": [
+            "tienda"
+          ]
+        },
+        {
+          "id": "d1",
+          "tipo": "combate_dificil",
+          "x": 7,
+          "y": 2,
+          "siguientes": [
+            "d2"
+          ]
+        },
+        {
+          "id": "d2",
+          "tipo": "tesoro_raro",
+          "x": 8,
+          "y": 2,
+          "siguientes": [
+            "d3"
+          ]
+        },
+        {
+          "id": "d3",
+          "tipo": "evento",
+          "x": 9,
+          "y": 2,
+          "siguientes": [
+            "d4"
+          ]
+        },
+        {
+          "id": "d4",
+          "tipo": "combate_dificil",
+          "x": 10,
+          "y": 2,
+          "siguientes": [
+            "d5"
+          ]
+        },
+        {
+          "id": "d5",
+          "tipo": "tesoro",
+          "x": 11,
+          "y": 2,
+          "siguientes": [
+            "tz"
+          ]
+        },
+        {
+          "id": "tz",
+          "tipo": "tesoro_zona",
+          "x": 12,
+          "y": 2,
+          "siguientes": [
+            "tienda"
+          ]
+        },
+        {
+          "id": "tienda",
+          "tipo": "tienda",
+          "x": 13,
+          "y": 1,
+          "siguientes": [
+            "jefe"
+          ]
+        },
+        {
+          "id": "jefe",
+          "tipo": "jefe",
+          "x": 14,
+          "y": 1,
+          "siguientes": [
+            "progresion"
+          ]
+        },
+        {
+          "id": "progresion",
+          "tipo": "progresion",
+          "x": 15,
+          "y": 1,
+          "siguientes": []
+        }
+      ],
+      "combates": {
+        "_nota": "Grupos posibles por tipo de combate; cada nodo elige uno al azar. campeones: los enemigos tienen más vida y daño (porcentajes en data/balance.json → campeon). Miniboss y jefe usan enemigos de prueba hasta que se definan.",
+        "combate": [
+          {
+            "enemigos": [
+              "paloma"
+            ],
+            "dinero": 10
+          },
+          {
+            "enemigos": [
+              "paloma",
+              "paloma"
+            ],
+            "dinero": 18
+          }
+        ],
+        "combate_dificil": [
+          {
+            "enemigos": [
+              "paloma",
+              "paloma"
+            ],
+            "campeones": true,
+            "dinero": 30
+          }
+        ],
+        "miniboss": [
+          {
+            "enemigos": [
+              "miniboss_prueba"
+            ],
+            "dinero": 35
+          }
+        ],
+        "jefe": [
+          {
+            "enemigos": [
+              "jefe_prueba"
+            ],
+            "dinero": 60
+          }
+        ]
+      },
+      "tesoros": {
+        "_nota": "Dinero entre min y max (ambos incluidos), elegido al azar por nodo. Provisional hasta que existan los objetos.",
+        "tesoro": {
+          "min": 10,
+          "max": 20
+        },
+        "tesoro_raro": {
+          "min": 30,
+          "max": 45
+        }
+      },
+      "tesoroZona": {
+        "_nota": "Lo que da el Tesoro de zona de esta zona (uno por zona, en la ruta difícil). Provisional: un objeto de prueba.",
+        "objeto": "recuerdo_parque"
+      }
+    }
   }
 ]

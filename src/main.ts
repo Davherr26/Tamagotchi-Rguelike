@@ -3,6 +3,7 @@ import { BootScene } from './scenes/BootScene';
 import { CombatScene } from './scenes/CombatScene';
 import { DataDebugScene } from './scenes/DataDebugScene';
 import { DataErrorScene } from './scenes/DataErrorScene';
+import { MapaScene } from './scenes/MapaScene';
 import { COLORS } from './ui/text';
 
 const game = new Phaser.Game({
@@ -15,7 +16,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.NO_CENTER,
   },
   input: { activePointers: 2 },
-  scene: [BootScene, CombatScene, DataDebugScene, DataErrorScene],
+  scene: [BootScene, MapaScene, CombatScene, DataDebugScene, DataErrorScene],
 });
 
 // Phaser a veces detecta el nuevo tamaño del contenedor sin redimensionar el lienzo

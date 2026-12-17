@@ -42,6 +42,7 @@ export interface Combatiente {
   pasivasUsadas: string[];
   /** Estado → turnos propios que le quedan de inmunidad. */
   inmunidades: Record<string, number>;
+  campeon?: boolean;
   /** Carta → veces jugada en este combate. */
   usos: Record<string, number>;
 }
@@ -69,8 +70,12 @@ export type Evento =
 export interface OpcionesCombate {
   mascota: string;
   enemigos: string[];
+  /** Enemigos campeones: más vida y daño (data/balance.json → campeon). */
+  campeones?: boolean;
   /** Vida con la que llega la mascota: se conserva entre combates de la expedición. Por defecto, la máxima. */
   saludMascota?: number;
+  /** Estados con los que empieza la mascota (por ejemplo, de un evento del mapa). */
+  estadosMascota?: Record<string, number>;
   rng: Rng;
 }
 
@@ -102,10 +107,17 @@ export class Combate {
       m.velocidad += Math.floor(m.concentracionMax / felino.velocidadCada);
       this.eventos.push({ tipo: 'pasiva', id: m.id, pasiva: 'felino' });
     }
+    for (const [estado, n] of Object.entries(opts.estadosMascota ?? {})) this.ponerEstado(m, estado, n);
     opts.enemigos.forEach((defId, i) => {
       const enemigo = data.enemigos.find((e) => e.id === defId);
       if (!enemigo) throw new Error(`El enemigo "${defId}" no existe`);
-      this.combatientes.push(crearCombatiente(`${defId}_${i}`, enemigo, 'enemigo', enemigo.estadosIniciales));
+      const c = crearCombatiente(`${defId}_${i}`, enemigo, 'enemigo', enemigo.estadosIniciales);
+      if (opts.campeones) {
+        c.salud = c.vidaMaxima = Math.round(c.vidaMaxima * (1 + data.balance.campeon.vida / 100));
+        c.dano *= 1 + data.balance.campeon.dano / 100;
+        c.campeon = true;
+      }
+      this.combatientes.push(c);
     });
     for (const c of this.combatientes) {
       for (const id of Object.keys(c.estados)) if (this.defEstado(id).duracion === 'fija') c.duraciones[id] = data.balance.estados[id]!.turnos!;

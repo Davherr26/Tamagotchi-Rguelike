@@ -1,0 +1,168 @@
+[
+  {
+    "_nota": "Tipos de nodo del mapa. El id lo usa el juego (no cambiarlo); nombre, descripción e icono provisional (letra y color) se pueden editar.",
+    "id": "casa",
+    "nombre": {
+      "es": "Casa",
+      "en": "Home"
+    },
+    "descripcion": {
+      "es": "Inicio de la expedición",
+      "en": "Start of the expedition"
+    },
+    "icono": {
+      "letra": "⌂",
+      "color": "#6b5a3a"
+    }
+  },
+  {
+    "id": "combate",
+    "nombre": {
+      "es": "Combate",
+      "en": "Battle"
+    },
+    "descripcion": {
+      "es": "Combate contra enemigos normales",
+      "en": "Battle against regular enemies"
+    },
+    "icono": {
+      "letra": "C",
+      "color": "#4a4e62"
+    }
+  },
+  {
+    "id": "combate_dificil",
+    "nombre": {
+      "es": "Combate difícil",
+      "en": "Hard battle"
+    },
+    "descripcion": {
+      "es": "Combate contra enemigos campeones",
+      "en": "Battle against champion enemies"
+    },
+    "icono": {
+      "letra": "C+",
+      "color": "#8a3f3f"
+    }
+  },
+  {
+    "id": "miniboss",
+    "nombre": {
+      "es": "Miniboss",
+      "en": "Miniboss"
+    },
+    "descripcion": {
+      "es": "Combate contra un miniboss",
+      "en": "Battle against a miniboss"
+    },
+    "icono": {
+      "letra": "M",
+      "color": "#5a3f8a"
+    }
+  },
+  {
+    "id": "jefe",
+    "nombre": {
+      "es": "Jefe",
+      "en": "Boss"
+    },
+    "descripcion": {
+      "es": "Combate contra el jefe de la zona",
+      "en": "Battle against the area boss"
+    },
+    "icono": {
+      "letra": "J",
+      "color": "#8a2f5a"
+    }
+  },
+  {
+    "id": "evento",
+    "nombre": {
+      "es": "Evento",
+      "en": "Event"
+    },
+    "descripcion": {
+      "es": "Evento aleatorio",
+      "en": "Random event"
+    },
+    "icono": {
+      "letra": "?",
+      "color": "#2f5a78"
+    }
+  },
+  {
+    "id": "tesoro",
+    "nombre": {
+      "es": "Tesoro",
+      "en": "Treasure"
+    },
+    "descripcion": {
+      "es": "Cofre con un objeto",
+      "en": "Chest with an item"
+    },
+    "icono": {
+      "letra": "T",
+      "color": "#7a6530"
+    }
+  },
+  {
+    "id": "tesoro_raro",
+    "nombre": {
+      "es": "Tesoro raro",
+      "en": "Rare treasure"
+    },
+    "descripcion": {
+      "es": "Cofre con un objeto raro",
+      "en": "Chest with a rare item"
+    },
+    "icono": {
+      "letra": "T★",
+      "color": "#a8862a"
+    }
+  },
+  {
+    "id": "tesoro_zona",
+    "nombre": {
+      "es": "Tesoro de zona",
+      "en": "Area treasure"
+    },
+    "descripcion": {
+      "es": "Cofre especial de la zona",
+      "en": "Special chest of the area"
+    },
+    "icono": {
+      "letra": "TZ",
+      "color": "#3a8a6a"
+    }
+  },
+  {
+    "id": "tienda",
+    "nombre": {
+      "es": "Tienda",
+      "en": "Shop"
+    },
+    "descripcion": {
+      "es": "Tienda con objetos a la venta",
+      "en": "Shop with items for sale"
+    },
+    "icono": {
+      "letra": "$",
+      "color": "#3a7a3a"
+    }
+  },
+  {
+    "id": "progresion",
+    "nombre": {
+      "es": "Progresión",
+      "en": "Progression"
+    },
+    "descripcion": {
+      "es": "Seguir a la siguiente zona o volver a casa",
+      "en": "Go on to the next area or return home"
+    },
+    "icono": {
+      "letra": "»",
+      "color": "#6b5a3a"
+    }
+  }
+]

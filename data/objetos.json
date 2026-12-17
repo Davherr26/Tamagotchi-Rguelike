@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "_nota": "Objeto de prueba hasta que lleguen los objetos (hito 9). especialDeZona: solo sale en el Tesoro de zona de su zona (ver data/recorridos.json → mapa → tesoroZona).",
+    "id": "recuerdo_parque",
+    "nombre": {
+      "es": "Recuerdo del Parque (prueba)",
+      "en": "Park keepsake (test)"
+    },
+    "descripcion": {
+      "es": "Objeto de prueba especial de El Parque. Todavía no hace nada.",
+      "en": "Test item special to The Park. Does nothing yet."
+    },
+    "especialDeZona": true
+  }
+]

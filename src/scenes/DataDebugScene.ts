@@ -37,7 +37,10 @@ export class DataDebugScene extends ScrollScene {
     const { margin: m, fontSize: f, width } = layout;
     const d = this.gameData;
     const title = addText(this, m, m, 'Datos del juego', { size: f * 1.4, bold: true, color: COLORS.accent });
-    const volver = addButton(this, 0, m, 'Combate', f * 0.8, () => this.scene.start('Combate'));
+    const volver = addButton(this, 0, m, 'Volver', f * 0.8, () => {
+      const v = this.registry.get('volver') as { escena: string; datos?: object } | undefined;
+      this.scene.start(v?.escena ?? 'Mapa', v?.datos);
+    });
     volver.x = width - m - volver.width / 2;
     c.add(volver);
     const resumen = addText(this, m, title.y + title.height + m / 3,

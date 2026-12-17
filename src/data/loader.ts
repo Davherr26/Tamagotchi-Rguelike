@@ -2,7 +2,7 @@
  * Carga y valida los datos del juego a partir del texto de cada archivo de /data.
  * Lógica pura: no depende de Vite ni de Phaser, así se puede probar.
  */
-import { ARCHIVOS, type Efecto, type GameData } from './schemas';
+import { ARCHIVOS, TIPOS_COMBATE, TIPOS_NODO, TIPOS_TESORO, type Efecto, type GameData, type MapaRuta } from './schemas';
 
 export type LoadResult = { ok: true; data: GameData } | { ok: false; errors: string[] };
 
@@ -94,6 +94,24 @@ export function checkReferences(data: GameData): string[] {
     existe(estados, id, 'el estado', 'data/balance.json → inmunidadTrasEstado');
   }
   for (const r of data.recorridos) {
+    const donde = `data/recorridos.json → "${r.id}"`;
+    if (r.tipo === 'ruta' && !r.mapa) errors.push(`${donde}: una ruta necesita "mapa"`);
+    if (r.mapa) errors.push(...revisarMapa(r.mapa, `${donde} → mapa`, enemigos, data.eventos.some((e) => e.rutas.includes(r.id))));
+    const zona = r.mapa?.tesoroZona;
+    if (zona) {
+      const objeto = data.objetos.find((o) => o.id === zona.objeto);
+      if (!objeto) errors.push(`${donde} → mapa → tesoroZona: el objeto "${zona.objeto}" no existe en data/objetos.json`);
+      else if (!objeto.especialDeZona) errors.push(`${donde} → mapa → tesoroZona: el objeto "${zona.objeto}" debe tener "especialDeZona": true`);
+    }
+  }
+  const tiposNodo = new Set(data.nodos.map((n) => n.id));
+  for (const t of TIPOS_NODO) if (!tiposNodo.has(t)) errors.push(`data/nodos.json: falta el tipo de nodo "${t}"`);
+  for (const e of data.eventos) {
+    const donde = `data/eventos.json → "${e.id}"`;
+    for (const r of e.rutas) existe(recorridos, r, 'la ruta', donde);
+    for (const o of e.opciones) for (const ef of o.efectos) if (ef.tipo === 'estado') existe(estados, ef.estado, 'el estado', donde);
+  }
+  for (const r of data.recorridos) {
     for (const id of r.enemigos) existe(enemigos, id, 'el enemigo', `data/recorridos.json → "${r.id}"`);
   }
   for (const d of data.desbloqueos) {
@@ -134,4 +152,43 @@ function lineaDelError(texto: string, e: unknown): string {
   const pos = /position (\d+)/.exec(msg);
   if (pos) return ` (línea ${texto.slice(0, Number(pos[1])).split('\n').length})`;
   return '';
+}
+
+/** Un mapa fijo es válido si empieza en una sola Casa, todo se alcanza, todo lleva a una Progresión y va de izquierda a derecha. */
+function revisarMapa(mapa: MapaRuta, donde: string, enemigos: Set<string>, hayEventos: boolean): string[] {
+  const errores: string[] = [];
+  const porId = new Map(mapa.nodos.map((n) => [n.id, n]));
+  if (porId.size !== mapa.nodos.length) errores.push(`${donde}: hay ids de nodo repetidos`);
+  const casas = mapa.nodos.filter((n) => n.tipo === 'casa');
+  if (casas.length !== 1) errores.push(`${donde}: debe haber exactamente un nodo "casa" (hay ${casas.length})`);
+  for (const n of mapa.nodos) {
+    for (const id of n.siguientes) {
+      const sig = porId.get(id);
+      if (!sig) errores.push(`${donde} → ${n.id}: lleva a "${id}", que no existe`);
+      else if (sig.x <= n.x) errores.push(`${donde} → ${n.id}: "${id}" debe estar más a la derecha (x mayor)`);
+    }
+    if (n.tipo === 'progresion' && n.siguientes.length) errores.push(`${donde} → ${n.id}: la progresión es el final, no lleva a ningún nodo`);
+    if (n.tipo !== 'progresion' && !n.siguientes.length) errores.push(`${donde} → ${n.id}: no lleva a ningún nodo (solo la progresión puede ser el final)`);
+    if ((TIPOS_COMBATE as readonly string[]).includes(n.tipo) && !mapa.combates[n.tipo as 'combate']) errores.push(`${donde} → combates: falta "${n.tipo}"`);
+    if ((TIPOS_TESORO as readonly string[]).includes(n.tipo) && !mapa.tesoros[n.tipo as 'tesoro']) errores.push(`${donde} → tesoros: falta "${n.tipo}"`);
+    if (n.tipo === 'evento' && !hayEventos) errores.push(`${donde} → ${n.id}: ningún evento de data/eventos.json tiene esta ruta`);
+  }
+  const zonas = mapa.nodos.filter((n) => n.tipo === 'tesoro_zona').length;
+  if (zonas > 1) errores.push(`${donde}: solo puede haber un Tesoro de zona (hay ${zonas})`);
+  if (zonas && !mapa.tesoroZona) errores.push(`${donde}: hay un Tesoro de zona pero falta "tesoroZona"`);
+  if (errores.length) return errores;
+  const vistos = new Set<string>();
+  const pendientes = [casas[0].id];
+  while (pendientes.length) {
+    const id = pendientes.pop()!;
+    if (vistos.has(id)) continue;
+    vistos.add(id);
+    pendientes.push(...porId.get(id)!.siguientes);
+  }
+  for (const n of mapa.nodos) if (!vistos.has(n.id)) errores.push(`${donde} → ${n.id}: no se puede llegar desde la casa`);
+  for (const t of TIPOS_COMBATE) {
+    for (const g of mapa.combates[t] ?? []) for (const id of g.enemigos) if (!enemigos.has(id)) errores.push(`${donde} → combates: el enemigo "${id}" no existe en data/enemigos.json`);
+  }
+  for (const t of TIPOS_TESORO) if ((mapa.tesoros[t]?.min ?? 0) > (mapa.tesoros[t]?.max ?? 0)) errores.push(`${donde} → tesoros → ${t}: min no puede ser mayor que max`);
+  return errores;
 }

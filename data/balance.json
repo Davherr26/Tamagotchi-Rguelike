@@ -1,5 +1,5 @@
 {
-  "_nota": "Todos los valores numéricos ajustables del juego. estados: Valores de los estados. dano y recibido: % de daño hecho y recibido (se suman entre sí). armadura: % de la armadura total; armaduraGanada: % de la que dan las cartas. curacion: % de curación recibida. velocidad: suma fija. perdidaPorTurno: vida que pierde al inicio de su turno. turnos: duración de los estados de duración fija.",
+  "_nota": "Todos los valores numéricos ajustables del juego. campeon: % extra de vida y de daño de los enemigos campeones. perdidaDineroDerrota: % del dinero ganado en la expedición que se pierde al ser derrotada. estados: Valores de los estados. dano y recibido: % de daño hecho y recibido (se suman entre sí). armadura: % de la armadura total; armaduraGanada: % de la que dan las cartas. curacion: % de curación recibida. velocidad: suma fija. perdidaPorTurno: vida que pierde al inicio de su turno. turnos: duración de los estados de duración fija.",
   "cartasEnMano": 5,
   "armaduraK": 20,
   "magiasPorTurnoEnemigo": 2,
@@ -8,6 +8,47 @@
     "confundido": 1,
     "enredado": 1,
     "aturdido": 1
+  },
+  "perdidaDineroDerrota": 75,
+  "campeon": {
+    "vida": 50,
+    "dano": 50
+  },
+  "antiTrampas": {
+    "_nota": "Salidas: cerrar el juego en mitad de un combate tras hacer cualquier acción, o en la pantalla de resultado de un evento cuya opción tuvo un efecto negativo. La salida N usa el nivel N (desde la última, se queda en el último). Se reinicia con cada expedición (al volver a casa, ser derrotada o abandonarla). Penalizaciones 2–4 por definir: por ahora solo se avisa. juegaSola: la mascota juega sola los combates.",
+    "niveles": [
+      {
+        "nombre": {
+          "es": "Aviso: sin penalización",
+          "en": "Warning: no penalty"
+        }
+      },
+      {
+        "nombre": {
+          "es": "Penalización leve (por definir)",
+          "en": "Light penalty (to be defined)"
+        }
+      },
+      {
+        "nombre": {
+          "es": "Penalización media (por definir)",
+          "en": "Medium penalty (to be defined)"
+        }
+      },
+      {
+        "nombre": {
+          "es": "Penalización alta (por definir)",
+          "en": "High penalty (to be defined)"
+        }
+      },
+      {
+        "nombre": {
+          "es": "Tu mascota juega sola los combates",
+          "en": "Your pet plays combats on its own"
+        },
+        "juegaSola": true
+      }
+    ]
   },
   "estados": {
     "debilitado": {

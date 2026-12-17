@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { Combate, type Combatiente, type Evento } from '../core/combat/combat';
 import { describeEffect } from '../core/effects/describe';
+import { accionAutomatica } from '../core/combat/autojuego';
+import { empezarCombate, marcarCombateEmpezado, penalizacion, terminarCombate, type Expedicion } from '../core/expedicion/expedicion';
+import { guardarExpedicion } from '../core/expedicion/guardado';
 import { crearFlujos } from '../core/rng';
 import {
   aplicarOrden, cartaBajoPuntero, indiceTrasMover, motivoBloqueo, motivoCambioMano, moverCarta, objetivosValidos, ordenarMano,
@@ -19,7 +22,7 @@ type Rect = Phaser.Geom.Rectangle;
 type Movimiento = Exclude<keyof Animaciones['movimientos'], '_nota'>;
 
 /** shortcut: siempre el perro hasta que exista el menú de casa (la mascota que se cuida en casa). */
-const MASCOTA = 'perro';
+export const MASCOTA = 'perro';
 const REGISTRO_MAX = 60;
 const COLOR_TIPO_CARTA = { ataque: 0xd86a5a, magia: 0x6a8ad8 };
 const COLOR_TIPO_ESTADO: Record<string, string> = { negativo: COLORS.error, positivo: COLORS.ok, especial: COLORS.accent };
@@ -68,6 +71,11 @@ export class CombatScene extends Phaser.Scene {
   private combate: Combate | null = null;
   private semilla = 0;
   private numEnemigos = 1;
+  private enExpedicion = false;
+  /** Penalización máxima del anti trampas: la mascota juega sola. */
+  private autoJuego = false;
+  private capaAuto: Container | null = null;
+  private timerAuto?: Phaser.Time.TimerEvent;
   private registro: string[] = [];
   private tiradas: string[] = [];
 
@@ -97,7 +105,10 @@ export class CombatScene extends Phaser.Scene {
     super('Combate');
   }
 
-  init() {
+  /** expedicion: el combate es el del nodo actual del mapa. seguir: volver al combate en curso (por ejemplo, desde Datos). */
+  init(datos?: { expedicion?: boolean; seguir?: boolean }) {
+    this.enExpedicion = !!datos?.expedicion;
+    if (!datos?.seguir) this.combate = null;
     this.gameData = this.registry.get('gameData') as GameData;
     this.anim = this.gameData.animaciones;
     this.idioma = this.gameData.config.idioma;
@@ -137,12 +148,19 @@ export class CombatScene extends Phaser.Scene {
   // ---------- Ciclo del combate ----------
 
   private nuevoCombate() {
-    this.semilla = Math.floor(Math.random() * 2 ** 32);
-    const { combate, eventos } = Combate.iniciar(this.gameData, {
-      mascota: MASCOTA,
-      enemigos: Array<string>(this.numEnemigos).fill('paloma'),
-      rng: crearFlujos(this.semilla).combate,
-    });
+    let opciones;
+    if (this.enExpedicion) {
+      const exp = this.registry.get('expedicion') as Expedicion;
+      this.semilla = exp.semilla;
+      opciones = empezarCombate(exp);
+      this.numEnemigos = opciones.enemigos.length;
+      this.autoJuego = !!penalizacion(exp, this.gameData)?.juegaSola;
+    } else {
+      this.autoJuego = false;
+      this.semilla = Math.floor(Math.random() * 2 ** 32);
+      opciones = { mascota: MASCOTA, enemigos: Array<string>(this.numEnemigos).fill('paloma'), rng: crearFlujos(this.semilla).combate };
+    }
+    const { combate, eventos } = Combate.iniciar(this.gameData, opciones);
     this.combate = combate;
     this.registro = [];
     this.tiradas = [];
@@ -175,6 +193,37 @@ export class CombatScene extends Phaser.Scene {
     this.crearZonaMano();
     this.mostrarTooltip();
     this.mostrarPanel();
+    this.capaAuto?.destroy();
+    this.capaAuto = null;
+    if (this.autoJuego) {
+      // Tapa la mesa: el jugador no puede tocar nada (saltar animaciones sí, que va por encima).
+      const { width: W, height: H, fontSize: f, margin: m } = this.m.l;
+      const aviso = addText(this, W / 2, m * 3 + f * 2, 'Tu mascota juega sola (penalización por salir del juego)', { size: f * 0.9, bold: true, color: COLORS.error, wrapWidth: W - m * 2 }).setOrigin(0.5, 0).setAlign('center');
+      this.capaAuto = this.add.container(0, 0, [this.add.rectangle(0, 0, W, H, 0x000000, 0.001).setOrigin(0).setInteractive(), aviso]).setDepth(Z.tooltip - 1);
+    }
+    this.programarAuto();
+  }
+
+  /** Con el juego automático, la mascota hace su siguiente acción cuando la mesa queda libre. */
+  private programarAuto() {
+    this.timerAuto?.remove();
+    const c = this.combate;
+    if (!this.autoJuego || !c || c.resultado) return;
+    this.timerAuto = this.time.delayedCall(this.duracion('jugar') + 400, () => {
+      if (this.ocupado || c.resultado || c.actor.bando !== 'mascota') return this.programarAuto();
+      const a = accionAutomatica(c, this.gameData);
+      if (a.tipo === 'jugar') this.jugar(a.indice, a.objetivo);
+      else this.terminarTurno();
+      this.programarAuto();
+    });
+  }
+
+  /** La primera acción del jugador en un combate de expedición: salir desde ahora cuenta como salida. */
+  private marcarAccion() {
+    const exp = this.registry.get('expedicion') as Expedicion | undefined;
+    if (!this.enExpedicion || !exp || exp.combateEmpezado || exp.pendiente !== 'combate') return;
+    marcarCombateEmpezado(exp);
+    guardarExpedicion(exp);
   }
 
   private medir() {
@@ -499,6 +548,7 @@ export class CombatScene extends Phaser.Scene {
     } catch (e) {
       return this.ejecutar({ tipo: 'rechazar', indice: i, motivo: e instanceof Error ? e.message : String(e) });
     }
+    this.marcarAccion();
     const [v] = this.vistas.splice(i, 1);
     this.estado.seleccion = null;
     this.hover = null;
@@ -519,6 +569,7 @@ export class CombatScene extends Phaser.Scene {
     const motivo = motivoCambioMano(this.combate!);
     if (motivo) return this.avisar(motivo);
     const eventos = this.combate!.cambiarMano();
+    this.marcarAccion();
     for (const v of this.vistas.splice(0)) this.volarYQuitar(v, this.m.mazo.centerX, this.m.mazo.centerY, 'cambiarMano');
     this.estado.seleccion = null;
     this.hover = null;
@@ -545,6 +596,7 @@ export class CombatScene extends Phaser.Scene {
     } catch (e) {
       return this.avisar(e instanceof Error ? e.message : String(e));
     }
+    this.marcarAccion();
     this.estado.seleccion = null;
     this.mostrarTooltip();
     this.trasAccion(eventos);
@@ -573,6 +625,7 @@ export class CombatScene extends Phaser.Scene {
       this.ocupado = false;
       this.sincronizarMano(true);
       this.refrescarUI();
+      this.programarAuto();
     };
     const ce = this.anim.cartaEnemiga;
     if (pasos.length === 0 || this.duracion(ce.mostrar) === 0) return terminar();
@@ -690,7 +743,7 @@ export class CombatScene extends Phaser.Scene {
 
   private nombre(id: string): string {
     const c = this.combate!.combatiente(id);
-    const base = t(this.def(c).nombre, this.idioma);
+    const base = t(this.def(c).nombre, this.idioma) + (c.campeon ? ' ★' : '');
     return c.bando === 'enemigo' && this.numEnemigos > 1 ? `${base} ${Number(id.split('_').at(-1)) + 1}` : base;
   }
 
@@ -765,7 +818,10 @@ export class CombatScene extends Phaser.Scene {
     let bx = W - m;
     let barraAlto = titulo.height;
     for (const [label, fn] of [
-      ['Datos', () => this.scene.start('DataDebug')],
+      ['Datos', () => {
+        this.registry.set('volver', { escena: 'Combate', datos: { expedicion: this.enExpedicion, seguir: true } });
+        this.scene.start('DataDebug');
+      }],
       ['Depuración', () => { this.depuracion = !this.depuracion; this.verAjustes = false; this.refrescarUI(); }],
       ['Ajustes', () => { this.verAjustes = !this.verAjustes; this.depuracion = false; this.refrescarUI(); }],
     ] as const) {
@@ -1007,14 +1063,17 @@ export class CombatScene extends Phaser.Scene {
     panel.add(this.add.rectangle(x, arriba, w, abajo - arriba, 0x14151b, 0.95).setOrigin(0).setStrokeStyle(1, 0x555a70).setInteractive());
     const s = f * 0.75;
     let y = arriba + m / 2;
-    const cabecera = addText(this, x + m / 2, y, `Semilla de combate: ${this.semilla}`, { size: s, color: COLORS.accent });
+    const cabecera = addText(this, x + m / 2, y, `${this.enExpedicion ? 'Semilla de la expedición' : 'Semilla de combate'}: ${this.semilla}`, { size: s, color: COLORS.accent });
     panel.add(cabecera);
     y += cabecera.height + m / 2;
     let bx = x + m / 2;
     const botones: [string, () => void][] = [
       ['Mano 5', () => this.manoDePrueba(5)], ['Mano 10', () => this.manoDePrueba(10)], ['Mano 20', () => this.manoDePrueba(20)],
-      ...[1, 2, 3].map((n) => [`${n} enemigo${n > 1 ? 's' : ''}`, () => { this.numEnemigos = n; this.nuevoCombate(); }] as [string, () => void]),
-      ['Reiniciar', () => this.nuevoCombate()],
+      // En una expedición el combate es el del mapa: no se cambia ni se reinicia.
+      ...(this.enExpedicion ? [] : [
+        ...[1, 2, 3].map((n) => [`${n} enemigo${n > 1 ? 's' : ''}`, () => { this.numEnemigos = n; this.nuevoCombate(); }] as [string, () => void]),
+        ['Reiniciar', () => this.nuevoCombate()] as [string, () => void],
+      ]),
     ];
     let filaAlto = 0;
     for (const [label, fn] of botones) {
@@ -1077,7 +1136,19 @@ export class CombatScene extends Phaser.Scene {
     capa.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.6).setOrigin(0).setInteractive());
     const titulo = addText(this, W / 2, H / 2 - f * 2, victoria ? '¡Victoria!' : 'Derrota', { size: f * 2.4, bold: true, color: victoria ? COLORS.ok : COLORS.error }).setOrigin(0.5);
     const vida = addText(this, W / 2, titulo.y + titulo.height, `Vida restante: ${this.combate!.mascota.salud}/${this.combate!.mascota.vidaMaxima}`, { size: f }).setOrigin(0.5, 0);
-    const b = addButton(this, 0, vida.y + vida.height + f, 'Otra vez', f, () => this.nuevoCombate());
+    const c = this.combate!;
+    const exp = this.registry.get('expedicion') as Expedicion | undefined;
+    // Se apunta y guarda al terminar, no al pulsar Continuar; dibujarFin se repite al redimensionar.
+    if (this.enExpedicion && exp?.pendiente === 'combate') {
+      terminarCombate(exp, this.gameData, c.resultado!, c.mascota.salud);
+      guardarExpedicion(exp);
+    }
+    const b = this.enExpedicion
+      ? addButton(this, 0, vida.y + vida.height + f, 'Continuar', f, () => {
+        this.combate = null;
+        this.scene.start('Mapa');
+      })
+      : addButton(this, 0, vida.y + vida.height + f, 'Otra vez', f, () => this.nuevoCombate());
     b.x = W / 2;
     capa.add([titulo, vida, b]);
   }

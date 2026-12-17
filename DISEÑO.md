@@ -50,7 +50,7 @@ Condición que no depende de las necesidades:
 ### Derrota en expedición (no es permadeath)
 - La mascota queda con salud baja.
 - Para recuperarla: alimentarla, o pagar a un NPC para que la cure.
-- Pierde un porcentaje alto del dinero ganado durante la expedición y **todos** sus objetos.
+- Pierde el **75 %** del dinero ganado durante la expedición (ajustable en data/balance.json) y **todos** sus objetos.
 - Si se queda sin vida durante una expedición, el jugador debe alimentarla o darle medicina.
 
 ### Muerte por descuido
@@ -224,12 +224,44 @@ Pasivas:
 
 ## Recorridos
 - El mapa de cada ruta **se ramifica**, con tramos más difíciles pero de mayor recompensa.
+- El mapa de cada zona es **fijo** (siempre el mismo) y está entero a la vista desde el inicio. Lo que sale al azar con la semilla es el **contenido** de cada nodo (qué enemigos, qué evento, cuánto da un tesoro), pero cada nodo está siempre en el mismo sitio.
+- Recorrido **horizontal**, de izquierda a derecha (también en el móvil en vertical: el mapa se arrastra). Empieza en **Casa**.
+- Unos 10–12 nodos jugables. A mitad del mapa hay un **Miniboss**; después el camino se divide:
+  - **Ruta normal**: combates normales, eventos y un tesoro.
+  - **Ruta difícil**: combates difíciles, un tesoro raro, un evento, un tesoro y el **Tesoro de zona**. Más riesgo, mejor botín.
+- Las dos rutas se juntan en la **Tienda** → **Jefe** → **Progresión**.
+- **Progresión**: seguir a la siguiente zona o volver a casa conservando lo ganado. Provisional: seguir está desactivado hasta que haya más zonas.
+- Tipos de nodo (en data/nodos.json, cada uno con su icono provisional): Casa, Combate, Combate difícil (enemigos **campeones**), Miniboss, Jefe, Evento, Tesoro, Tesoro raro, Tesoro de zona, Tienda, Progresión.
+- **Tesoro de zona**: uno por zona, siempre en la ruta difícil. Da el objeto especial de la zona (definido en data/recorridos.json → mapa → tesoroZona; el objeto lleva `especialDeZona`). Provisional: un objeto de prueba que no hace nada.
+- Los objetos conseguidos en la expedición se pierden si la derrotan.
+- **Campeón**: el mismo enemigo con más vida y daño (+50 % provisional, en data/balance.json). Se marca con ★.
+- Los estados que dan los eventos se aplican a la mascota **al empezar el próximo combate**.
+- La vida de la mascota se conserva de un combate al siguiente.
+- Provisional hasta que existan los objetos: los combates y los tesoros dan **solo dinero**, y la Tienda aún no vende nada. Miniboss y Jefe de El Parque son enemigos de prueba (palomas con más vida y daño, en data/enemigos.json) hasta que se definan.
+- El mapa (nodos, posiciones y uniones), los grupos de enemigos y el dinero están en data/recorridos.json; los eventos en data/eventos.json.
 
 ## Progresión y economía
 - Entre expediciones solo se conservan **objetos y dinero**.
 - Única moneda. Sirve para comprar comida y bebidas, desbloquear objetos para que aparezcan en siguientes expediciones, y comprar cartas, objetos, mascotas únicas y skins.
 
 ## Guardado
+- Guardado mínimo de la expedición (provisional hasta el hito de guardado): se guarda en el dispositivo cada vez que se entra a un nodo, se resuelve uno o termina un combate. Incluye semilla, zona, nodo actual, nodos visitados, dinero, objetos, estado de la mascota y el azar de los combates. El mapa no se guarda: se rehace igual con la semilla. Lleva **número de versión** para poder migrarlo.
+- Al abrir el juego, si hay una expedición a medias, se ofrece **Continuar** o empezar una nueva. Un combate a medias empieza de nuevo desde el principio, con la vida que se tenía al entrar.
+- Una expedición terminada (vuelta a casa o derrota) borra el guardado.
+
+### Anti trampas (salir del juego para repetir)
+- Cuenta como **salida** cerrar el juego:
+  - en mitad de un combate después de hacer **cualquier acción** (jugar carta, cambiar mano o terminar turno);
+  - en la **pantalla de resultado** de un evento (aparece tras elegir, con un botón Seguir), **solo si** la opción tuvo un efecto negativo (quitar vida o dar un estado negativo).
+- El resultado del evento ya está aplicado y guardado: salir no lo deshace. El combate, en cambio, empieza de nuevo.
+- Al continuar se avisa de la salida y del nivel. Niveles por número de salida (en data/balance.json → antiTrampas):
+  1. Aviso, sin penalización.
+  2. Penalización leve (por definir).
+  3. Penalización media (por definir).
+  4. Penalización alta (por definir).
+  5. La mascota **juega sola** los combates (IA genérica: primero magias, luego un ataque al enemigo con menos vida, si no termina el turno). El jugador no puede tocar nada.
+- Las salidas se borran con **cualquier fin o abandono** de la expedición (volver a casa, derrota o empezar una nueva).
+- Por ahora las penalizaciones 2–4 solo se avisan; no tienen efecto hasta que se definan.
 - Solo local.
 - Si el jugador sale en mitad de una pelea, se guarda y ocurre algo especial al volver (easter egg), inspirado en Mewgenics.
 
@@ -252,9 +284,7 @@ Pasivas:
 
 ### Rutas y economía
 10. ¿Cómo se llaman las rutas 2, 3 y 4 y qué las distingue?
-11. ¿Qué porcentaje de dinero se pierde al ser derrotado?
 12. Los objetos que llevas a una expedición se pierden si te derrotan: ¿también los que ya tenías antes de entrar, o solo los conseguidos en esa expedición?
-13. ¿Qué tipos de nodo tiene el mapa (combate, élite, evento, tienda, descanso, jefe…)?
 
 ### Guardado
 14. ¿Qué pasa en el easter egg al salir en mitad de una pelea?

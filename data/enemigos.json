@@ -2,16 +2,217 @@
   {
     "_nota": "Evasiva. Usa las cartas de la paloma mascota. Sin Robar migas: los enemigos no tienen mano.",
     "id": "paloma",
-    "nombre": { "es": "Paloma", "en": "Pigeon" },
+    "nombre": {
+      "es": "Paloma",
+      "en": "Pigeon"
+    },
     "color": "#9aa7c7",
-    "atributos": { "vidaMaxima": 18, "concentracion": 40, "daño": 1, "velocidad": 6, "armadura": 0 },
-    "estadosIniciales": { "esquiva": 1 },
+    "atributos": {
+      "vidaMaxima": 18,
+      "concentracion": 40,
+      "daño": 1,
+      "velocidad": 6,
+      "armadura": 0
+    },
+    "estadosIniciales": {
+      "esquiva": 1
+    },
     "prioridades": [
-      { "prioridad": 1, "carta": "arrullo", "condiciones": [{ "tipo": "vidaMenorQue", "porcentaje": 50 }, { "tipo": "usadaMenosDe", "veces": 1 }] },
-      { "prioridad": 2, "carta": "vuelo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "propio", "estado": "esquiva" }] },
-      { "prioridad": 3, "carta": "bombardeo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "enemigo", "estado": "vulnerable" }] },
-      { "prioridad": 4, "carta": "aleteo", "condiciones": [{ "tipo": "sinEstado", "objetivo": "enemigo", "estado": "confundido" }] },
-      { "prioridad": 5, "carta": "picotazo" }
+      {
+        "prioridad": 1,
+        "carta": "arrullo",
+        "condiciones": [
+          {
+            "tipo": "vidaMenorQue",
+            "porcentaje": 50
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 1
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "vuelo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "propio",
+            "estado": "esquiva"
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "bombardeo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "vulnerable"
+          }
+        ]
+      },
+      {
+        "prioridad": 4,
+        "carta": "aleteo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "confundido"
+          }
+        ]
+      },
+      {
+        "prioridad": 5,
+        "carta": "picotazo"
+      }
+    ]
+  },
+  {
+    "_nota": "Miniboss de prueba hasta que se defina el de El Parque: una paloma con más vida y daño. Usa las cartas de la paloma.",
+    "id": "miniboss_prueba",
+    "nombre": {
+      "es": "Palomón (prueba)",
+      "en": "Big pigeon (test)"
+    },
+    "color": "#7d6aa8",
+    "atributos": {
+      "vidaMaxima": 45,
+      "concentracion": 40,
+      "daño": 2,
+      "velocidad": 6,
+      "armadura": 0
+    },
+    "estadosIniciales": {
+      "esquiva": 1
+    },
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "arrullo",
+        "condiciones": [
+          {
+            "tipo": "vidaMenorQue",
+            "porcentaje": 50
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 1
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "vuelo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "propio",
+            "estado": "esquiva"
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "bombardeo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "vulnerable"
+          }
+        ]
+      },
+      {
+        "prioridad": 4,
+        "carta": "aleteo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "confundido"
+          }
+        ]
+      },
+      {
+        "prioridad": 5,
+        "carta": "picotazo"
+      }
+    ]
+  },
+  {
+    "_nota": "Jefe de prueba hasta que se defina el de El Parque: una paloma con mucha más vida y daño. Usa las cartas de la paloma.",
+    "id": "jefe_prueba",
+    "nombre": {
+      "es": "Paloma reina (prueba)",
+      "en": "Pigeon queen (test)"
+    },
+    "color": "#a85a8a",
+    "atributos": {
+      "vidaMaxima": 80,
+      "concentracion": 40,
+      "daño": 2,
+      "velocidad": 6,
+      "armadura": 0
+    },
+    "estadosIniciales": {
+      "esquiva": 1
+    },
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "arrullo",
+        "condiciones": [
+          {
+            "tipo": "vidaMenorQue",
+            "porcentaje": 50
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 1
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "vuelo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "propio",
+            "estado": "esquiva"
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "bombardeo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "vulnerable"
+          }
+        ]
+      },
+      {
+        "prioridad": 4,
+        "carta": "aleteo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "confundido"
+          }
+        ]
+      },
+      {
+        "prioridad": 5,
+        "carta": "picotazo"
+      }
     ]
   }
 ]
