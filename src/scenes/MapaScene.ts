@@ -94,7 +94,7 @@ export class MapaScene extends Phaser.Scene {
 
   private dibujar() {
     // Terminada: se cobra en casa y se borra (una sola vez aunque se redibuje). Si no, se guarda.
-    if (this.exp.resultado) terminarExpedicion(this.exp, this.registry.get('casa') as Casa);
+    if (this.exp.resultado) terminarExpedicion(this.exp, this.registry.get('casa') as Casa, this.gameData);
     else guardarExpedicion(this.exp);
     this.children.removeAll(true);
     this.tweens.killAll();
@@ -130,6 +130,11 @@ export class MapaScene extends Phaser.Scene {
     leyenda.x = datos.x - datos.width / 2 - m / 2 - leyenda.width / 2;
     let linea = `Vida ${exp.salud}/${exp.vidaMaxima} · Dinero ${exp.dinero}`;
     if (exp.objetos.length) linea += ` · Objetos ${exp.objetos.length}`;
+    const conds = Object.entries(exp.condiciones).map(([id, n]) => {
+      const c = this.gameData.cuidados.condiciones.find((x) => x.id === id)!;
+      return `${t(c.nombre, this.idioma)}${c.maxNiveles > 1 ? ` ${n}` : ''}`;
+    });
+    if (conds.length) linea += ` · ${conds.join(', ')}`;
     const pena = penalizacion(exp, this.gameData);
     if (pena) linea += ` · Salidas ${exp.salidas}: ${t(pena.nombre, this.idioma)}`;
     const pendientes = Object.entries(exp.estadosPendientes);

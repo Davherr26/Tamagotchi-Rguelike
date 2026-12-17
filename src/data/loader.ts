@@ -104,6 +104,19 @@ export function checkReferences(data: GameData): string[] {
       else if (!objeto.especialDeZona) errors.push(`${donde} → mapa → tesoroZona: el objeto "${zona.objeto}" debe tener "especialDeZona": true`);
     }
   }
+  const cu = data.cuidados;
+  if (cu.umbralMalo >= cu.umbralBueno) errors.push('data/cuidados.json: umbralMalo debe ser menor que umbralBueno');
+  for (const c of cu.condiciones) {
+    for (const e of [...Object.keys(c.estadosAlInicio), ...c.estadoAleatorioAlInicio.map((x) => x.estado)]) {
+      if (!data.estados.some((s) => s.id === e)) errors.push(`data/cuidados.json → condiciones → "${c.id}": el estado "${e}" no existe`);
+    }
+  }
+  for (const n of ['hambre', 'higiene', 'sueno', 'felicidad'] as const) {
+    for (const tipo of ['buena', 'mala'] as const) {
+      if (cu.condiciones.filter((c) => c.necesidad === n && c.tipo === tipo).length !== 1) errors.push(`data/cuidados.json: la necesidad "${n}" debe tener exactamente una condición ${tipo}`);
+    }
+  }
+  if (!cu.condiciones.some((c) => c.id === 'herido')) errors.push('data/cuidados.json: falta la condición "herido"');
   // Los mazos originales deben cumplir las reglas del editor de mazos.
   for (const m of data.mascotas) {
     const donde = `data/mascotas.json → "${m.id}" → mazo`;

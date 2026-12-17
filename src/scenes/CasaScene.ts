@@ -1,15 +1,18 @@
 import Phaser from 'phaser';
 import {
-  cambiarMascota, crearCasa, mascotasIniciales, mazoDe, mazoValido, totalMazo, type Casa,
+  cambiarMascota, crearCasa, cuidadoActivo, mascotasIniciales, mazoDe, mazoValido, puedeSalir, salidaDeCasa, totalMazo, type Casa,
 } from '../core/casa/casa';
+import { condicionDeNecesidad, cuidar } from '../core/casa/cuidados';
 import { guardarCasa, leerCasa, terminarExpedicion } from '../core/casa/guardadoCasa';
 import { crearExpedicion, type Expedicion } from '../core/expedicion/expedicion';
 import { guardarExpedicion, leerExpedicionGuardada } from '../core/expedicion/guardado';
-import type { GameData } from '../data/schemas';
+import { NECESIDADES, type GameData, type Necesidad } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
 import { addText, COLORS, hexToNumber } from '../ui/text';
+
+const NOMBRE_NECESIDAD: Record<Necesidad, string> = { hambre: 'Hambre', higiene: 'Higiene', sueno: 'Sueño', felicidad: 'Felicidad' };
 
 /**
  * Casa, con gráficos provisionales: mascota activa, dinero, objetos, cambiar de mascota, editar el mazo
@@ -20,6 +23,7 @@ export class CasaScene extends Phaser.Scene {
   private idioma: Idioma = 'es';
   private casa: Casa | null = null;
   private l!: Layout;
+  private panelAbierto = false;
 
   constructor() {
     super('Casa');
@@ -28,6 +32,7 @@ export class CasaScene extends Phaser.Scene {
   init() {
     this.gameData = this.registry.get('gameData') as GameData;
     this.idioma = this.gameData.config.idioma;
+    this.panelAbierto = false;
   }
 
   create() {
@@ -43,7 +48,7 @@ export class CasaScene extends Phaser.Scene {
     const exp = (this.registry.get('expedicion') as Expedicion | undefined) ?? leerExpedicionGuardada(this.gameData);
     if (exp?.resultado) {
       // Terminada pero sin cobrar (por ejemplo, el juego se cerró justo al acabar): se cobra una sola vez.
-      terminarExpedicion(exp, this.casa);
+      terminarExpedicion(exp, this.casa, this.gameData);
       this.registry.remove('expedicion');
     } else if (exp) {
       // Una expedición a medias: el mapa ofrece continuarla.
@@ -61,8 +66,12 @@ export class CasaScene extends Phaser.Scene {
 
   private dibujarCasa() {
     const casa = this.casa!;
+    const d = this.gameData;
     const { margin: m, fontSize: f, width: W, height: H } = this.l;
+    const ahora = Date.now();
+    const cuidado = cuidadoActivo(casa, d, ahora);
     const mascota = this.def(casa.mascotaActiva);
+    const base = mascota.atributos.vidaMaxima;
     addText(this, m, m, 'Casa', { size: f * 1.4, bold: true, color: COLORS.accent });
     const datos = addButton(this, 0, m, 'Datos', f * 0.8, () => {
       this.registry.set('volver', { escena: 'Casa' });
@@ -71,36 +80,77 @@ export class CasaScene extends Phaser.Scene {
     datos.x = W - m - datos.width / 2;
     addText(this, m, m + f * 2.2, `Dinero ${casa.dinero}`, { size: f });
 
-    const lado = Math.min(W, H) * 0.28;
     const horizontal = W > H;
-    const cx = horizontal ? W * 0.3 : W / 2;
-    const cy = horizontal ? H / 2 : m + f * 4 + lado / 2;
+    const lado = Math.min(W, H) * (horizontal ? 0.28 : 0.2);
+    const cx = horizontal ? W * 0.27 : W / 2;
+    const cy = horizontal ? H / 2 - f * 2 : m + f * 3.5 + lado / 2;
     this.add.rectangle(cx, cy, lado, lado, hexToNumber(mascota.color)).setStrokeStyle(3, 0xffffff, 0.3);
-    addText(this, cx, cy + lado / 2 + m / 2, t(mascota.nombre, this.idioma), { size: f * 1.2, bold: true }).setOrigin(0.5, 0);
+    const nombre = addText(this, cx, cy + lado / 2 + m / 2, t(mascota.nombre, this.idioma), { size: f * 1.2, bold: true }).setOrigin(0.5, 0);
     const objetos = casa.objetos.length
-      ? casa.objetos.map((id) => t(this.gameData.objetos.find((o) => o.id === id)!.nombre, this.idioma)).join(', ')
+      ? casa.objetos.map((id) => t(d.objetos.find((o) => o.id === id)!.nombre, this.idioma)).join(', ')
       : 'ninguno';
-    addText(this, cx, cy + lado / 2 + m / 2 + f * 1.8, `Objetos: ${objetos}`, { size: f * 0.8, color: COLORS.textDim, wrapWidth: horizontal ? W * 0.5 : W - m * 2 }).setOrigin(0.5, 0).setAlign('center');
+    const textoObjetos = addText(this, cx, nombre.y + nombre.height + 4, `Objetos: ${objetos}`, { size: f * 0.8, color: COLORS.textDim, wrapWidth: horizontal ? W * 0.45 : W - m * 2 }).setOrigin(0.5, 0).setAlign('center');
 
-    // Botones: a la derecha en horizontal, debajo en vertical.
-    const mazo = mazoDe(casa, this.gameData, casa.mascotaActiva);
-    const valido = mazoValido(this.gameData, mazo);
-    const rutas = this.gameData.recorridos.filter((r) => r.tipo === 'ruta' && r.desbloqueadaAlInicio && r.mapa);
+    // Columna de la derecha (horizontal) o debajo (vertical): barras, cuidados y acciones.
+    const colW = Math.min(horizontal ? W * 0.44 : W - m * 2, f * 26);
+    const x0 = (horizontal ? W * 0.72 : W / 2) - colW / 2;
+    let y = horizontal ? m * 2 + f * 2 : textoObjetos.y + textoObjetos.height + m;
+    const rojo = hexToNumber(COLORS.error);
+    const verde = hexToNumber(COLORS.ok);
+    const amarillo = hexToNumber(COLORS.accent);
+    const barra = (etiqueta: string, valor: number, max: number, color: number, nota: string, colorNota: string) => {
+      const txt = addText(this, x0, y, etiqueta, { size: f * 0.85 });
+      const bx = x0 + f * 6.5;
+      const bw = colW - f * 6.5 - f * 6;
+      const bh = f * 0.7;
+      this.add.rectangle(bx, y + txt.height / 2, bw, bh, 0x2a2d3a).setOrigin(0, 0.5);
+      this.add.rectangle(bx, y + txt.height / 2, Math.max(0, (bw * valor) / max), bh, color).setOrigin(0, 0.5);
+      addText(this, x0 + colW, y, nota, { size: f * 0.8, color: colorNota }).setOrigin(1, 0);
+      y += txt.height + m / 3;
+    };
+    barra(`Vida ${cuidado.vida}/${base}`, cuidado.vida, base, cuidado.vida ? verde : rojo, cuidado.herido ? `Herido ${cuidado.herido}` : '', COLORS.error);
+    for (const n of NECESIDADES) {
+      const v = cuidado.necesidades[n];
+      const cond = condicionDeNecesidad(d, n, v);
+      const nota = cond ? `${t(cond.nombre, this.idioma)}${cond.probabilidad < 100 ? ` ${cond.probabilidad} %` : ''}` : '';
+      barra(`${NOMBRE_NECESIDAD[n]} ${Math.floor(v)}`, v, 100, cond?.tipo === 'mala' ? rojo : cond ? verde : amarillo, nota, cond?.tipo === 'mala' ? COLORS.error : COLORS.ok);
+    }
+
+    // Cuidados, en una fila.
+    y += m / 3;
+    const acciones = d.cuidados.acciones;
+    const anchoBoton = (colW - (m / 2) * (acciones.length - 1)) / acciones.length;
+    let alto = 0;
+    acciones.forEach((a, i) => {
+      const b = addButton(this, 0, y, t(a.nombre, this.idioma), f * 0.85, () => {
+        cuidar(casa.cuidados[casa.mascotaActiva], d, casa.mascotaActiva, a.id, Date.now());
+        guardarCasa(casa);
+        this.scene.restart();
+      });
+      b.x = x0 + anchoBoton * i + (m / 2) * i + anchoBoton / 2;
+      alto = b.height;
+    });
+    y += alto + m;
+
+    const mazo = mazoDe(casa, d, casa.mascotaActiva);
+    const valido = mazoValido(d, mazo);
+    const puede = puedeSalir(casa, d, ahora);
+    const rutas = d.recorridos.filter((r) => r.tipo === 'ruta' && r.desbloqueadaAlInicio && r.mapa);
     const botones: [string, () => void, boolean][] = [
-      ...rutas.map((r): [string, () => void, boolean] => [`Expedición: ${t(r.nombre, this.idioma)}`, () => this.salir(r.id), valido]),
-      [`Mazo (${totalMazo(mazo)}/${this.gameData.balance.mazo.tamano})`, () => this.scene.start('Mazo'), true],
+      ...rutas.map((r): [string, () => void, boolean] => [`Expedición: ${t(r.nombre, this.idioma)}`, () => this.salir(r.id), puede]),
+      [`Mazo (${totalMazo(mazo)}/${d.balance.mazo.tamano})`, () => this.scene.start('Mazo'), true],
       ['Cambiar mascota', () => this.mostrarCambiarMascota(), casa.desbloqueadas.length > 1],
     ];
-    const bx = horizontal ? W * 0.72 : W / 2;
-    let by = horizontal ? H / 2 - botones.length * f * 1.6 : cy + lado / 2 + m + f * 4.5;
     for (const [texto, accion, activo] of botones) {
-      const b = addButton(this, 0, by, texto, f, accion, activo);
-      b.x = bx;
-      by += b.height + m / 2;
+      const b = addButton(this, 0, y, texto, f, accion, activo);
+      b.x = x0 + colW / 2;
+      y += b.height + m / 2;
     }
-    if (!valido) {
-      addText(this, bx, by, `El mazo debe tener ${this.gameData.balance.mazo.tamano} cartas para salir.`, { size: f * 0.8, color: COLORS.error, wrapWidth: horizontal ? W * 0.4 : W - m * 2 }).setOrigin(0.5, 0).setAlign('center');
-    }
+    const aviso = !cuidado.vida ? 'Sin vida: dale de comer para poder salir.' : !valido ? `El mazo debe tener ${d.balance.mazo.tamano} cartas para salir.` : '';
+    if (aviso) addText(this, x0 + colW / 2, y, aviso, { size: f * 0.8, color: COLORS.error, wrapWidth: colW }).setOrigin(0.5, 0).setAlign('center');
+
+    // Las necesidades bajan con el tiempo: se redibuja cada minuto si no hay un panel abierto.
+    this.time.addEvent({ delay: 60_000, loop: true, callback: () => { if (!this.panelAbierto) this.scene.restart(); } });
   }
 
   private salir(ruta: string) {
@@ -108,7 +158,9 @@ export class CasaScene extends Phaser.Scene {
     let semilla = Math.floor(Math.random() * 2 ** 32);
     // La semilla identifica la expedición al cobrarla: nunca la misma que la última cobrada.
     while (semilla === casa.ultimaExpedicion) semilla = Math.floor(Math.random() * 2 ** 32);
-    const exp = crearExpedicion(this.gameData, ruta, casa.mascotaActiva, semilla, mazoDe(casa, this.gameData, casa.mascotaActiva));
+    const ahora = Date.now();
+    const exp = crearExpedicion(this.gameData, ruta, casa.mascotaActiva, semilla, mazoDe(casa, this.gameData, casa.mascotaActiva), salidaDeCasa(casa, this.gameData, semilla, ahora));
+    guardarCasa(casa);
     this.registry.set('expedicion', exp);
     guardarExpedicion(exp);
     this.scene.start('Mapa');
@@ -121,6 +173,7 @@ export class CasaScene extends Phaser.Scene {
     const { width: W, height: H, margin: m } = this.l;
     const ancho = Math.min(W - m * 2, anchoMax);
     const capa = this.add.container(0, 0).setDepth(100);
+    this.panelAbierto = true;
     capa.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.6).setOrigin(0).setInteractive());
     const fondo = this.add.rectangle((W - ancho) / 2, 0, ancho, 10, 0x14151b, 0.98).setOrigin(0).setStrokeStyle(2, hexToNumber(COLORS.accent));
     capa.add(fondo);
@@ -162,7 +215,7 @@ export class CasaScene extends Phaser.Scene {
     let y = texto.y + texto.height + m;
     for (const id of mascotasIniciales(this.gameData)) {
       y += this.filaMascota(capa, x + m, y, ancho - m * 2, id, false, () => {
-        const casa = crearCasa(this.gameData, id);
+        const casa = crearCasa(this.gameData, id, Date.now());
         guardarCasa(casa);
         this.registry.set('casa', casa);
         this.scene.restart();
@@ -180,12 +233,12 @@ export class CasaScene extends Phaser.Scene {
     let y = titulo.y + titulo.height + m;
     for (const id of casa.desbloqueadas) {
       y += this.filaMascota(capa, x + m, y, ancho - m * 2, id, id === casa.mascotaActiva, () => {
-        cambiarMascota(casa, id);
+        cambiarMascota(casa, this.gameData, id, Date.now());
         guardarCasa(casa);
         this.scene.restart();
       }) + m / 2;
     }
-    const cerrar = addButton(this, 0, y, 'Cerrar', f * 0.9, () => capa.destroy());
+    const cerrar = addButton(this, 0, y, 'Cerrar', f * 0.9, () => { capa.destroy(); this.panelAbierto = false; });
     cerrar.x = x + ancho / 2;
     capa.add(cerrar);
     this.cerrarPanel(capa, fondo, y + cerrar.height);

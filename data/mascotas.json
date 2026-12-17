@@ -8,6 +8,8 @@
     },
     "desbloqueadaAlInicio": true,
     "categorias": ["peleador"],
+
+    "necesidades": { "hambre": 24, "higiene": 24, "sueno": 24, "felicidad": 24 },
     "color": "#c8894f",
     "atributos": {
       "vidaMaxima": 40,
@@ -76,6 +78,8 @@
     },
     "desbloqueadaAlInicio": true,
     "categorias": ["tanque"],
+
+    "necesidades": { "hambre": 24, "higiene": 24, "sueno": 24, "felicidad": 24 },
     "color": "#f5c451",
     "atributos": {
       "vidaMaxima": 50,
@@ -159,6 +163,8 @@
     },
     "desbloqueadaAlInicio": true,
     "categorias": ["mago"],
+
+    "necesidades": { "hambre": 24, "higiene": 24, "sueno": 24, "felicidad": 24 },
     "color": "#8a8f99",
     "atributos": {
       "vidaMaxima": 30,
@@ -232,6 +238,8 @@
     },
     "desbloqueadaAlInicio": false,
     "categorias": ["hostigador"],
+
+    "necesidades": { "hambre": 24, "higiene": 24, "sueno": 24, "felicidad": 24 },
     "color": "#9aa7c7",
     "atributos": {
       "vidaMaxima": 30,

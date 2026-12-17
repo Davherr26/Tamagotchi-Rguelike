@@ -3,6 +3,7 @@
  * Cada acción devuelve la lista de eventos ocurridos; la escena solo los anima.
  */
 import type { Carta, Condicion, Efecto, GameData } from '../../data/schemas';
+import { sumaCondiciones } from '../casa/cuidados';
 type EfectoPasiva = NonNullable<GameData['mascotas'][number]['pasivas'][number]['efecto']>;
 import { Rng } from '../rng';
 import { calcularDanoRecibido } from './damage';
@@ -76,6 +77,10 @@ export interface OpcionesCombate {
   campeones?: boolean;
   /** Vida con la que llega la mascota: se conserva entre combates de la expedición. Por defecto, la máxima. */
   saludMascota?: number;
+  /** Vida máxima de la mascota en esta expedición (cambia con las condiciones). Por defecto, la de sus atributos. */
+  vidaMaximaMascota?: number;
+  /** Condiciones de expedición (data/cuidados.json) → nivel. */
+  condiciones?: Record<string, number>;
   /** Estados con los que empieza la mascota (por ejemplo, de un evento del mapa). */
   estadosMascota?: Record<string, number>;
   rng: Rng;
@@ -94,12 +99,19 @@ export class Combate {
   cambioManoUsado = false;
   private eventos: Evento[] = [];
   private defMascota: GameData['mascotas'][number];
+  /** Saludable: el próximo estado negativo de la mascota no se aplica. */
+  private bloqueaNegativo = false;
 
   private constructor(private data: GameData, private rng: Rng, opts: OpcionesCombate) {
     const mascota = data.mascotas.find((m) => m.id === opts.mascota);
     if (!mascota) throw new Error(`La mascota "${opts.mascota}" no existe`);
     this.defMascota = mascota;
     const m = crearCombatiente('mascota', mascota, 'mascota', {});
+    const conds = opts.condiciones ?? {};
+    const defConds = Object.keys(conds).map((id) => data.cuidados.condiciones.find((c) => c.id === id)!);
+    if (opts.vidaMaximaMascota) m.salud = m.vidaMaxima = opts.vidaMaximaMascota;
+    m.concentracion = m.concentracionMax = Math.max(0, Math.round(m.concentracionMax * (1 + sumaCondiciones(data, conds, 'concentracionMax') / 100)));
+    this.bloqueaNegativo = defConds.some((c) => c.bloqueaPrimerNegativo);
     if (opts.saludMascota !== undefined) m.salud = Math.min(m.vidaMaxima, opts.saludMascota);
     this.combatientes.push(m);
     const felino = this.pasiva(m, 'felino');
@@ -110,6 +122,13 @@ export class Combate {
       this.eventos.push({ tipo: 'pasiva', id: m.id, pasiva: 'felino' });
     }
     for (const [estado, n] of Object.entries(opts.estadosMascota ?? {})) this.ponerEstado(m, estado, n);
+    for (const c of defConds) {
+      for (const [estado, n] of Object.entries(c.estadosAlInicio)) this.ponerEstado(m, estado, n);
+      if (c.estadoAleatorioAlInicio.length) {
+        const e = c.estadoAleatorioAlInicio[rng.int(0, c.estadoAleatorioAlInicio.length - 1)];
+        this.ponerEstado(m, e.estado, e.cantidad);
+      }
+    }
     opts.enemigos.forEach((defId, i) => {
       const enemigo = data.enemigos.find((e) => e.id === defId);
       if (!enemigo) throw new Error(`El enemigo "${defId}" no existe`);
@@ -324,6 +343,11 @@ export class Combate {
       return;
     }
     const def = this.defEstado(estado);
+    if (c.bando === 'mascota' && def.tipo === 'negativo' && this.bloqueaNegativo) {
+      this.bloqueaNegativo = false;
+      this.eventos.push({ tipo: 'inmune', id: c.id, estado });
+      return;
+    }
     const tenia = c.estados[estado] ?? 0;
     if (tenia && def.reaplicar === 'nada') return;
     c.estados[estado] = tenia && def.reaplicar === 'reinicia' ? cantidad : tenia + cantidad;

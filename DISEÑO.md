@@ -5,7 +5,7 @@ Juego de cuidado de mascota virtual (estilo Tamagotchi) combinado con un rogueli
 La propia mascota es la que combate; el jugador elige qué cartas usa.
 
 ## Bucle de juego
-1. **Cuidado**: el jugador atiende a la mascota en tiempo real (comida, higiene, descanso, diversión, salud).
+1. **Cuidado**: el jugador atiende a la mascota en tiempo real (comer, bañar, dormir, jugar).
 2. **Expedición**: sale siempre con la mascota que se está cuidando en casa. Elige una ruta del mapa y la recorre combatiendo con cartas (10–20 minutos según la ruta).
 3. **Regreso**: vuelve con objetos y dinero (o con salud baja y pérdidas si fue derrotada) y gasta el dinero en cuidado y desbloqueos.
 
@@ -18,40 +18,44 @@ La propia mascota es la que combate; el jugador elige qué cartas usa.
 
 ## Mascota
 
-### Estadísticas de cuidado
-Hambre, Salud, Concentración, Higiene y Felicidad.
-- Bajan poco a poco en **tiempo real** (también con la app cerrada).
-- Cada una baja según cómo se juegue y según la criatura.
+### Necesidades
+Cuatro necesidades, de 0 a 100: **Hambre**, **Higiene**, **Sueño** y **Felicidad** (el antiguo «Entretenimiento» es Felicidad).
+- Bajan poco a poco en **tiempo real** (también con la app cerrada). Cada mascota tiene su ritmo por necesidad (data/mascotas.json → necesidades: horas de lleno a vacío; provisional 24 h).
+- Provisional: solo bajan las de la mascota activa; las demás quedan en pausa.
+- **Salud** (la vida) y **Concentración** no son necesidades: son atributos de combate que dependen de ellas.
+- Cuidados en casa (data/cuidados.json): **Comer**, **Bañar**, **Dormir** y **Jugar** suben su necesidad. Por ahora son gratis y sin límite (la tienda llega en el hito 9).
+- **Vida en casa**: se conserva entre expediciones. Solo **comer** la cura (un % de la vida máxima). Sin vida no se puede salir de expedición.
 
 ### Condiciones de expedición (vienen del cuidado)
-Se calculan **al salir de casa** según las necesidades: por debajo del 30 % se aplica la condición mala y por encima del 80 % la buena (umbrales en `balance.json`).
+Se calculan **al salir de casa** según las necesidades: por debajo del 30 % se aplica la condición mala y por encima del 80 % la buena (umbrales y efectos en data/cuidados.json, provisionales).
 Duran **toda la expedición** y se pueden quitar con el Vet (veterinario), objetos o eventos.
 
 | Necesidad | Condición buena | Condición mala |
 |---|---|---|
-| Hambre | **Lleno**: +20 % de vida máxima | **Hambriento**: −15 % de daño |
-| Higiene | **Saludable**: bloquea el primer estado negativo de cada combate | **Enfermo**: al inicio de cada combate recibe un estado negativo aleatorio (Envenenado 3, Debilitado 2 o Vulnerable 2) |
+| Hambre | **Lleno**: +20 % de vida máxima | **Hambriento**: −15 % de vida máxima |
+| Higiene | **Saludable**: bloquea el primer estado negativo de cada combate | **Enfermo** (50 % de probabilidad de enfermarse al salir): al inicio de cada combate recibe un estado negativo aleatorio (Envenenado 3, Debilitado 2 o Vulnerable 2) |
 | Sueño | **Inspirado**: +25 % de concentración máxima | **Cansado**: −25 % de concentración máxima |
-| Entretenimiento | **Animado**: empieza cada combate con Energizado 2 | **Deprimido**: la primera carta de Magia de cada turno cuesta +10 de concentración |
+| Felicidad | **Animado**: empieza cada combate con Energizado 2 | **Deprimido**: en los eventos pierde un 50 % más de vida y se cura un 50 % menos. Más adelante también empeorará las pruebas de habilidad (aún no existen) |
+
+- La vida de casa pasa a la expedición en proporción: con Lleno, una mascota sana sale con su vida (mayor) llena. Al volver, la vida vuelve en proporción a la vida máxima base.
 
 Condición que no depende de las necesidades:
 
 | Condición | Efecto | Acumulable |
 |---|---|---|
-| **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un boss. Se cura con el Vet (veterinario) | Sí, hasta 3 niveles |
+| **Herido** | −10 % de vida máxima por nivel. Viene de eventos o de perder contra un Miniboss o un Jefe. Se queda en casa hasta curarlo con el Vet (veterinario) | Sí, hasta 3 niveles |
 
 ### Mascota activa y mazos
 - La expedición empieza siempre con la mascota que se está cuidando en casa.
 - Para cambiar de mascota, y también para editar los mazos, se entra al **menú de casa**.
 - **Nueva partida**: se elige una de las tres iniciales (Perro, Hámster o Gato), se hace el tutorial (llega en el hito 11) y se va a casa. Las tres empiezan desbloqueadas.
-- Provisional hasta el hito 7: cada expedición empieza con la vida llena.
 
 ### Efecto de la expedición en la mascota
 - Trae principalmente **objetos** (para ir mejor equipada en expediciones posteriores) y **dinero**.
 
 ### Derrota en expedición (no es permadeath)
-- La mascota queda con salud baja.
-- Para recuperarla: alimentarla, o pagar a un NPC para que la cure.
+- La mascota vuelve sin vida.
+- Para recuperarla: alimentarla (o, desde el hito 9, pagar al Vet).
 - Pierde el **75 %** del dinero ganado durante la expedición (ajustable en data/balance.json) y **todos** sus objetos.
 - Si se queda sin vida durante una expedición, el jugador debe alimentarla o darle medicina.
 
@@ -283,10 +287,8 @@ Pasivas:
 5. ¿Qué es el "presupuesto" del script de valor y cómo se calcula el valor de una carta u objeto?
 
 ### Mascota y cuidado
-6. ¿El "Entretenimiento" de las condiciones es la estadística Felicidad?
 7. Si la Salud llega a 0 fuera de una expedición, ¿es eso la muerte por descuido? ¿Cuánto tiempo real tarda en pasar?
 8. ¿Cuáles son las penalizaciones para revivirla y cómo funciona la deuda?
-9. ¿Cómo se decide si una carta es compatible con una mascota (por ejemplo, etiquetas como "volador" o "acuático")?
 
 ### Rutas y economía
 10. ¿Cómo se llaman las rutas 2, 3 y 4 y qué las distingue?

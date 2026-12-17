@@ -1,0 +1,34 @@
+{
+  "_nota": "Necesidades, cuidados y condiciones de expedición. Las necesidades van de 0 a 100 y bajan en tiempo real (horas de lleno a vacío en data/mascotas.json → necesidades). Al salir de casa: por debajo de umbralMalo se aplica la condición mala de esa necesidad y por encima de umbralBueno la buena. probabilidad: % de que se aplique (por ejemplo, enfermarse). vidaMaxima y concentracionMax: % que suman (o restan) por nivel. eventos: % extra de vida perdida y % menos de curación en los eventos del mapa. Todos los valores son provisionales.",
+  "umbralMalo": 30,
+  "umbralBueno": 80,
+  "acciones": [
+    { "id": "comer", "nombre": { "es": "Comer", "en": "Eat" }, "necesidad": "hambre", "sube": 30, "curaVida": 20,
+      "_nota": "curaVida: % de la vida máxima que cura. Por ahora es el único cuidado que cura." },
+    { "id": "banar", "nombre": { "es": "Bañar", "en": "Bathe" }, "necesidad": "higiene", "sube": 30 },
+    { "id": "dormir", "nombre": { "es": "Dormir", "en": "Sleep" }, "necesidad": "sueno", "sube": 30 },
+    { "id": "jugar", "nombre": { "es": "Jugar", "en": "Play" }, "necesidad": "felicidad", "sube": 30 }
+  ],
+  "condiciones": [
+    { "id": "lleno", "nombre": { "es": "Lleno", "en": "Full" }, "descripcion": { "es": "+20 % de vida máxima" },
+      "necesidad": "hambre", "tipo": "buena", "vidaMaxima": 20 },
+    { "id": "hambriento", "nombre": { "es": "Hambriento", "en": "Hungry" }, "descripcion": { "es": "−15 % de vida máxima" },
+      "necesidad": "hambre", "tipo": "mala", "vidaMaxima": -15 },
+    { "id": "saludable", "nombre": { "es": "Saludable", "en": "Healthy" }, "descripcion": { "es": "Bloquea el primer estado negativo de cada combate" },
+      "necesidad": "higiene", "tipo": "buena", "bloqueaPrimerNegativo": true },
+    { "id": "enfermo", "nombre": { "es": "Enfermo", "en": "Sick" }, "descripcion": { "es": "Al inicio de cada combate recibe un estado negativo al azar" },
+      "necesidad": "higiene", "tipo": "mala", "probabilidad": 50,
+      "estadoAleatorioAlInicio": [{ "estado": "envenenado", "cantidad": 3 }, { "estado": "debilitado", "cantidad": 2 }, { "estado": "vulnerable", "cantidad": 2 }] },
+    { "id": "inspirado", "nombre": { "es": "Inspirado", "en": "Inspired" }, "descripcion": { "es": "+25 % de concentración máxima" },
+      "necesidad": "sueno", "tipo": "buena", "concentracionMax": 25 },
+    { "id": "cansado", "nombre": { "es": "Cansado", "en": "Tired" }, "descripcion": { "es": "−25 % de concentración máxima" },
+      "necesidad": "sueno", "tipo": "mala", "concentracionMax": -25 },
+    { "id": "animado", "nombre": { "es": "Animado", "en": "Cheerful" }, "descripcion": { "es": "Empieza cada combate con Energizado 2" },
+      "necesidad": "felicidad", "tipo": "buena", "estadosAlInicio": { "energizado": 2 } },
+    { "id": "deprimido", "nombre": { "es": "Deprimido", "en": "Depressed" }, "descripcion": { "es": "En los eventos pierde un 50 % más de vida y se cura un 50 % menos" },
+      "necesidad": "felicidad", "tipo": "mala", "eventos": { "perdidas": 50, "curaciones": 50 } },
+    { "id": "herido", "nombre": { "es": "Herido", "en": "Injured" }, "descripcion": { "es": "−10 % de vida máxima por nivel. Se cura con el Vet" },
+      "tipo": "mala", "maxNiveles": 3, "vidaMaxima": -10,
+      "_nota": "No depende de las necesidades: lo dan los eventos o perder contra un Miniboss o un Jefe. Se queda en casa hasta curarlo." }
+  ]
+}

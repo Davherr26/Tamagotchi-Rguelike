@@ -4,12 +4,16 @@
  */
 import type { GameData } from '../../data/schemas';
 import type { Expedicion } from '../expedicion/expedicion';
+import { crearFlujos } from '../rng';
+import { actualizarCuidado, condicionesAlSalir, cuidadoInicial, type Condiciones, type Cuidado } from './cuidados';
 
 export type EntradaMazo = { carta: string; copias: number };
 
 export interface Casa {
   mascotaActiva: string;
   desbloqueadas: string[];
+  /** Necesidades, vida y heridas de cada mascota desbloqueada. Solo bajan las de la mascota activa. */
+  cuidados: Record<string, Cuidado>;
   /** Solo los mazos editados; el resto usa el original de la mascota. */
   mazos: Record<string, EntradaMazo[]>;
   dinero: number;
@@ -23,15 +27,40 @@ export interface Casa {
 /** Mascotas que se pueden elegir al crear la partida: las desbloqueadas al inicio. */
 export const mascotasIniciales = (data: GameData) => data.mascotas.filter((m) => m.desbloqueadaAlInicio).map((m) => m.id);
 
-export function crearCasa(data: GameData, mascota: string): Casa {
+export function crearCasa(data: GameData, mascota: string, ahora: number): Casa {
   const desbloqueadas = mascotasIniciales(data);
   if (!desbloqueadas.includes(mascota)) throw new Error(`La mascota "${mascota}" no se puede elegir al empezar`);
-  return { mascotaActiva: mascota, desbloqueadas, mazos: {}, dinero: 0, objetos: [], ultimaExpedicion: null, tutorialHecho: false };
+  const cuidados = Object.fromEntries(desbloqueadas.map((id) => [id, cuidadoInicial(data, id, ahora)]));
+  return { mascotaActiva: mascota, desbloqueadas, cuidados, mazos: {}, dinero: 0, objetos: [], ultimaExpedicion: null, tutorialHecho: false };
 }
 
-export function cambiarMascota(casa: Casa, mascota: string) {
+/**
+ * shortcut: solo bajan las necesidades de la mascota activa (las demás se quedan en pausa); revisar si
+ * el diseño pide que todas las mascotas necesiten cuidado a la vez.
+ */
+export function cambiarMascota(casa: Casa, data: GameData, mascota: string, ahora: number) {
   if (!casa.desbloqueadas.includes(mascota)) throw new Error(`La mascota "${mascota}" no está desbloqueada`);
+  actualizarCuidado(casa.cuidados[casa.mascotaActiva], data, casa.mascotaActiva, ahora);
   casa.mascotaActiva = mascota;
+  casa.cuidados[mascota].actualizado = ahora;
+}
+
+/** Cuidado de la mascota activa, con las necesidades al día. */
+export function cuidadoActivo(casa: Casa, data: GameData, ahora: number): Cuidado {
+  const c = casa.cuidados[casa.mascotaActiva];
+  actualizarCuidado(c, data, casa.mascotaActiva, ahora);
+  return c;
+}
+
+/** Sin vida no puede salir: hay que darle de comer. */
+export function puedeSalir(casa: Casa, data: GameData, ahora: number) {
+  return cuidadoActivo(casa, data, ahora).vida > 0 && mazoValido(data, mazoDe(casa, data, casa.mascotaActiva));
+}
+
+/** Condiciones y vida con las que sale la mascota activa; el azar sale de la semilla de la expedición. */
+export function salidaDeCasa(casa: Casa, data: GameData, semilla: number, ahora: number): { condiciones: Condiciones; vida: number } {
+  const c = cuidadoActivo(casa, data, ahora);
+  return { condiciones: condicionesAlSalir(c, data, crearFlujos(semilla).condiciones), vida: c.vida };
 }
 
 const defMascota = (data: GameData, id: string) => data.mascotas.find((m) => m.id === id)!;
@@ -84,10 +113,15 @@ export function restaurarMazo(casa: Casa, mascota: string) {
 }
 
 /** Pasa a la casa el dinero y los objetos de una expedición terminada. Devuelve false si ya se había cobrado. */
-export function cobrarExpedicion(casa: Casa, exp: Expedicion): boolean {
+export function cobrarExpedicion(casa: Casa, data: GameData, exp: Expedicion): boolean {
   if (!exp.resultado) throw new Error('La expedición no ha terminado');
   if (casa.ultimaExpedicion === exp.semilla) return false;
   casa.dinero += exp.dinero;
+  // La vida vuelve en proporción a la vida máxima base; Herido se queda hasta el Vet.
+  const c = casa.cuidados[exp.mascota];
+  const base = defMascota(data, exp.mascota).atributos.vidaMaxima;
+  c.vida = Math.max(0, Math.min(base, Math.round((exp.salud / exp.vidaMaxima) * base)));
+  c.herido = exp.condiciones.herido ?? 0;
   casa.objetos.push(...exp.objetos);
   casa.ultimaExpedicion = exp.semilla;
   return true;

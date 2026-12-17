@@ -7,13 +7,14 @@ import type { GameData } from '../../data/schemas';
 import { Rng } from '../rng';
 import { crearExpedicion, type Expedicion } from './expedicion';
 
-/** 2: añade el anti trampas. 3: añade el mazo y el resultado (una expedición terminada se guarda hasta cobrarla en casa). */
-export const VERSION_GUARDADO = 3;
+/** 2: añade el anti trampas. 3: añade el mazo y el resultado (una expedición terminada se guarda hasta cobrarla en casa).
+ * 4: añade las condiciones de expedición. */
+export const VERSION_GUARDADO = 4;
 const CLAVE = 'expedicion';
 
 const guardadoSchema = z.object({
-  // Las versiones 1 y 2 se migran: los campos que les faltan toman su valor inicial (el mazo, el original).
-  version: z.union([z.literal(1), z.literal(2), z.literal(VERSION_GUARDADO)]),
+  // Las versiones anteriores se migran: los campos que les faltan toman su valor inicial (el mazo, el original; sin condiciones).
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(VERSION_GUARDADO)]),
   semilla: z.number().int(),
   zona: z.string(),
   nodoActual: z.string(),
@@ -28,6 +29,7 @@ const guardadoSchema = z.object({
   resultadoEvento: z.number().int().min(0).nullable().default(null),
   resultado: z.enum(['vuelta', 'derrota']).nullable().default(null),
   mazo: z.array(z.object({ carta: z.string(), copias: z.number().int().positive() })).optional(),
+  condiciones: z.record(z.string(), z.number().int().positive()).default({}),
   mascotas: z.array(z.object({
     id: z.string(),
     salud: z.number().int().min(0),
@@ -52,6 +54,7 @@ export function aGuardado(exp: Expedicion): Guardado {
     resultadoEvento: exp.resultadoEvento,
     resultado: exp.resultado,
     mazo: exp.mazo.map((e) => ({ ...e })),
+    condiciones: { ...exp.condiciones },
     mascotas: [{ id: exp.mascota, salud: exp.salud, estadosPendientes: { ...exp.estadosPendientes } }],
   };
 }
@@ -64,7 +67,8 @@ export function desdeGuardado(data: GameData, crudo: unknown): Expedicion | null
   const [m] = g.mascotas;
   let exp: Expedicion;
   try {
-    exp = crearExpedicion(data, g.zona, m.id, g.semilla, g.mazo);
+    if (!Object.keys(g.condiciones).every((id) => data.cuidados.condiciones.some((c) => c.id === id))) return null;
+    exp = crearExpedicion(data, g.zona, m.id, g.semilla, g.mazo, { condiciones: g.condiciones, vida: m.salud });
   } catch {
     return null;
   }

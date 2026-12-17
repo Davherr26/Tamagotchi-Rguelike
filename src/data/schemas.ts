@@ -144,6 +144,8 @@ export const mascotaSchema = obj({
   desbloqueadaAlInicio: z.boolean(),
   /** Solo para desarrollo: qué cartas son compatibles (las que compartan alguna categoría). */
   categorias: z.array(idSchema).min(1),
+  /** Horas que tarda cada necesidad en bajar de 100 a 0 (en data/cuidados.json). */
+  necesidades: obj({ hambre: z.number().positive(), higiene: z.number().positive(), sueno: z.number().positive(), felicidad: z.number().positive() }),
   /** Color del rectángulo provisional hasta que exista el arte. */
   color: colorSchema,
   atributos: atributosSchema,
@@ -291,6 +293,33 @@ export const animacionesSchema = obj({
 export type Animaciones = z.infer<typeof animacionesSchema>;
 
 /** Archivo de /data → esquema de su contenido. */
+export const NECESIDADES = ['hambre', 'higiene', 'sueno', 'felicidad'] as const;
+export type Necesidad = (typeof NECESIDADES)[number];
+
+/** Condición de expedición: sale de las necesidades al salir de casa (o de eventos, como Herido). */
+const condicionExpedicionSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  descripcion: textoSchema,
+  necesidad: z.enum(NECESIDADES).optional(),
+  tipo: z.enum(['buena', 'mala']),
+  probabilidad: z.number().min(0).max(100).default(100),
+  maxNiveles: positivo.default(1),
+  vidaMaxima: z.number().default(0),
+  concentracionMax: z.number().default(0),
+  estadosAlInicio: z.record(idSchema, positivo).default({}),
+  estadoAleatorioAlInicio: z.array(obj({ estado: idSchema, cantidad: positivo })).default([]),
+  bloqueaPrimerNegativo: z.boolean().default(false),
+  eventos: obj({ perdidas: z.number().min(0), curaciones: z.number().min(0).max(100) }).optional(),
+});
+
+const cuidadosSchema = obj({
+  umbralMalo: z.number().min(0).max(100),
+  umbralBueno: z.number().min(0).max(100),
+  acciones: z.array(obj({ id: idSchema, nombre: textoSchema, necesidad: z.enum(NECESIDADES), sube: positivo, curaVida: z.number().min(0).max(100).default(0) })),
+  condiciones: z.array(condicionExpedicionSchema),
+});
+
 export const ARCHIVOS = {
   config: { archivo: 'config.json', schema: configSchema },
   balance: { archivo: 'balance.json', schema: balanceSchema },
@@ -302,6 +331,7 @@ export const ARCHIVOS = {
   recorridos: { archivo: 'recorridos.json', schema: z.array(recorridoSchema) },
   eventos: { archivo: 'eventos.json', schema: z.array(eventoSchema) },
   nodos: { archivo: 'nodos.json', schema: z.array(nodoTipoSchema) },
+  cuidados: { archivo: 'cuidados.json', schema: cuidadosSchema },
   desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
   animaciones: { archivo: 'animaciones.json', schema: animacionesSchema },
 } as const;
@@ -313,6 +343,7 @@ export type Mascota = GameData['mascotas'][number];
 export type Enemigo = GameData['enemigos'][number];
 export type Estado = GameData['estados'][number];
 export type Condicion = z.infer<typeof condicionSchema>;
+export type CondicionExpedicion = GameData['cuidados']['condiciones'][number];
 export type Recorrido = GameData['recorridos'][number];
 export type MapaRuta = z.infer<typeof mapaRutaSchema>;
 export type TipoNodo = (typeof TIPOS_NODO)[number];

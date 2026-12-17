@@ -44,6 +44,8 @@ export interface Flujos {
   mapa: Rng;
   combate: Rng;
   recompensas: Rng;
+  /** Condiciones al salir de casa (por ejemplo, si se enferma). */
+  condiciones: Rng;
 }
 
 export function crearFlujos(semilla: number): Flujos {
@@ -51,5 +53,6 @@ export function crearFlujos(semilla: number): Flujos {
     mapa: new Rng(hash(`${semilla}:mapa`)),
     combate: new Rng(hash(`${semilla}:combate`)),
     recompensas: new Rng(hash(`${semilla}:recompensas`)),
+    condiciones: new Rng(hash(`${semilla}:condiciones`)),
   };
 }

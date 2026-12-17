@@ -4,6 +4,7 @@
  */
 import type { GameData } from '../../data/schemas';
 import type { OpcionesCombate } from '../combat/combat';
+import { vidaMaximaCon, type Condiciones } from '../casa/cuidados';
 import { crearFlujos, type Rng } from '../rng';
 import { crearMapa, esCombate, esTesoro, type Nodo } from './mapa';
 
@@ -24,6 +25,8 @@ export interface Expedicion {
   pendiente: Pendiente | null;
   salud: number;
   vidaMaxima: number;
+  /** Condiciones con las que salió de casa (y Herido si lo ganó aquí). */
+  condiciones: Condiciones;
   /** Dinero ganado en esta expedición. */
   dinero: number;
   /** Objetos conseguidos en esta expedición (se pierden si la derrotan). */
@@ -42,7 +45,11 @@ export interface Expedicion {
   rngCombate: Rng;
 }
 
-export function crearExpedicion(data: GameData, ruta: string, mascota: string, semilla: number, mazo?: { carta: string; copias: number }[]): Expedicion {
+/** salida: condiciones y vida con las que sale de casa (por defecto, ninguna y vida llena). */
+export function crearExpedicion(
+  data: GameData, ruta: string, mascota: string, semilla: number,
+  mazo?: { carta: string; copias: number }[], salida?: { condiciones: Condiciones; vida: number },
+): Expedicion {
   const r = data.recorridos.find((x) => x.id === ruta);
   if (!r?.mapa) throw new Error(`La ruta "${ruta}" no existe o no tiene mapa`);
   const def = data.mascotas.find((m) => m.id === mascota);
@@ -51,14 +58,19 @@ export function crearExpedicion(data: GameData, ruta: string, mascota: string, s
   const eventos = data.eventos.filter((e) => e.rutas.includes(ruta)).map((e) => e.id);
   const mapa = crearMapa(r.mapa, eventos, flujos.mapa);
   const casa = mapa.find((n) => n.tipo === 'casa')!.id;
+  const base = def.atributos.vidaMaxima;
+  const condiciones = { ...salida?.condiciones };
+  const vidaMaxima = vidaMaximaCon(data, base, condiciones);
   return {
     ruta, semilla, mascota, mapa,
     mazo: (mazo ?? def.mazo).map((e) => ({ carta: e.carta, copias: e.copias })),
     posicion: casa,
     camino: [casa],
     pendiente: null,
-    salud: def.atributos.vidaMaxima,
-    vidaMaxima: def.atributos.vidaMaxima,
+    // La vida de casa se pasa en proporción: con Lleno, una mascota sana sale con la vida (mayor) llena.
+    salud: Math.min(vidaMaxima, Math.round(((salida?.vida ?? base) / base) * vidaMaxima)),
+    vidaMaxima,
+    condiciones,
     dinero: 0,
     objetos: [],
     estadosPendientes: {},
@@ -93,7 +105,7 @@ export function empezarCombate(exp: Expedicion): OpcionesCombate {
   if (!esCombate(n.tipo)) throw new Error('El nodo actual no es un combate');
   const estadosMascota = exp.estadosPendientes;
   exp.estadosPendientes = {};
-  return { mascota: exp.mascota, mazo: exp.mazo, enemigos: n.enemigos, campeones: n.campeones, saludMascota: exp.salud, estadosMascota, rng: exp.rngCombate };
+  return { mascota: exp.mascota, mazo: exp.mazo, enemigos: n.enemigos, campeones: n.campeones, saludMascota: exp.salud, vidaMaximaMascota: exp.vidaMaxima, condiciones: exp.condiciones, estadosMascota, rng: exp.rngCombate };
 }
 
 /** Tras el combate: con victoria cobra y sigue; con derrota pierde parte del dinero y termina. */
@@ -106,6 +118,11 @@ export function terminarCombate(exp: Expedicion, data: GameData, resultado: 'vic
     exp.dinero = Math.round(exp.dinero * (1 - data.balance.perdidaDineroDerrota / 100));
     exp.objetos = [];
     exp.resultado = 'derrota';
+    const t = nodoActual(exp).tipo;
+    if (t === 'miniboss' || t === 'jefe') {
+      const max = data.cuidados.condiciones.find((c) => c.id === 'herido')!.maxNiveles;
+      exp.condiciones.herido = Math.min(max, (exp.condiciones.herido ?? 0) + 1);
+    }
   }
 }
 
@@ -116,9 +133,19 @@ export function elegirOpcion(exp: Expedicion, data: GameData, indice: number) {
   if (exp.pendiente !== 'evento' || !opcion) throw new Error('No hay esa opción en el evento actual');
   exp.pendiente = null;
   exp.resultadoEvento = indice;
+  // Deprimido (y similares): más vida perdida y menos curación en los eventos.
+  let perdidas = 0;
+  let curaciones = 0;
+  for (const id of Object.keys(exp.condiciones)) {
+    const ev = data.cuidados.condiciones.find((c) => c.id === id)?.eventos;
+    perdidas += ev?.perdidas ?? 0;
+    curaciones += ev?.curaciones ?? 0;
+  }
   for (const ef of opcion.efectos) {
-    if (ef.tipo === 'curar') exp.salud = Math.min(exp.vidaMaxima, exp.salud + Math.round((exp.vidaMaxima * ef.porcentaje) / 100));
-    else if (ef.tipo === 'perderVida') exp.salud = Math.max(1, exp.salud - ef.cantidad);
+    if (ef.tipo === 'curar') {
+      const cura = Math.round(((exp.vidaMaxima * ef.porcentaje) / 100) * Math.max(0, 1 - curaciones / 100));
+      exp.salud = Math.min(exp.vidaMaxima, exp.salud + cura);
+    } else if (ef.tipo === 'perderVida') exp.salud = Math.max(1, exp.salud - Math.round(ef.cantidad * (1 + perdidas / 100)));
     else exp.estadosPendientes[ef.estado] = (exp.estadosPendientes[ef.estado] ?? 0) + ef.cantidad;
   }
 }
