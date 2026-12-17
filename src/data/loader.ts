@@ -56,6 +56,7 @@ export function checkReferences(data: GameData): string[] {
   const cartas = ids('cartas.json', data.cartas);
   const mascotas = ids('mascotas.json', data.mascotas);
   const enemigos = ids('enemigos.json', data.enemigos);
+  const invocaciones = ids('invocaciones.json', data.invocaciones);
   ids('objetos.json', data.objetos);
   const recorridos = ids('recorridos.json', data.recorridos);
   ids('desbloqueos.json', data.desbloqueos);
@@ -68,10 +69,12 @@ export function checkReferences(data: GameData): string[] {
       if (ef.tipo === 'aplicarEstado') existe(estados, ef.estado, 'el estado', donde);
       if (ef.tipo === 'quitarEstado') for (const id of ef.estados) existe(estados, id, 'el estado', donde);
       if (ef.tipo === 'buscarCarta') existe(cartas, ef.carta, 'la carta', donde);
+      if (ef.tipo === 'invocar') existe(invocaciones, ef.criatura, 'la invocación', donde);
     }
   };
 
   for (const c of data.cartas) revisarEfectos(c.efectos, `data/cartas.json → "${c.id}"`);
+  for (const i of data.invocaciones) existe(cartas, i.carta, 'la carta', `data/invocaciones.json → "${i.id}"`);
   for (const m of data.mascotas) {
     for (const entrada of m.mazo) existe(cartas, entrada.carta, 'la carta', `data/mascotas.json → "${m.id}" → mazo`);
   }
@@ -211,7 +214,7 @@ function revisarMapa(mapa: MapaRuta, donde: string, enemigos: Set<string>, hayEv
   }
   for (const n of mapa.nodos) if (!vistos.has(n.id)) errores.push(`${donde} → ${n.id}: no se puede llegar desde la casa`);
   for (const t of TIPOS_COMBATE) {
-    for (const g of mapa.combates[t] ?? []) for (const id of g.enemigos) if (!enemigos.has(id)) errores.push(`${donde} → combates: el enemigo "${id}" no existe en data/enemigos.json`);
+    for (const g of mapa.combates[t] ?? []) if (!enemigos.has(g.enemigo)) errores.push(`${donde} → combates: el enemigo "${g.enemigo}" no existe en data/enemigos.json`);
   }
   for (const t of TIPOS_TESORO) if ((mapa.tesoros[t]?.min ?? 0) > (mapa.tesoros[t]?.max ?? 0)) errores.push(`${donde} → tesoros → ${t}: min no puede ser mayor que max`);
   return errores;

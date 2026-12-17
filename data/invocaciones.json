@@ -1,0 +1,36 @@
+[
+  {
+    "_nota": "Invocada por Rastro de feromonas. Solo juega Golpe. No cuenta como enemigo para ganar. Color provisional: el de la hormiga.",
+    "id": "hormiga_invocada",
+    "nombre": {
+      "es": "Hormiga invocada",
+      "en": "Summoned ant"
+    },
+    "color": "#7a4b2a",
+    "atributos": {
+      "vidaMaxima": 12,
+      "concentracion": 0,
+      "daño": 1,
+      "velocidad": 9,
+      "armadura": 0
+    },
+    "carta": "golpe"
+  },
+  {
+    "_nota": "Invocada por Mente colmena. Solo juega Aguijonazo. Color provisional: el de la abeja.",
+    "id": "abeja_invocada",
+    "nombre": {
+      "es": "Abeja invocada",
+      "en": "Summoned bee"
+    },
+    "color": "#f2c230",
+    "atributos": {
+      "vidaMaxima": 10,
+      "concentracion": 0,
+      "daño": 1,
+      "velocidad": 8,
+      "armadura": 0
+    },
+    "carta": "aguijonazo"
+  }
+]

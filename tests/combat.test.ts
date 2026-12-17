@@ -15,7 +15,7 @@ function iniciar(d: GameData = data, enemigos = ['paloma'], extra: { semilla?: n
 function conMuneco(prioridades: Prioridad[], d: GameData = data): GameData {
   const copia = structuredClone(d);
   copia.enemigos.push({
-    id: 'muneco', nombre: { es: 'Muñeco' }, color: '#ffffff', estadosIniciales: {}, prioridades,
+    id: 'muneco', nombre: { es: 'Muñeco' }, color: '#ffffff', estadosIniciales: {}, pasivas: [], prioridades,
     atributos: { vidaMaxima: 100, concentracion: 40, daño: 1, velocidad: 1, armadura: 0, reduccionDaño: 0 },
   });
   return copia;
@@ -389,5 +389,108 @@ describe('estados y pasivas (hito 4)', () => {
     combate.mascota.salud = 9;
     combate.terminarTurno();
     expect(combate.mazo.mano.filter((c) => c === 'hacerse_el_muerto')).toHaveLength(0);
+  });
+});
+
+describe('invocaciones y criaturas de El Parque', () => {
+  const feromonas = conMazo([{ carta: 'rastro_de_feromonas', copias: 4 }, { carta: 'golpe', copias: 4 }]);
+  const indice = (c: Combate, carta: string) => c.mazo.mano.indexOf(carta);
+
+  it('la mascota invoca hasta 2; con 2 vivas la carta no se puede jugar', () => {
+    const { combate } = iniciar(conMuneco(golpea, feromonas), ['muneco'], { semilla: 3 });
+    combate.mazo.mano = ['rastro_de_feromonas', 'rastro_de_feromonas', 'rastro_de_feromonas'];
+    combate.mascota.concentracion = 100;
+    const eventos = combate.jugarCarta(0);
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'invocar', invocador: 'mascota' }));
+    combate.jugarCarta(0);
+    expect(combate.invocaciones('mascota')).toHaveLength(2);
+    expect(combate.invocacionLlena(combate.mascota, 'rastro_de_feromonas')).toBe(true);
+    expect(() => combate.jugarCarta(0)).toThrow('máximo de invocaciones');
+  });
+
+  it('la invocación juega su carta en la ronda siguiente, ataca primero a las invocaciones rivales y no cuenta para ganar', () => {
+    const d = conMuneco([{ prioridad: 1, carta: 'mente_colmena', condiciones: [] }], feromonas);
+    d.enemigos.find((e) => e.id === 'muneco')!.atributos.concentracion = 200;
+    const { combate } = iniciar(d, ['muneco'], { semilla: 3 });
+    combate.mazo.mano = ['rastro_de_feromonas'];
+    combate.jugarCarta(0);
+    const eventos = combate.terminarTurno();
+    // El muñeco invoca abejas; en la ronda 2 la hormiga ataca a una abeja, no al muñeco.
+    const abejas = combate.invocaciones('enemigo').map((c) => c.id);
+    expect(abejas.length).toBeGreaterThan(0);
+    const hormiga = combate.invocaciones('mascota')[0];
+    const ataque = eventos.find((e) => e.tipo === 'carta' && e.id === hormiga.id);
+    expect(ataque).toMatchObject({ carta: 'golpe' });
+    expect(abejas).toContain((ataque as { objetivo: string }).objetivo);
+    // Matar al principal gana aunque queden invocaciones vivas.
+    combate.combatiente('muneco_0').salud = 1;
+    combate.mazo.mano = ['golpe'];
+    if (combate.actor === combate.mascota) combate.jugarCarta(indice(combate, 'golpe'), 'muneco_0');
+    expect(combate.resultado).toBe('victoria');
+  });
+
+  it('Abeja reina: invoca abejas con Mente colmena, como máximo 2 a la vez', () => {
+    const { combate } = iniciar(data, ['abeja_reina'], { semilla: 5, saludMascota: 999 });
+    combate.mascota.vidaMaxima = combate.mascota.salud = 999;
+    for (let i = 0; i < 12 && !combate.resultado; i++) {
+      combate.terminarTurno();
+      expect(combate.invocaciones('enemigo').length).toBeLessThanOrEqual(2);
+    }
+    expect(combate.combatientes.filter((c) => c.invocador).length).toBeGreaterThan(0);
+  });
+
+  it('Hurto: el Mapache quita 5 de concentración cada vez que la mascota juega una Magia', () => {
+    const { combate } = iniciar(data, ['mapache'], { semilla: 2 });
+    combate.mazo.mano = ['ladrido'];
+    const antes = combate.mascota.concentracion;
+    const eventos = combate.jugarCarta(0, 'mapache_0');
+    expect(eventos).toContainEqual({ tipo: 'pasiva', id: 'mapache_0', pasiva: 'hurto' });
+    expect(combate.mascota.concentracion).toBe(antes - 10 - 5);
+  });
+
+  it('jugadorSinMagiaJugable: se cumple si la concentración no alcanza para ninguna Magia de la mano', () => {
+    const d = conMuneco([{ prioridad: 1, carta: 'ladrido', condiciones: [{ tipo: 'jugadorSinMagiaJugable' }] }, { prioridad: 2, carta: 'golpe', condiciones: [] }]);
+    const prueba = (concentracion: number) => {
+      const { combate } = iniciar(d, ['muneco'], { semilla: 1 });
+      combate.mazo.mano = ['ladrido', 'golpe'];
+      combate.mascota.concentracion = concentracion;
+      return cartasDe(combate.terminarTurno(), 'muneco_0')[0];
+    };
+    expect(prueba(5)).toBe('ladrido');
+    expect(prueba(50)).toBe('golpe');
+  });
+
+  it('Saqueo quita concentración; Frenesí suma velocidad por ronda desde la 2 hasta +3', () => {
+    const { combate } = iniciar(data, ['ardilla'], { semilla: 1, saludMascota: 40 });
+    const ardilla = combate.combatiente('ardilla_0');
+    expect(combate.velocidad(ardilla)).toBe(10);
+    combate.ronda = 2;
+    expect(combate.velocidad(ardilla)).toBe(11);
+    combate.ronda = 9;
+    expect(combate.velocidad(ardilla)).toBe(13);
+    const mapache = iniciar(conMuneco([{ prioridad: 1, carta: 'saqueo', condiciones: [] }]), ['muneco'], { semilla: 1 }).combate;
+    const conc = mapache.mascota.concentracion;
+    mapache.terminarTurno();
+    expect(mapache.mascota.concentracion).toBe(conc - 5);
+  });
+
+  it('Toxina aplica 1 de Envenenado extra; Colonia suma daño por cada otro combatiente con Colonia', () => {
+    const d = conMuneco(golpea, conMazo([{ carta: 'aguijonazo', copias: 4 }, { carta: 'golpe', copias: 4 }]));
+    const perro = d.mascotas.find((m) => m.id === 'perro')!;
+    perro.pasivas = [{ nombre: { es: 'Toxina' }, descripcion: { es: '' }, efecto: { tipo: 'toxina', envenenadoExtra: 1 } }];
+    const { combate } = iniciar(d, ['muneco'], { semilla: 1 });
+    combate.mazo.mano = ['aguijonazo'];
+    expect(combate.jugarCarta(0, 'muneco_0')).toContainEqual({ tipo: 'estado', id: 'muneco_0', estado: 'envenenado', cantidad: 3 });
+
+    const colonia = { nombre: { es: 'Colonia' }, descripcion: { es: '' }, efecto: { tipo: 'colonia' as const, danoPorAliado: 1 } };
+    const dano = (conAliado: boolean) => {
+      const d2 = conMuneco(golpea);
+      d2.mascotas.find((m) => m.id === 'perro')!.pasivas = [colonia];
+      if (conAliado) d2.enemigos.find((e) => e.id === 'muneco')!.pasivas = [colonia];
+      const c = iniciar(d2, ['muneco'], { semilla: 1 }).combate;
+      c.mazo.mano = ['golpe'];
+      return c.jugarCarta(0, 'muneco_0').find((e) => e.tipo === 'dano' && e.objetivo === 'muneco_0') as { cantidad: number };
+    };
+    expect(dano(true).cantidad).toBeGreaterThan(dano(false).cantidad);
   });
 });

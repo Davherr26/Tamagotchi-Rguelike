@@ -20,7 +20,7 @@ const combatienteSchema = z.object({
   concentracion: z.number().min(0), concentracionMax: z.number().min(0),
   dano: z.number(), velocidad: z.number(), armaduraBase: z.number(), armadura: z.number(), reduccionPasiva: z.number(),
   estados: numeros, duraciones: numeros, pasivasUsadas: z.array(z.string()), inmunidades: numeros,
-  campeon: z.boolean().optional(), usos: numeros,
+  campeon: z.boolean().optional(), usos: numeros, invocador: z.string().optional(),
 });
 const combateSchema = z.object({
   mascota: z.string(),
@@ -105,7 +105,8 @@ export function desdeGuardado(data: GameData, crudo: unknown): Expedicion | null
   if (g.combate) {
     // El combate guardado tiene que encajar con /data y con el nodo actual.
     const c = g.combate;
-    const existe = (x: { defId: string; bando: string }) => (x.bando === 'mascota' ? data.mascotas : data.enemigos).some((d) => d.id === x.defId);
+    const existe = (x: { defId: string; bando: string; invocador?: string }) =>
+      (x.invocador ? data.invocaciones : x.bando === 'mascota' ? data.mascotas : data.enemigos).some((d) => d.id === x.defId);
     const cartas = [...c.mazo.robo, ...c.mazo.mano, ...c.mazo.agotadas];
     if (g.pendiente !== 'combate' || c.mascota !== m.id || !c.combatientes.every(existe) || c.combatientes[0].bando !== 'mascota') return null;
     if (!cartas.every((id) => data.cartas.some((x) => x.id === id))) return null;

@@ -72,90 +72,72 @@
     ]
   },
   {
-    "_nota": "Miniboss de prueba hasta que se defina el de El Parque: una paloma con más vida y daño. Usa las cartas de la paloma.",
-    "id": "miniboss_prueba",
+    "_nota": "Miniboss de El Parque (50 %).",
+    "id": "perro_callejero",
     "nombre": {
-      "es": "Palomón (prueba)",
-      "en": "Big pigeon (test)"
+      "es": "Perro callejero",
+      "en": "Stray dog"
     },
-    "color": "#7d6aa8",
+    "color": "#8c5a2b",
     "atributos": {
-      "vidaMaxima": 45,
+      "vidaMaxima": 30,
       "concentracion": 40,
       "daño": 2,
       "velocidad": 6,
       "armadura": 0
     },
-    "estadosIniciales": {
-      "esquiva": 1
-    },
     "prioridades": [
       {
         "prioridad": 1,
-        "carta": "arrullo",
+        "carta": "mordisco",
         "condiciones": [
           {
             "tipo": "vidaMenorQue",
             "porcentaje": 50
-          },
-          {
-            "tipo": "usadaMenosDe",
-            "veces": 1
           }
         ]
       },
       {
         "prioridad": 2,
-        "carta": "vuelo",
+        "carta": "ladrido",
         "condiciones": [
           {
             "tipo": "sinEstado",
-            "objetivo": "propio",
-            "estado": "esquiva"
+            "objetivo": "enemigo",
+            "estado": "intimidado"
           }
         ]
       },
       {
         "prioridad": 3,
-        "carta": "bombardeo",
+        "carta": "rasguno",
         "condiciones": [
           {
             "tipo": "sinEstado",
             "objetivo": "enemigo",
-            "estado": "vulnerable"
+            "estado": "sangrado"
           }
         ]
       },
       {
         "prioridad": 4,
-        "carta": "aleteo",
-        "condiciones": [
-          {
-            "tipo": "sinEstado",
-            "objetivo": "enemigo",
-            "estado": "confundido"
-          }
-        ]
-      },
-      {
-        "prioridad": 5,
-        "carta": "picotazo"
+        "carta": "golpe"
       }
     ]
   },
   {
-    "_nota": "Jefe de prueba hasta que se defina el de El Parque: una paloma con mucha más vida y daño. Usa las cartas de la paloma.",
-    "id": "jefe_prueba",
+    "_nota": "Miniboss de El Parque (50 %). Empieza con 1 esquiva.",
+    "id": "gato_callejero",
     "nombre": {
-      "es": "Paloma reina (prueba)",
-      "en": "Pigeon queen (test)"
+      "es": "Gato callejero",
+      "en": "Stray cat"
     },
-    "color": "#a85a8a",
+    "color": "#5c6170",
     "atributos": {
-      "vidaMaxima": 80,
-      "concentracion": 40,
-      "daño": 2,
-      "velocidad": 6,
+      "vidaMaxima": 28,
+      "concentracion": 80,
+      "daño": 1,
+      "velocidad": 8,
       "armadura": 0
     },
     "estadosIniciales": {
@@ -164,21 +146,7 @@
     "prioridades": [
       {
         "prioridad": 1,
-        "carta": "arrullo",
-        "condiciones": [
-          {
-            "tipo": "vidaMenorQue",
-            "porcentaje": 50
-          },
-          {
-            "tipo": "usadaMenosDe",
-            "veces": 1
-          }
-        ]
-      },
-      {
-        "prioridad": 2,
-        "carta": "vuelo",
+        "carta": "camuflaje",
         "condiciones": [
           {
             "tipo": "sinEstado",
@@ -188,8 +156,213 @@
         ]
       },
       {
+        "prioridad": 2,
+        "carta": "aranazo",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "sangrado"
+          }
+        ]
+      },
+      {
         "prioridad": 3,
-        "carta": "bombardeo",
+        "carta": "bufido",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "asustado"
+          }
+        ]
+      },
+      {
+        "prioridad": 4,
+        "carta": "rasguno"
+      }
+    ]
+  },
+  {
+    "_nota": "Enemigo normal de El Parque. Usa cartas de la hormiga mascota.",
+    "id": "hormiga_obrera",
+    "nombre": {
+      "es": "Hormiga obrera",
+      "en": "Worker ant"
+    },
+    "color": "#7a4b2a",
+    "atributos": {
+      "vidaMaxima": 22,
+      "concentracion": 50,
+      "daño": 1,
+      "velocidad": 9,
+      "armadura": 0
+    },
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "mordisco",
+        "condiciones": [
+          {
+            "tipo": "vidaMenorQue",
+            "porcentaje": 40
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "acido_formico",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "envenenado"
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "golpe"
+      }
+    ]
+  },
+  {
+    "_nota": "Enemigo normal de El Parque. Usa cartas de la abeja mascota.",
+    "id": "abeja_enemiga",
+    "nombre": {
+      "es": "Abeja",
+      "en": "Bee"
+    },
+    "color": "#f2c230",
+    "atributos": {
+      "vidaMaxima": 16,
+      "concentracion": 80,
+      "daño": 1,
+      "velocidad": 8,
+      "armadura": 0
+    },
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "polen",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "vulnerable"
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "zumbido",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "confundido"
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "aguijonazo"
+      }
+    ]
+  },
+  {
+    "_nota": "Enemigo normal de El Parque. Rápida.",
+    "id": "ardilla",
+    "nombre": {
+      "es": "Ardilla",
+      "en": "Squirrel"
+    },
+    "color": "#a0673a",
+    "atributos": {
+      "vidaMaxima": 15,
+      "concentracion": 40,
+      "daño": 1,
+      "velocidad": 10,
+      "armadura": 0
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Frenesí",
+          "en": "Frenzy"
+        },
+        "descripcion": {
+          "es": "Gana +1 de velocidad por ronda desde la ronda 2, hasta +3.",
+          "en": "Gains +1 speed each round from round 2, up to +3."
+        },
+        "efecto": {
+          "tipo": "frenesi",
+          "velocidadPorTurno": 1,
+          "maximo": 3
+        }
+      }
+    ],
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "rasguno",
+        "condiciones": [
+          {
+            "tipo": "sinEstado",
+            "objetivo": "enemigo",
+            "estado": "sangrado"
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "golpe"
+      }
+    ]
+  },
+  {
+    "_nota": "Jefe de El Parque (70 %). Invoca abejas con Mente colmena.",
+    "id": "abeja_reina",
+    "nombre": {
+      "es": "Abeja reina",
+      "en": "Queen bee"
+    },
+    "color": "#d99a1e",
+    "atributos": {
+      "vidaMaxima": 70,
+      "concentracion": 120,
+      "daño": 2,
+      "velocidad": 7,
+      "armadura": 0
+    },
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "jalea_real",
+        "condiciones": [
+          {
+            "tipo": "vidaMenorQue",
+            "porcentaje": 50
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 2
+          }
+        ]
+      },
+      {
+        "prioridad": 2,
+        "carta": "mente_colmena",
+        "condiciones": [
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 2
+          }
+        ]
+      },
+      {
+        "prioridad": 3,
+        "carta": "polen",
         "condiciones": [
           {
             "tipo": "sinEstado",
@@ -200,18 +373,72 @@
       },
       {
         "prioridad": 4,
-        "carta": "aleteo",
+        "carta": "aguijonazo"
+      }
+    ]
+  },
+  {
+    "_nota": "Jefe de El Parque (30 %).",
+    "id": "mapache",
+    "nombre": {
+      "es": "Mapache",
+      "en": "Raccoon"
+    },
+    "color": "#6b6e74",
+    "atributos": {
+      "vidaMaxima": 60,
+      "concentracion": 100,
+      "daño": 2,
+      "velocidad": 7,
+      "armadura": 0
+    },
+    "pasivas": [
+      {
+        "nombre": {
+          "es": "Hurto",
+          "en": "Pilfer"
+        },
+        "descripcion": {
+          "es": "Cada vez que juegas una carta de Magia, te quita 5 de concentración.",
+          "en": "Each time you play a Magic card, takes 5 focus from you."
+        },
+        "efecto": {
+          "tipo": "hurto",
+          "concentracion": 5
+        }
+      }
+    ],
+    "prioridades": [
+      {
+        "prioridad": 1,
+        "carta": "festin_de_basura",
         "condiciones": [
           {
-            "tipo": "sinEstado",
-            "objetivo": "enemigo",
-            "estado": "confundido"
+            "tipo": "vidaMenorQue",
+            "porcentaje": 40
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 2
           }
         ]
       },
       {
-        "prioridad": 5,
-        "carta": "picotazo"
+        "prioridad": 2,
+        "carta": "saqueo"
+      },
+      {
+        "prioridad": 3,
+        "carta": "mordisco",
+        "condiciones": [
+          {
+            "tipo": "jugadorSinMagiaJugable"
+          }
+        ]
+      },
+      {
+        "prioridad": 4,
+        "carta": "golpe"
       }
     ]
   }

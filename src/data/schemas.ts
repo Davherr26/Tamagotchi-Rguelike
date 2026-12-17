@@ -44,7 +44,8 @@ export const balanceSchema = obj({
   perdidaDineroDerrota: z.number().min(0).max(100),
   /** % extra de vida y de daño de los enemigos campeones. */
   campeon: obj({ vida: z.number().min(0), dano: z.number().min(0) }),
-  /** Niveles de penalización por salir del juego en mitad de un combate o evento. */
+  /** Máximo de invocaciones vivas a la vez por bando. */
+  maxInvocaciones: positivo,
   /** Números de cada estado (los que no aparecen no tienen modificadores). */
   estados: z.record(idSchema, obj({
     dano: z.number().optional(), recibido: z.number().optional(), armadura: z.number().optional(),
@@ -66,7 +67,7 @@ export const estadoSchema = obj({
 });
 
 // ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
-export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'quitarEstado', 'robar', 'aumentarMano', 'barajarMazo', 'buscarCarta'] as const;
+export const TIPOS_EFECTO = ['daño', 'armadura', 'curar', 'aplicarEstado', 'quitarEstado', 'robar', 'aumentarMano', 'barajarMazo', 'buscarCarta', 'invocar', 'quitarConcentracion'] as const;
 
 /**
  * Un efecto con "objetivo": "propio" se aplica a quien juega la carta, aunque la carta apunte a un enemigo.
@@ -87,6 +88,9 @@ export const efectoSchema = z.discriminatedUnion(
     ef({ tipo: z.literal('aumentarMano'), cantidad: positivo }),
     ef({ tipo: z.literal('barajarMazo') }),
     ef({ tipo: z.literal('buscarCarta'), carta: idSchema }),
+    /** Pone en su bando criaturas de data/invocaciones.json. Si ya hay el máximo vivas, la carta no se puede jugar. */
+    ef({ tipo: z.literal('invocar'), criatura: idSchema, cantidad: positivo.default(1), maxActivas: positivo.optional() }),
+    ef({ tipo: z.literal('quitarConcentracion'), cantidad: positivo }),
   ],
   { error: () => `tipo de efecto desconocido; los válidos son: ${TIPOS_EFECTO.join(', ')}` },
 );
@@ -134,6 +138,14 @@ export const efectoPasivaSchema = z.discriminatedUnion('tipo', [
   obj({ tipo: z.literal('felino'), esquivaCada: positivo, velocidadCada: positivo }),
   /** Recupera X de concentración cada vez que una Esquiva bloquea un ataque. */
   obj({ tipo: z.literal('vueloAlto'), concentracion: positivo }),
+  /** +X de daño en cada carta de daño por cada otro combatiente con Colonia (las invocaciones no cuentan). */
+  obj({ tipo: z.literal('colonia'), danoPorAliado: positivo }),
+  /** Cada vez que aplica Envenenado, aplica X más. */
+  obj({ tipo: z.literal('toxina'), envenenadoExtra: positivo }),
+  /** +X de velocidad por ronda desde la ronda 2, hasta un máximo. */
+  obj({ tipo: z.literal('frenesi'), velocidadPorTurno: positivo, maximo: positivo }),
+  /** Cada vez que la mascota juega una Magia, le quita X de concentración. */
+  obj({ tipo: z.literal('hurto'), concentracion: positivo }),
 ]);
 const pasivaSchema = obj({ nombre: textoSchema, descripcion: textoSchema, efecto: efectoPasivaSchema.optional() });
 
@@ -161,6 +173,8 @@ export const condicionSchema = z.discriminatedUnion('tipo', [
   obj({ tipo: z.literal('sinEstado'), objetivo: z.enum(['propio', 'enemigo']), estado: idSchema }),
   /** La carta de esta prioridad se ha jugado menos de N veces en este combate. */
   obj({ tipo: z.literal('usadaMenosDe'), veces: positivo }),
+  /** La concentración de la mascota es menor que el coste de todas sus Magias en mano (o no tiene ninguna). */
+  obj({ tipo: z.literal('jugadorSinMagiaJugable') }),
 ]);
 
 export const enemigoSchema = obj({
@@ -170,10 +184,21 @@ export const enemigoSchema = obj({
   atributos: atributosSchema,
   /** Estados con los que empieza cada combate, por ejemplo { "esquiva": 1 }. */
   estadosIniciales: z.record(idSchema, positivo).default({}),
+  pasivas: z.array(pasivaSchema).default([]),
   /** Revisa de menor a mayor prioridad y juega la primera carta cuyas condiciones se cumplan. Empates: al azar. */
   prioridades: z
     .array(obj({ prioridad: positivo, carta: idSchema, condiciones: z.array(condicionSchema).default([]) }))
     .min(1),
+});
+
+// ---------- Invocaciones ----------
+/** Criatura que pone una carta "invocar". Solo juega su carta; su velocidad es la de sus atributos. */
+export const invocacionSchema = obj({
+  id: idSchema,
+  nombre: textoSchema,
+  color: colorSchema,
+  atributos: atributosSchema,
+  carta: idSchema,
 });
 
 // ---------- Objetos ----------
@@ -204,7 +229,8 @@ export const nodoTipoSchema = obj({
   icono: obj({ letra: z.string().min(1), color: colorSchema }),
 });
 
-const grupoCombateSchema = obj({ enemigos: z.array(idSchema).min(1), campeones: z.boolean().default(false), dinero: entero.min(0) });
+/** Un combate es contra un solo enemigo; "peso" es su probabilidad relativa frente a los demás del mismo tipo. */
+const grupoCombateSchema = obj({ enemigo: idSchema, peso: positivo.default(1), campeones: z.boolean().default(false), dinero: entero.min(0) });
 const rangoSchema = obj({ min: entero.min(0), max: entero.min(0) });
 
 /** Mapa fijo de una ruta: siempre el mismo; solo el contenido de cada nodo sale al azar. */
@@ -326,6 +352,7 @@ export const ARCHIVOS = {
   cartas: { archivo: 'cartas.json', schema: z.array(cartaSchema) },
   mascotas: { archivo: 'mascotas.json', schema: z.array(mascotaSchema) },
   enemigos: { archivo: 'enemigos.json', schema: z.array(enemigoSchema) },
+  invocaciones: { archivo: 'invocaciones.json', schema: z.array(invocacionSchema) },
   objetos: { archivo: 'objetos.json', schema: z.array(objetoSchema) },
   recorridos: { archivo: 'recorridos.json', schema: z.array(recorridoSchema) },
   eventos: { archivo: 'eventos.json', schema: z.array(eventoSchema) },

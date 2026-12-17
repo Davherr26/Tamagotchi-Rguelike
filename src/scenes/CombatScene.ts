@@ -13,7 +13,7 @@ import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { idiomaActual, leerAjustes, type Ajustes } from '../ui/ajustes';
 import { addButton } from '../ui/button';
-import { mostrarPausa } from '../ui/menus';
+import { dialogo, mostrarPausa } from '../ui/menus';
 import { addText, COLORS, hexToNumber } from '../ui/text';
 
 type Container = Phaser.GameObjects.Container;
@@ -485,7 +485,8 @@ export class CombatScene extends Phaser.Scene {
 
   private zonaEn(x: number, y: number): Zona {
     for (const [id, r] of this.m.criaturas) {
-      if (id !== 'mascota' && r.contains(x, y) && this.combate!.combatiente(id).salud > 0) return { tipo: 'enemigo', id };
+      const cb = this.combate!.combatiente(id);
+      if (cb.bando === 'enemigo' && r.contains(x, y) && cb.salud > 0) return { tipo: 'enemigo', id };
     }
     return y > this.m.manoArriba ? { tipo: 'mano' } : { tipo: 'arriba' };
   }
@@ -617,7 +618,7 @@ export class CombatScene extends Phaser.Scene {
     const pasos: { carta: Evento & { tipo: 'carta' | 'cartaPerdida' }; efectos: Evento[] }[] = [];
     const propios: Evento[] = [];
     for (const e of eventos) {
-      if ((e.tipo === 'carta' || e.tipo === 'cartaPerdida') && c.combatiente(e.id).bando === 'enemigo') pasos.push({ carta: e, efectos: [] });
+      if ((e.tipo === 'carta' || e.tipo === 'cartaPerdida') && e.id !== c.mascota.id) pasos.push({ carta: e, efectos: [] });
       else (pasos.at(-1)?.efectos ?? propios).push(e);
     }
     this.flotar(propios);
@@ -678,6 +679,7 @@ export class CombatScene extends Phaser.Scene {
       let id: string, texto: string, color: string;
       if (e.tipo === 'dano') [id, texto, color] = [e.objetivo, `-${e.cantidad}`, COLORS.error];
       else if (e.tipo === 'curar') [id, texto, color] = [e.id, `+${e.cantidad}`, COLORS.ok];
+      else if (e.tipo === 'concentracion') [id, texto, color] = [e.id, `${e.cantidad} concentración`, '#8fb0f5'];
       else if (e.tipo === 'armadura') [id, texto, color] = [e.id, `+${e.cantidad} armadura`, COLORS.text];
       else if (e.tipo === 'estado' && e.cantidad > 0) [id, texto, color] = [e.id, `${this.nombreEstado(e.estado)} ${e.cantidad}`, COLORS.accent];
       else if (e.tipo === 'esquiva') [id, texto, color] = [e.id, 'Esquiva', COLORS.ok];
@@ -739,13 +741,14 @@ export class CombatScene extends Phaser.Scene {
   }
 
   private def(cb: Combatiente) {
+    if (cb.invocador) return this.gameData.invocaciones.find((i) => i.id === cb.defId)!;
     return cb.bando === 'mascota' ? this.gameData.mascotas.find((mm) => mm.id === cb.defId)! : this.gameData.enemigos.find((e) => e.id === cb.defId)!;
   }
 
   private nombre(id: string): string {
     const c = this.combate!.combatiente(id);
     const base = t(this.def(c).nombre, this.idioma) + (c.campeon ? ' ★' : '');
-    return c.bando === 'enemigo' && this.numEnemigos > 1 ? `${base} ${Number(id.split('_').at(-1)) + 1}` : base;
+    return c.bando === 'enemigo' && !c.invocador && this.numEnemigos > 1 ? `${base} ${Number(id.split('_').at(-1)) + 1}` : base;
   }
 
   private estadoDef(id: string) {
@@ -797,6 +800,8 @@ export class CombatScene extends Phaser.Scene {
         return e.cantidad > 0 ? `${n(e.id)} recibe ${this.nombreEstado(e.estado)} ${e.cantidad}` : `${n(e.id)} pierde ${-e.cantidad} de ${this.nombreEstado(e.estado)}`;
       case 'inmune': return `${n(e.id)} es inmune a ${this.nombreEstado(e.estado)}`;
       case 'muerte': return `${n(e.id)} cae`;
+      case 'invocar': return `${n(e.invocador)} invoca a ${n(e.id)}`;
+      case 'concentracion': return `${n(e.id)} pierde ${-e.cantidad} de concentración`;
       case 'avisoBucle': return `⚠ ${e.acciones} acciones en un turno (¿bucle?)`;
       case 'fin': return e.resultado === 'victoria' ? '¡Victoria!' : 'Derrota';
     }
@@ -875,25 +880,29 @@ export class CombatScene extends Phaser.Scene {
     const { l, manoArriba } = this.m;
     const { margin: m, fontSize: f, width: W } = l;
     const c = this.combate!;
-    const enemigos = c.combatientes.filter((cb) => cb.bando === 'enemigo');
+    const visibles = c.combatientes.filter((cb) => !cb.invocador || cb.salud > 0);
+    const enemigos = visibles.filter((cb) => cb.bando === 'enemigo');
+    const propios = visibles.filter((cb) => cb.bando === 'mascota');
+    const n = Math.max(enemigos.length, propios.length);
     const altoDisponible = manoArriba - arriba - m;
+    const anchoFila = l.orientation === 'vertical' ? W : W * 0.45;
     // El alto de una criatura es ~0.7 × ancho + texto, barra e íconos (~4 líneas).
-    const ancho = Math.min(f * 8, (W - m * (enemigos.length + 1)) / enemigos.length,
+    const ancho = Math.min(f * 8, (anchoFila - m * (n + 1)) / n,
       Math.max(f * 4, (altoDisponible - f * 4) / 0.7));
     this.m.criaturas.clear();
+    const fila = (lista: Combatiente[], x0: number, w: number, y: number) => {
+      const total = ancho * lista.length + m * (lista.length - 1);
+      lista.forEach((cb, i) => this.dibujarCriatura(cb, x0 + (w - total) / 2 + i * (ancho + m), y, ancho));
+    };
 
     if (l.orientation === 'vertical') {
-      const total = ancho * enemigos.length + m * (enemigos.length - 1);
-      enemigos.forEach((e, i) => this.dibujarCriatura(e, (W - total) / 2 + i * (ancho + m), arriba, ancho));
-      const alto = this.altoCriatura(c.mascota, ancho);
-      this.dibujarCriatura(c.mascota, (W - ancho) / 2, Math.max(arriba + alto + m * 2, manoArriba - alto - m * 3), ancho);
+      fila(enemigos, 0, W, arriba);
+      const alto = Math.max(...propios.map((cb) => this.altoCriatura(cb, ancho)));
+      fila(propios, 0, W, Math.max(arriba + alto + m * 2, manoArriba - alto - m * 3));
     } else {
       const desfase = Math.min(f * 2, Math.max(0, altoDisponible - this.altoCriatura(c.mascota, ancho)));
-      this.dibujarCriatura(c.mascota, W * 0.12, arriba + desfase, ancho);
-      const zonaX = W * 0.45;
-      const zonaW = W - zonaX - m;
-      const paso = Math.min(ancho + m * 2, zonaW / enemigos.length);
-      enemigos.forEach((e, i) => this.dibujarCriatura(e, zonaX + zonaW - (enemigos.length - i) * paso, arriba + desfase, ancho));
+      fila(propios, m, W * 0.45 - m * 2, arriba + desfase);
+      fila(enemigos, W * 0.45, W * 0.55 - m, arriba + desfase);
     }
   }
 
@@ -984,10 +993,23 @@ export class CombatScene extends Phaser.Scene {
     fin.x = mazo.x - m / 2 - fin.width / 2;
     ui.add([ordenar, cambiar, fin]);
 
-    const icono = this.add.rectangle(mazo.x, mazo.y, mazo.width, mazo.height, COLORS.panelLight).setOrigin(0).setStrokeStyle(1, 0x555a70);
+    const icono = this.add.rectangle(mazo.x, mazo.y, mazo.width, mazo.height, COLORS.panelLight).setOrigin(0).setStrokeStyle(1, 0x555a70)
+      .setInteractive({ useHandCursor: true }).on('pointerup', () => this.verMazo());
     const texto = addText(this, mazo.centerX, mazo.centerY, `Mazo ${c.mazo.robo.length}`,
       { size: s * 0.8, bold: true, color: COLORS.text }).setOrigin(0.5);
     ui.add([icono, texto]);
+  }
+
+  /** Cartas por robar, agrupadas y en orden alfabético para no revelar el orden real. */
+  private verMazo() {
+    const robo = this.combate!.mazo.robo;
+    const cuenta = new Map<string, number>();
+    for (const id of robo) {
+      const nombre = t(this.carta(id).nombre, this.idioma);
+      cuenta.set(nombre, (cuenta.get(nombre) ?? 0) + 1);
+    }
+    const lineas = [...cuenta].sort(([a], [b]) => a.localeCompare(b)).map(([n, c]) => `${n} ×${c}`);
+    dialogo(this, `Mazo (${robo.length})`, lineas.join('\n') || 'No quedan cartas por robar.', [{ texto: 'Cerrar', accion: () => {} }]);
   }
 
   // ---------- Paneles flotantes ----------

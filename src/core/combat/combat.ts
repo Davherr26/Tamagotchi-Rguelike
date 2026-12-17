@@ -46,6 +46,8 @@ export interface Combatiente {
   campeon?: boolean;
   /** Carta → veces jugada en este combate. */
   usos: Record<string, number>;
+  /** Solo en invocaciones: id de quien la invocó. Juega su única carta y no cuenta para ganar. */
+  invocador?: string;
 }
 
 export type Evento =
@@ -65,6 +67,8 @@ export type Evento =
   | { tipo: 'estado'; id: string; estado: string; cantidad: number }
   | { tipo: 'inmune'; id: string; estado: string }
   | { tipo: 'muerte'; id: string }
+  | { tipo: 'invocar'; id: string; invocador: string }
+  | { tipo: 'concentracion'; id: string; cantidad: number }
   | { tipo: 'avisoBucle'; acciones: number }
   | { tipo: 'fin'; resultado: 'victoria' | 'derrota' };
 
@@ -215,12 +219,13 @@ export class Combate {
 
   /** Juega una carta de la mano. Una carta de Ataque termina el turno. */
   jugarCarta(indiceMano: number, objetivoId?: string): Evento[] {
-    if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
+    if (this.resultado || this.actor !== this.mascota) throw new Error('No es el turno de la mascota');
     const cartaId = this.mazo.mano[indiceMano];
     if (cartaId === undefined) throw new Error(`No hay carta en la posición ${indiceMano}`);
     const carta = this.carta(cartaId);
     if (this.mascota.estados[BLOQUEO[carta.tipo]]) throw new Error(`Está ${BLOQUEO[carta.tipo]}: no puede jugar esa carta`);
     if (this.coste(this.mascota, carta) > this.mascota.concentracion) throw new Error('No hay concentración suficiente');
+    if (this.invocacionLlena(this.mascota, carta)) throw new Error('Ya tienes el máximo de invocaciones');
     const objetivo = objetivoId ? this.combatiente(objetivoId) : undefined;
     if (carta.objetivo === 'enemigo' && (!objetivo || objetivo.bando !== 'enemigo' || objetivo.salud <= 0)) {
       throw new Error('La carta necesita un enemigo vivo como objetivo');
@@ -228,6 +233,7 @@ export class Combate {
 
     sacarDeMano(this.mazo, indiceMano, carta.etiquetas.includes('agotar'));
     this.ejecutarCarta(this.mascota, carta, objetivo);
+    if (carta.tipo === 'magia') this.hurto();
 
     if (++this.accionesTurno === LIMITE_ACCIONES_TURNO + 1) {
       this.eventos.push({ tipo: 'avisoBucle', acciones: this.accionesTurno });
@@ -242,7 +248,7 @@ export class Combate {
    * La mano se rellena hasta el tamaño normal al robar el turno siguiente.
    */
   cambiarMano(): Evento[] {
-    if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
+    if (this.resultado || this.actor !== this.mascota) throw new Error('No es el turno de la mascota');
     if (this.cambioManoUsado) throw new Error('Ya cambiaste la mano este turno');
     this.cambioManoUsado = true;
     const devueltas = this.mazo.mano.splice(0);
@@ -254,13 +260,25 @@ export class Combate {
 
   /** Termina el turno de la mascota; los enemigos actúan hasta que vuelva a tocarle. */
   terminarTurno(): Evento[] {
-    if (this.resultado || this.actor.bando !== 'mascota') throw new Error('No es el turno de la mascota');
+    if (this.resultado || this.actor !== this.mascota) throw new Error('No es el turno de la mascota');
     this.pasarTurno();
     return this.sacarEventos();
   }
 
   private carta(id: string) {
     return this.data.cartas.find((c) => c.id === id)!;
+  }
+
+  /** Invocaciones vivas de un bando. */
+  invocaciones(bando: Combatiente['bando']) {
+    return this.combatientes.filter((c) => c.invocador && c.bando === bando && c.salud > 0);
+  }
+
+  /** Una carta que invoca no se puede jugar si su bando ya tiene el máximo de invocaciones vivas. */
+  invocacionLlena(c: Combatiente, carta: Carta | string): boolean {
+    const k = typeof carta === 'string' ? this.carta(carta) : carta;
+    const activas = this.invocaciones(c.bando).length;
+    return k.efectos.some((ef) => ef.tipo === 'invocar' && activas >= Math.min(this.data.balance.maxInvocaciones, ef.maxActivas ?? Infinity));
   }
 
   /** Concentración que le cuesta la carta (Concentrado deja la próxima Magia en 0). */
@@ -271,7 +289,9 @@ export class Combate {
 
   /** Velocidad con los estados (decide el orden desde la ronda siguiente). */
   velocidad(c: Combatiente): number {
-    return c.velocidad + this.suma(c, 'velocidad') - (c.estados.embarrado ?? 0);
+    const frenesi = this.pasiva(c, 'frenesi');
+    const extra = frenesi ? Math.min(frenesi.maximo, Math.max(0, this.ronda - 1) * frenesi.velocidadPorTurno) : 0;
+    return c.velocidad + extra + this.suma(c, 'velocidad') - (c.estados.embarrado ?? 0);
   }
 
   /** Suma de un modificador de balance.estados entre todos los estados de la criatura. */
@@ -282,8 +302,9 @@ export class Combate {
   }
 
   private pasiva<K extends EfectoPasiva['tipo']>(c: Combatiente, tipo: K): Extract<EfectoPasiva, { tipo: K }> | undefined {
-    if (c.bando !== 'mascota') return undefined;
-    return this.defMascota.pasivas.find((p) => p.efecto?.tipo === tipo)?.efecto as Extract<EfectoPasiva, { tipo: K }> | undefined;
+    if (c.invocador) return undefined;
+    const pasivas = c.bando === 'mascota' ? this.defMascota.pasivas : this.data.enemigos.find((e) => e.id === c.defId)!.pasivas;
+    return pasivas.find((p) => p.efecto?.tipo === tipo)?.efecto as Extract<EfectoPasiva, { tipo: K }> | undefined;
   }
 
   private defEstado(id: string) {
@@ -331,13 +352,13 @@ export class Combate {
       this.eventos.push({ tipo: 'aturdido', id: actor.id });
       return this.pasarTurno();
     }
-    if (actor.bando === 'mascota') {
+    if (actor === this.mascota) {
       this.accionesTurno = 0;
       this.cambioManoUsado = false;
       const cartas = robarHasta(this.mazo, this.tamanoMano);
       this.eventos.push({ tipo: 'robo', cartas });
     } else {
-      this.turnoEnemigo(actor);
+      this.turnoIA(actor);
       this.comprobarFin();
       if (!this.resultado) this.pasarTurno();
     }
@@ -390,7 +411,7 @@ export class Combate {
       return;
     }
     const def = this.defEstado(estado);
-    if (c.bando === 'mascota' && def.tipo === 'negativo' && this.bloqueaNegativo) {
+    if (c === this.mascota && def.tipo === 'negativo' && this.bloqueaNegativo) {
       this.bloqueaNegativo = false;
       this.eventos.push({ tipo: 'inmune', id: c.id, estado });
       return;
@@ -431,43 +452,63 @@ export class Combate {
     this.eventos.push({ tipo: 'curar', id: c.id, cantidad: c.salud - antes });
   }
 
-  /** El enemigo planea en secreto y luego juega; si un estado le bloquea una carta, pierde esa acción. */
-  private turnoEnemigo(enemigo: Combatiente) {
-    for (const carta of this.planear(enemigo)) {
+  /** El enemigo (o una invocación) planea en secreto y luego juega; si un estado le bloquea una carta, pierde esa acción. */
+  private turnoIA(actor: Combatiente) {
+    for (const { carta, objetivo } of this.planear(actor)) {
       if (this.resultado) return;
       const bloqueo = BLOQUEO[carta.tipo];
-      if (enemigo.estados[bloqueo]) {
-        this.eventos.push({ tipo: 'cartaPerdida', id: enemigo.id, carta: carta.id, estado: bloqueo });
+      if (actor.estados[bloqueo]) {
+        this.eventos.push({ tipo: 'cartaPerdida', id: actor.id, carta: carta.id, estado: bloqueo });
         continue;
       }
-      this.ejecutarCarta(enemigo, carta, carta.objetivo === 'enemigo' ? this.mascota : undefined);
+      // Si el objetivo planeado murió entretanto, elige otro.
+      const obj = objetivo && this.combatiente(objetivo).salud > 0 ? this.combatiente(objetivo) : this.elegirObjetivo(actor);
+      this.ejecutarCarta(actor, carta, carta.objetivo === 'enemigo' ? obj : undefined);
       this.comprobarFin();
     }
+  }
+
+  /**
+   * A quién ataca la IA. Una invocación ataca primero a las invocaciones rivales y luego al principal.
+   * Un enemigo principal elige al azar entre la mascota y sus invocaciones.
+   */
+  private elegirObjetivo(actor: Combatiente): Combatiente | undefined {
+    const rivales = this.combatientes.filter((c) => c.bando !== actor.bando && c.salud > 0);
+    const invocadas = rivales.filter((c) => c.invocador);
+    const opciones = actor.invocador ? (invocadas.length ? invocadas : rivales) : rivales;
+    return opciones.length > 1 ? opciones[this.rng.int(0, opciones.length - 1)] : opciones[0];
   }
 
   /**
    * Repasa sus prioridades una y otra vez: máximo N magias y una carta de Ataque, que cierra el plan.
    * Predice los efectos de lo ya planeado jugándolo en una copia del combate.
    */
-  private planear(enemigo: Combatiente): Carta[] {
-    const def = this.data.enemigos.find((e) => e.id === enemigo.defId)!;
+  private planear(actor: Combatiente): { carta: Carta; objetivo?: string }[] {
     const sim = this.simulacion();
-    const yo = sim.combatiente(enemigo.id);
-    const plan: Carta[] = [];
+    const yo = sim.combatiente(actor.id);
+    // Una invocación solo juega su carta.
+    if (actor.invocador) {
+      const carta = this.carta(this.data.invocaciones.find((i) => i.id === actor.defId)!.carta);
+      return sim.coste(yo, carta) <= yo.concentracion ? [{ carta, objetivo: this.elegirObjetivo(actor)?.id }] : [];
+    }
+    const def = this.data.enemigos.find((e) => e.id === actor.defId)!;
+    const plan: { carta: Carta; objetivo?: string }[] = [];
     let magias = 0;
     for (;;) {
       const posibles = def.prioridades.filter((p) => {
         const carta = this.carta(p.carta);
         return (carta.tipo !== 'magia' || magias < this.data.balance.magiasPorTurnoEnemigo)
           && sim.coste(yo, carta) <= yo.concentracion
+          && !sim.invocacionLlena(yo, carta)
           && p.condiciones.every((c) => sim.cumple(yo, c, p.carta));
       });
       if (posibles.length === 0) return plan;
       const mejor = Math.min(...posibles.map((p) => p.prioridad));
       const empatadas = posibles.filter((p) => p.prioridad === mejor);
       const carta = this.carta(empatadas[empatadas.length > 1 ? this.rng.int(0, empatadas.length - 1) : 0].carta);
-      plan.push(carta);
-      sim.ejecutarCarta(yo, carta, carta.objetivo === 'enemigo' ? sim.mascota : undefined);
+      const objetivo = carta.objetivo === 'enemigo' ? this.elegirObjetivo(actor)?.id : undefined;
+      plan.push({ carta, objetivo });
+      sim.ejecutarCarta(yo, carta, objetivo ? sim.combatiente(objetivo) : undefined);
       if (carta.tipo === 'ataque') return plan;
       magias++;
     }
@@ -486,6 +527,9 @@ export class Combate {
   private cumple(yo: Combatiente, c: Condicion, carta: string): boolean {
     if (c.tipo === 'vidaMenorQue') return yo.salud < (yo.vidaMaxima * c.porcentaje) / 100;
     if (c.tipo === 'usadaMenosDe') return (yo.usos[carta] ?? 0) < c.veces;
+    if (c.tipo === 'jugadorSinMagiaJugable') {
+      return this.mazo.mano.every((id) => this.carta(id).tipo !== 'magia' || this.coste(this.mascota, id) > this.mascota.concentracion);
+    }
     const quien = c.objetivo === 'propio' ? yo : this.mascota;
     return !quien.estados[c.estado] && !this.inmuneA(quien, c.estado);
   }
@@ -548,7 +592,7 @@ export class Combate {
           const pct = this.bonusDano(origen, carta) + this.suma(obj, 'recibido');
           const armadura = (obj.armaduraBase + obj.armadura) * Math.max(0, 1 + this.suma(obj, 'armadura') / 100);
           this.recibirDano(obj, calcularDanoRecibido(
-            ef.cantidad * origen.dano * Math.max(0, 1 + pct / 100), armadura, this.data.balance.armaduraK, obj.reduccionPasiva,
+            (ef.cantidad + this.bonusColonia(origen)) * origen.dano * Math.max(0, 1 + pct / 100), armadura, this.data.balance.armaduraK, obj.reduccionPasiva,
           ), origen.id);
         }
         break;
@@ -562,8 +606,17 @@ export class Combate {
       case 'curar':
         for (const obj of objetivos) this.curar(obj, ef.cantidad);
         break;
-      case 'aplicarEstado':
-        for (const obj of objetivos) this.ponerEstado(obj, ef.estado, ef.cantidad);
+      case 'aplicarEstado': {
+        const toxina = ef.estado === 'envenenado' ? this.pasiva(origen, 'toxina') : undefined;
+        if (toxina) this.eventos.push({ tipo: 'pasiva', id: origen.id, pasiva: 'toxina' });
+        for (const obj of objetivos) this.ponerEstado(obj, ef.estado, ef.cantidad + (toxina?.envenenadoExtra ?? 0));
+        break;
+      }
+      case 'quitarConcentracion':
+        for (const obj of objetivos) this.quitarConcentracion(obj, ef.cantidad);
+        break;
+      case 'invocar':
+        for (let i = 0; i < ef.cantidad && !this.invocacionLlena(origen, carta); i++) this.invocar(origen, ef.criatura);
         break;
       case 'quitarEstado':
         for (const obj of objetivos) {
@@ -586,10 +639,42 @@ export class Combate {
     }
   }
 
+  private invocar(origen: Combatiente, criatura: string) {
+    const def = this.data.invocaciones.find((i) => i.id === criatura)!;
+    const c = crearCombatiente(`${criatura}_${this.combatientes.length}`, def, origen.bando, {});
+    c.invocador = origen.id;
+    this.combatientes.push(c);
+    this.eventos.push({ tipo: 'invocar', id: c.id, invocador: origen.id });
+  }
+
+  private quitarConcentracion(c: Combatiente, cantidad: number) {
+    const quitada = Math.min(c.concentracion, cantidad);
+    c.concentracion -= quitada;
+    if (quitada) this.eventos.push({ tipo: 'concentracion', id: c.id, cantidad: -quitada });
+  }
+
+  /** Hurto: cada enemigo vivo con la pasiva le quita concentración a la mascota cuando juega una Magia. */
+  private hurto() {
+    for (const c of this.combatientes) {
+      const hurto = c.salud > 0 ? this.pasiva(c, 'hurto') : undefined;
+      if (!hurto) continue;
+      this.eventos.push({ tipo: 'pasiva', id: c.id, pasiva: 'hurto' });
+      this.quitarConcentracion(this.mascota, hurto.concentracion);
+    }
+  }
+
+  /** Colonia: daño extra por cada otro combatiente con Colonia (las invocaciones no cuentan). */
+  private bonusColonia(origen: Combatiente): number {
+    const colonia = this.pasiva(origen, 'colonia');
+    if (!colonia) return 0;
+    return colonia.danoPorAliado * this.combatientes.filter((c) => c !== origen && c.salud > 0 && this.pasiva(c, 'colonia')).length;
+  }
+
   private comprobarFin() {
     if (this.resultado) return;
     if (this.mascota.salud <= 0) this.resultado = 'derrota';
-    else if (this.combatientes.every((c) => c.bando === 'mascota' || c.salud <= 0)) this.resultado = 'victoria';
+    // Basta con derrotar a los enemigos principales: las invocaciones no cuentan.
+    else if (this.combatientes.every((c) => c.bando === 'mascota' || c.invocador || c.salud <= 0)) this.resultado = 'victoria';
     if (this.resultado) this.eventos.push({ tipo: 'fin', resultado: this.resultado });
   }
 }

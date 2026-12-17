@@ -36,8 +36,10 @@ export function crearMapa(cfg: MapaRuta, eventos: string[], rng: Rng): Nodo[] {
     const nodo: Nodo = { id, tipo, x, y, siguientes: [...siguientes], enemigos: [], campeones: false, dinero: 0 };
     if (esCombate(tipo)) {
       const grupos = cfg.combates[tipo as 'combate']!;
-      const g = grupos[rng.int(0, grupos.length - 1)];
-      Object.assign(nodo, { enemigos: [...g.enemigos], campeones: g.campeones, dinero: g.dinero });
+      // Al azar según el peso de cada enemigo.
+      let tirada = rng.int(1, grupos.reduce((n, g) => n + g.peso, 0));
+      const g = grupos.find((x) => (tirada -= x.peso) <= 0)!;
+      Object.assign(nodo, { enemigos: [g.enemigo], campeones: g.campeones, dinero: g.dinero });
     } else if (tipo === 'tesoro_zona') nodo.objeto = cfg.tesoroZona!.objeto;
     else if (esTesoro(tipo)) {
       const r = cfg.tesoros[tipo as 'tesoro']!;

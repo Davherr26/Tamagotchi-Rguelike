@@ -35,5 +35,13 @@ function describir(ef: Efecto, estados: Estado[], idioma: Idioma): string {
       return en ? 'Shuffle your deck' : 'Baraja el mazo';
     case 'buscarCarta':
       return en ? `Search your deck for ${ef.carta}` : `Busca ${ef.carta} en el mazo`;
+    case 'invocar': {
+      // shortcut: muestra el id con espacios (hormiga_invocada → hormiga invocada); pasar el nombre si se traduce al inglés.
+      const quien = ef.criatura.replace(/_/g, ' ');
+      const veces = ef.cantidad > 1 ? ` ×${ef.cantidad}` : '';
+      return en ? `Summon ${quien}${veces}` : `Invoca ${quien}${veces}`;
+    }
+    case 'quitarConcentracion':
+      return en ? `Remove ${ef.cantidad} focus` : `Quita ${ef.cantidad} de concentración`;
   }
 }

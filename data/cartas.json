@@ -141,5 +141,69 @@
     "categorias": [],
     "tipo": "magia", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
     "efectos": [{ "tipo": "aplicarEstado", "estado": "haciendose_el_muerto", "cantidad": 1 }]
+  },
+  {
+    "id": "acido_formico", "nombre": { "es": "Ácido fórmico", "en": "Formic acid" },
+    "categorias": ["mago"],
+    "tipo": "magia", "coste": 20, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "envenenado", "cantidad": 2 }]
+  },
+  {
+    "id": "rastro_de_feromonas", "nombre": { "es": "Rastro de feromonas", "en": "Pheromone trail" },
+    "categorias": ["hostigador"],
+    "tipo": "magia", "coste": 10, "objetivo": "propio",
+    "efectos": [{ "tipo": "invocar", "criatura": "hormiga_invocada", "cantidad": 1 }]
+  },
+  {
+    "id": "aguijonazo", "nombre": { "es": "Aguijonazo", "en": "Sting" },
+    "categorias": ["mago"],
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "envenenado", "cantidad": 2 }]
+  },
+  {
+    "id": "zumbido", "nombre": { "es": "Zumbido", "en": "Buzz" },
+    "categorias": ["mago"],
+    "tipo": "magia", "coste": 10, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "confundido", "cantidad": 1 }]
+  },
+  {
+    "id": "polen", "nombre": { "es": "Polen", "en": "Pollen" },
+    "categorias": ["mago"],
+    "tipo": "magia", "coste": 20, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 1 }]
+  },
+  {
+    "id": "miel", "nombre": { "es": "Miel", "en": "Honey" },
+    "categorias": ["mago"],
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [{ "tipo": "curar", "cantidad": 5, "objetivo": "propio" }]
+  },
+  {
+    "id": "mente_colmena", "nombre": { "es": "Mente colmena", "en": "Hive mind" },
+    "categorias": [],
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [{ "tipo": "invocar", "criatura": "abeja_invocada", "cantidad": 1, "maxActivas": 2 }]
+  },
+  {
+    "id": "jalea_real", "nombre": { "es": "Jalea real", "en": "Royal jelly" },
+    "categorias": [],
+    "tipo": "magia", "coste": 30, "objetivo": "propio",
+    "efectos": [
+      { "tipo": "curar", "cantidad": 8, "objetivo": "propio" },
+      { "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 1 },
+      { "tipo": "quitarEstado", "estados": ["envenenado", "sangrado", "confundido"], "cantidad": 1 }
+    ]
+  },
+  {
+    "id": "saqueo", "nombre": { "es": "Saqueo", "en": "Loot" },
+    "categorias": [],
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 4 }, { "tipo": "quitarConcentracion", "cantidad": 5 }]
+  },
+  {
+    "id": "festin_de_basura", "nombre": { "es": "Festín de basura", "en": "Trash feast" },
+    "categorias": [],
+    "tipo": "magia", "coste": 20, "objetivo": "propio",
+    "efectos": [{ "tipo": "curar", "cantidad": 6, "objetivo": "propio" }, { "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 1 }]
   }
 ]

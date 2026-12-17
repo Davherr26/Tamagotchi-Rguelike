@@ -130,9 +130,9 @@ describe('expedición', () => {
     expect(exp.estadosPendientes).toEqual({});
     const { combate } = Combate.iniciar(data, opts);
     expect(combate.mascota.estados.potenciado).toBe(2);
-    const paloma = data.enemigos.find((e) => e.id === 'paloma')!.atributos.vidaMaxima;
     const enemigo = combate.combatientes.find((c) => c.bando === 'enemigo')!;
-    expect(enemigo.vidaMaxima).toBe(Math.round(paloma * (1 + data.balance.campeon.vida / 100)));
+    const base = data.enemigos.find((e) => e.id === enemigo.defId)!.atributos.vidaMaxima;
+    expect(enemigo.vidaMaxima).toBe(Math.round(base * (1 + data.balance.campeon.vida / 100)));
     expect(enemigo.campeon).toBe(true);
   });
 
@@ -142,15 +142,15 @@ describe('expedición', () => {
     expect(data.objetos.find((o) => o.id === parque.tesoroZona!.objeto)!.especialDeZona).toBe(true);
   });
 
-  it('Miniboss y Jefe tienen más vida y daño que una paloma de combate normal', () => {
-    const def = (id: string) => data.enemigos.find((e) => e.id === id)!.atributos;
-    const normal = def('paloma');
-    for (const tipo of ['miniboss', 'jefe'] as const) {
-      for (const g of parque.combates[tipo]!) for (const id of g.enemigos) {
-        expect(def(id).vidaMaxima).toBeGreaterThan(normal.vidaMaxima);
-        expect(def(id).daño).toBeGreaterThan(normal.daño);
-      }
+  it('cada combate es contra un solo enemigo y sale según su peso (jefe: Abeja reina 70 %, Mapache 30 %)', () => {
+    const veces: Record<string, number> = {};
+    for (let semilla = 0; semilla < 2000; semilla++) {
+      const jefe = crearExpedicion(data, 'el_parque', 'perro', semilla).mapa.find((n) => n.tipo === 'jefe')!;
+      expect(jefe.enemigos).toHaveLength(1);
+      veces[jefe.enemigos[0]] = (veces[jefe.enemigos[0]] ?? 0) + 1;
     }
+    expect(Object.keys(veces).sort()).toEqual(['abeja_reina', 'mapache']);
+    expect(veces.abeja_reina / 2000).toBeCloseTo(0.7, 1);
   });
 
   it(`derrota: pierde el ${data.balance.perdidaDineroDerrota} % del dinero y termina`, () => {
@@ -263,6 +263,21 @@ describe('combate guardado', () => {
       expect(original.resultado).not.toBeNull();
       expect(copia.aGuardado()).toEqual(original.aGuardado());
     }
+  });
+
+  it('un combate con invocaciones en mesa se guarda y sigue igual', () => {
+    const exp = crearExpedicion(data, 'el_parque', 'perro', 7);
+    entrar(exp, nodo(exp, 'c1'));
+    const original = Combate.iniciar(data, { ...empezarCombate(exp), enemigos: ['abeja_reina'] }).combate;
+    jugarAlgo(original);
+    expect(original.invocaciones('enemigo').length).toBeGreaterThan(0);
+    let { vuelta, combate: copia } = cerrarYAbrir(exp, original);
+    expect(vuelta).not.toBeNull();
+    for (let i = 0; i < 400 && !original.resultado; i++) {
+      expect(jugarAlgo(copia)).toEqual(jugarAlgo(original));
+      ({ vuelta, combate: copia } = cerrarYAbrir(vuelta, copia));
+    }
+    expect(copia.aGuardado()).toEqual(original.aGuardado());
   });
 
   it('se guarda al empezar (con los estados pendientes ya gastados) y se borra al terminar', () => {

@@ -11,7 +11,7 @@
     "enemigos": []
   },
   {
-    "_nota": "Ruta principal. Por ahora solo con palomas.",
+    "_nota": "Ruta principal.",
     "id": "el_parque",
     "nombre": {
       "es": "El Parque",
@@ -21,8 +21,13 @@
     "desbloqueadaAlInicio": true,
     "enemigos": [
       "paloma",
-      "miniboss_prueba",
-      "jefe_prueba"
+      "hormiga_obrera",
+      "abeja_enemiga",
+      "ardilla",
+      "perro_callejero",
+      "gato_callejero",
+      "abeja_reina",
+      "mapache"
     ],
     "mapa": {
       "_nota": "Mapa fijo: siempre el mismo. x = columna (de izquierda a derecha), y = franja (0 arriba). siguientes = ids de los nodos a los que lleva (siempre más a la derecha). Lo que sale al azar con la semilla es el contenido: qué grupo de enemigos lleva cada combate, qué evento cada ?, y cuánto dinero da cada tesoro. Valores provisionales: no hay objetos todavía, así que los tesoros dan dinero.",
@@ -208,45 +213,76 @@
         }
       ],
       "combates": {
-        "_nota": "Grupos posibles por tipo de combate; cada nodo elige uno al azar. campeones: los enemigos tienen más vida y daño (porcentajes en data/balance.json → campeon). Miniboss y jefe usan enemigos de prueba hasta que se definan.",
+        "_nota": "Cada combate es contra un solo enemigo. Cada nodo elige uno al azar según su peso (probabilidad relativa: con pesos 70 y 30 sale 70 % y 30 %). campeones: más vida y daño (data/balance.json → campeon).",
         "combate": [
           {
-            "enemigos": [
-              "paloma"
-            ],
+            "enemigo": "paloma",
+            "peso": 25,
             "dinero": 10
           },
           {
-            "enemigos": [
-              "paloma",
-              "paloma"
-            ],
-            "dinero": 18
+            "enemigo": "hormiga_obrera",
+            "peso": 25,
+            "dinero": 10
+          },
+          {
+            "enemigo": "abeja_enemiga",
+            "peso": 25,
+            "dinero": 10
+          },
+          {
+            "enemigo": "ardilla",
+            "peso": 25,
+            "dinero": 10
           }
         ],
         "combate_dificil": [
           {
-            "enemigos": [
-              "paloma",
-              "paloma"
-            ],
+            "enemigo": "paloma",
+            "peso": 25,
+            "campeones": true,
+            "dinero": 30
+          },
+          {
+            "enemigo": "hormiga_obrera",
+            "peso": 25,
+            "campeones": true,
+            "dinero": 30
+          },
+          {
+            "enemigo": "abeja_enemiga",
+            "peso": 25,
+            "campeones": true,
+            "dinero": 30
+          },
+          {
+            "enemigo": "ardilla",
+            "peso": 25,
             "campeones": true,
             "dinero": 30
           }
         ],
         "miniboss": [
           {
-            "enemigos": [
-              "miniboss_prueba"
-            ],
+            "enemigo": "perro_callejero",
+            "peso": 50,
+            "dinero": 35
+          },
+          {
+            "enemigo": "gato_callejero",
+            "peso": 50,
             "dinero": 35
           }
         ],
         "jefe": [
           {
-            "enemigos": [
-              "jefe_prueba"
-            ],
+            "enemigo": "abeja_reina",
+            "peso": 70,
+            "dinero": 60
+          },
+          {
+            "enemigo": "mapache",
+            "peso": 30,
             "dinero": 60
           }
         ]

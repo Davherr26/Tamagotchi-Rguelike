@@ -31,7 +31,7 @@ const carta = (data: GameData, combate: Combate, i: number): Carta =>
 /** Por qué no se puede jugar la carta ahora mismo, o null si se puede. */
 export function motivoBloqueo(combate: Combate, data: GameData, i: number, idioma: Idioma = 'es'): string | null {
   if (combate.resultado) return 'El combate terminó';
-  if (combate.actor.bando !== 'mascota') return 'No es tu turno';
+  if (combate.actor !== combate.mascota) return 'No es tu turno';
   const c = carta(data, combate, i);
   const estado = BLOQUEO[c.tipo];
   if (combate.mascota.estados[estado]) {
@@ -40,6 +40,7 @@ export function motivoBloqueo(combate: Combate, data: GameData, i: number, idiom
   }
   const coste = combate.coste(combate.mascota, c);
   if (coste > combate.mascota.concentracion) return `Falta concentración (cuesta ${coste}, tienes ${combate.mascota.concentracion})`;
+  if (combate.invocacionLlena(combate.mascota, c)) return 'Ya tienes el máximo de invocaciones';
   return null;
 }
 
@@ -75,7 +76,7 @@ export function tocarCriatura(estado: EstadoMano, combate: Combate, data: GameDa
 
 /** Por qué no se puede cambiar la mano ahora, o null si se puede. */
 export function motivoCambioMano(combate: Combate): string | null {
-  if (combate.resultado || combate.actor.bando !== 'mascota') return 'No es tu turno';
+  if (combate.resultado || combate.actor !== combate.mascota) return 'No es tu turno';
   if (combate.cambioManoUsado) return 'Ya cambiaste la mano este turno';
   return null;
 }

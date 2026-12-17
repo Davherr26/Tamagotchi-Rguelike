@@ -101,7 +101,8 @@ Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Ti
 - **Hover (PC):** la carta sube un poco y pasa al frente sin seleccionarse; las vecinas suben y se apartan un poco. Qué carta está bajo el cursor (o el dedo) lo decide su franja en la mano, la del centro más cercano, igual en ambas direcciones; subir o agrandar una carta no cambia la detección.
 - **Seleccionar y jugar:** primer toque selecciona (sube más, se resalta y muestra su descripción completa); tocar otra cambia la selección; tocar un espacio vacío la quita. Segundo toque (o doble clic) la juega.
 - **Arrastrar:** sobre un enemigo lo ataca; las cartas sin objetivo se juegan soltándolas arriba, fuera de la mano; soltada en otro lugar vuelve a la mano.
-- **Objetivo:** con varios enemigos, al seleccionar la carta se resaltan los válidos y tocar uno la juega; con uno solo es automático.
+- **Objetivo:** con invocaciones en mesa, al seleccionar la carta se resaltan los objetivos válidos (el enemigo y sus invocaciones) y tocar uno la juega; con uno solo es automático.
+- **Mazo:** tocar el contador del mazo muestra las cartas que quedan por robar, agrupadas y en orden alfabético (sin revelar el orden real).
 - **Carta no jugable** (falta concentración o la bloquea un estado): se ve apagada; al intentarlo se sacude y muestra el motivo.
 - **Cartas del enemigo:** cada carta que juega sale de él, se agranda en el centro para leerla, aplica su efecto (números y estados flotan sobre las criaturas) y vuelve a él desvaneciéndose. Varias cartas van una tras otra. Tocar la pantalla salta lo que queda.
 - **Criaturas:** siempre visibles la barra de vida delgada, debajo la barra de concentración (mismo ancho, otro color, con su valor actual/máximo) y los íconos de estado. El panel completo (vida exacta, armadura, velocidad, pasivas y estados) sale con hover en PC o con un toque en el celular; tocar fuera lo cierra. En el celular, con una carta que pide objetivo seleccionada, tocar un enemigo lo ataca.
@@ -131,7 +132,7 @@ Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Ti
 - La velocidad puede cambiar durante el combate (cartas y estados); el cambio afecta al orden **desde la ronda siguiente**.
 - La fila de turnos se muestra en pantalla.
 - Los valores del dado se registran en la pantalla de depuración.
-- Combates contra **1 a 3 enemigos** (o más). En combates avanzados los enemigos pueden **invocar súbditos o ayuda**, por lo que hay que elegir objetivo.
+- Cada combate es contra **un solo enemigo**. Algunas cartas **invocan** criaturas que se suman a la pelea (ver Invocaciones).
 - Los enemigos **nunca muestran** lo que harán: el jugador aprende sus patrones por ensayo y error. Solo se ve la dificultad de cada combate con un icono en el mapa.
 
 ### Enemigos
@@ -140,6 +141,17 @@ Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Ti
 - Cada enemigo tiene en `/data` una **lista de prioridades** con condiciones. Al inicio de su turno planea en secreto: revisa la lista en orden y elige la primera carta que se cumpla y que pueda pagar; repite hasta jugar una carta de Ataque o no encontrar ninguna. Al planear **predice los efectos** de las cartas ya elegidas (por ejemplo, tras Bombardeo ya cuenta al jugador como Vulnerable). Empates de prioridad: flujo de azar de combate.
 - Si al jugar su plan un estado le impide una carta (por ejemplo Intimidado), **pierde esa acción**.
 - Después de Intimidado, Confundido o Enredado, el afectado queda **inmune a ese estado 1 ronda** (en `balance.json`).
+- **A quién ataca:** el enemigo elige al azar entre la mascota y sus invocaciones (provisional).
+- Los enemigos también pueden tener **pasivas** (por ejemplo Frenesí o Hurto).
+
+### Invocaciones
+- Las invoca una carta con el efecto `invocar` (data/cartas.json); pueden invocar tanto la mascota como los enemigos. Las criaturas están en `data/invocaciones.json`.
+- Solo juegan **una carta** (su carta de ataque). Su velocidad es la de sus atributos en /data (provisional).
+- Entran a la fila de turnos **desde la ronda siguiente**.
+- **Máximo 2 vivas a la vez por bando** (`maxInvocaciones` en balance.json). Con el máximo en mesa, la carta que invoca **no se puede jugar**.
+- **Objetivo:** atacan primero a las invocaciones rivales y, si no hay, al principal.
+- **Para ganar** basta con derrotar al enemigo principal: las invocaciones no cuentan. Si cae la mascota, se pierde aunque queden sus invocaciones.
+- Las invocaciones muertas desaparecen de la mesa.
 
 ### Estados de combate
 - Solo existen en combate y **desaparecen al terminarlo**.
@@ -204,6 +216,12 @@ Pasivas:
 4. El jugador no está Confundido ni inmune → Aleteo
 5. Si no → Picotazo
 
+Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Hormiga obrera**, **Abeja** y **Ardilla**. **Miniboss**: Perro callejero o Gato callejero (50 % cada uno). **Jefe**: Abeja reina (70 %) o Mapache (30 %). Atributos y prioridades de cada uno en data/enemigos.json.
+- **Ardilla, Frenesí**: +1 de velocidad por ronda desde la ronda 2, hasta +3.
+- **Abeja reina**: invoca Abejas invocadas con Mente colmena.
+- **Mapache, Hurto**: cada vez que el jugador juega una Magia, le quita 5 de concentración. Cuando al jugador no le alcanza la concentración para ninguna Magia de su mano (condición `jugadorSinMagiaJugable`), pasa a Mordisco.
+- Pasivas ya programadas para las mascotas futuras: **Toxina** (cada Envenenado aplica 1 más) y **Colonia** (+1 de daño por cada otro combatiente con Colonia; las invocaciones no cuentan).
+
 ### Mazos y cartas
 - Cada criatura tiene un **mazo original de unas 15 cartas**, intentando que estén niveladas.
 - En una etapa más avanzada, el jugador puede diseñar sus mazos, siempre con cartas **compatibles** con la mascota.
@@ -245,8 +263,8 @@ Pasivas:
 - **Campeón**: el mismo enemigo con más vida y daño (+50 % provisional, en data/balance.json). Se marca con ★.
 - Los estados que dan los eventos se aplican a la mascota **al empezar el próximo combate**.
 - La vida de la mascota se conserva de un combate al siguiente.
-- Provisional hasta que existan los objetos: los combates y los tesoros dan **solo dinero**, y la Tienda aún no vende nada. Miniboss y Jefe de El Parque son enemigos de prueba (palomas con más vida y daño, en data/enemigos.json) hasta que se definan.
-- El mapa (nodos, posiciones y uniones), los grupos de enemigos y el dinero están en data/recorridos.json; los eventos en data/eventos.json.
+- Provisional hasta que existan los objetos: los combates y los tesoros dan **solo dinero**, y la Tienda aún no vende nada.
+- El mapa (nodos, posiciones y uniones), los enemigos de cada tipo de combate con su peso (probabilidad) y el dinero están en data/recorridos.json; los eventos en data/eventos.json.
 
 ## Progresión y economía
 - Entre expediciones solo se conservan **objetos y dinero**.
@@ -292,6 +310,7 @@ Pasivas:
 3. ¿Hay más tipos de carta además de Ataque, Magia y Objeto (por ejemplo, Defensa)?
 4. ¿Qué son exactamente las "cartas de objeto" y cómo funcionan sus sinergias?
 5. ¿Qué es el "presupuesto" del script de valor y cómo se calcula el valor de una carta u objeto?
+6. Mascotas Hormiga y Abeja: sus mazos (8 y 10 cartas) no cumplen las 15 cartas, y varias cartas de la hormiga no comparten categoría con ella. ¿Cómo quedan? Se desbloquean en el hito 10.
 
 ### Mascota y cuidado
 7. Si la Salud llega a 0 fuera de una expedición, ¿es eso la muerte por descuido? ¿Cuánto tiempo real tarda en pasar?
