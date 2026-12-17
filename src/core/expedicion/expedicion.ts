@@ -3,7 +3,7 @@
  * Lógica pura: la escena del mapa y la de combate solo la leen y le avisan de lo que pasa.
  */
 import type { GameData } from '../../data/schemas';
-import type { OpcionesCombate } from '../combat/combat';
+import type { CombateGuardado, OpcionesCombate } from '../combat/combat';
 import { vidaMaximaCon, type Condiciones } from '../casa/cuidados';
 import { crearFlujos, type Rng } from '../rng';
 import { crearMapa, esCombate, esTesoro, type Nodo } from './mapa';
@@ -33,10 +33,10 @@ export interface Expedicion {
   objetos: string[];
   /** Estados de eventos que se aplicarán al empezar el próximo combate. */
   estadosPendientes: Record<string, number>;
-  /** Veces que salió del juego en mitad de un combate empezado o de un resultado de evento negativo. */
-  salidas: number;
-  /** El jugador ya hizo alguna acción en el combate actual: salir ahora cuenta como salida. */
-  combateEmpezado: boolean;
+  /** Combate en curso, guardado tras cada acción (de la mascota o del enemigo) para seguirlo igual al volver. */
+  combate: CombateGuardado | null;
+  /** Ya se mostró la frase burlona por reanudar un combate interrumpido (una vez por expedición). */
+  guinoMostrado: boolean;
   /** Opción elegida en el evento actual, cuyo resultado se está mostrando (hasta pulsar Seguir). */
   resultadoEvento: number | null;
   /** vuelta: volvió a casa conservando lo ganado. */
@@ -74,8 +74,8 @@ export function crearExpedicion(
     dinero: 0,
     objetos: [],
     estadosPendientes: {},
-    salidas: 0,
-    combateEmpezado: false,
+    combate: null,
+    guinoMostrado: false,
     resultadoEvento: null,
     resultado: null,
     rngCombate: flujos.combate,
@@ -99,7 +99,10 @@ export function entrar(exp: Expedicion, destino: Nodo) {
   exp.pendiente = esCombate(t) ? 'combate' : esTesoro(t) ? 'tesoro' : t === 'evento' || t === 'tienda' || t === 'progresion' ? t : null;
 }
 
-/** Opciones para el combate del nodo actual; los estados pendientes se gastan aquí. */
+/**
+ * Opciones para un combate nuevo en el nodo actual; los estados pendientes se gastan aquí, así que hay que
+ * guardar el combate empezado enseguida (CombatScene). Si ya hay uno guardado, se sigue ese.
+ */
 export function empezarCombate(exp: Expedicion): OpcionesCombate {
   const n = nodoActual(exp);
   if (!esCombate(n.tipo)) throw new Error('El nodo actual no es un combate');
@@ -112,7 +115,7 @@ export function empezarCombate(exp: Expedicion): OpcionesCombate {
 export function terminarCombate(exp: Expedicion, data: GameData, resultado: 'victoria' | 'derrota', salud: number) {
   exp.salud = salud;
   exp.pendiente = null;
-  exp.combateEmpezado = false;
+  exp.combate = null;
   if (resultado === 'victoria') exp.dinero += nodoActual(exp).dinero;
   else {
     exp.dinero = Math.round(exp.dinero * (1 - data.balance.perdidaDineroDerrota / 100));
@@ -175,35 +178,4 @@ export function volverACasa(exp: Expedicion) {
 /** Cierra la pantalla de resultado del evento (los efectos ya se aplicaron al elegir). */
 export function cerrarResultadoEvento(exp: Expedicion) {
   exp.resultadoEvento = null;
-}
-
-/** El jugador hizo su primera acción en el combate actual. */
-export function marcarCombateEmpezado(exp: Expedicion) {
-  exp.combateEmpezado = true;
-}
-
-/** Una opción es negativa si quita vida o da un estado negativo. */
-export function opcionNegativa(data: GameData, evento: string | undefined, indice: number): boolean {
-  const opcion = data.eventos.find((e) => e.id === evento)?.opciones[indice];
-  return !!opcion?.efectos.some((ef) => ef.tipo === 'perderVida' || (ef.tipo === 'estado' && data.estados.find((s) => s.id === ef.estado)?.tipo === 'negativo'));
-}
-
-/**
- * Al continuar una expedición guardada: si se salió en mitad de un combate empezado, o en el resultado
- * de un evento con efecto negativo, cuenta una salida. Devuelve qué se detectó.
- */
-export function registrarSalida(exp: Expedicion, data: GameData): 'combate' | 'evento' | null {
-  if (exp.resultado) return null;
-  let motivo: 'combate' | 'evento' | null = null;
-  if (exp.pendiente === 'combate' && exp.combateEmpezado) motivo = 'combate';
-  else if (exp.resultadoEvento !== null && opcionNegativa(data, nodoActual(exp).evento, exp.resultadoEvento)) motivo = 'evento';
-  if (motivo) exp.salidas++;
-  exp.combateEmpezado = false;
-  return motivo;
-}
-
-/** Nivel de penalización según las salidas (null si no hay ninguna). */
-export function penalizacion(exp: Expedicion, data: GameData) {
-  const niveles = data.balance.antiTrampas.niveles;
-  return exp.salidas ? niveles[Math.min(exp.salidas, niveles.length) - 1] : null;
 }

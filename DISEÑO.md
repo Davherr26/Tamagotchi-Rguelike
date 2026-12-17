@@ -253,27 +253,34 @@ Pasivas:
 - Única moneda. Sirve para comprar comida y bebidas, desbloquear objetos para que aparezcan en siguientes expediciones, y comprar cartas, objetos, mascotas únicas y skins.
 
 ## Guardado
-- Guardado mínimo de la expedición (provisional hasta el hito de guardado): se guarda en el dispositivo cada vez que se entra a un nodo, se resuelve uno o termina un combate. Incluye semilla, zona, nodo actual, nodos visitados, dinero, objetos, estado de la mascota y el azar de los combates. El mapa no se guarda: se rehace igual con la semilla. Lleva **número de versión** para poder migrarlo.
-- Al abrir el juego, si hay una expedición a medias, se ofrece **Continuar** o empezar una nueva. Un combate a medias empieza de nuevo desde el principio, con la vida que se tenía al entrar.
-- La **casa** se guarda en otra clave (mascota activa, desbloqueadas, mazos editados, dinero, objetos), también con versión.
-- Al terminar una expedición (vuelta a casa o derrota) se pasan dinero y objetos a la casa y se borra la expedición en un solo paso: primero se guarda la expedición terminada, luego la casa cobrada (que apunta qué expedición cobró) y por último se borra la expedición. Si el juego se cierra a mitad, al abrir se repite el paso sin cobrar dos veces ni perder nada.
-- Abandonar una expedición a medias desde el aviso de Continuar no da recompensas.
+### Menú principal
+- **Continuar**: carga la última partida usada (solo aparece si existe y está bien).
+- **Nueva partida**: el jugador elige la ranura; una ocupada pide confirmar antes de sobrescribirla.
+- **Cargar partida**: muestra las ranuras.
+- **Configuración**: volumen de música y efectos (se guardan; el sonido llegará más adelante), idioma, velocidad de las animaciones (también las del enemigo), reducir animaciones y pantalla completa (solo en PC).
 
-### Anti trampas (salir del juego para repetir)
-- Cuenta como **salida** cerrar el juego:
-  - en mitad de un combate después de hacer **cualquier acción** (jugar carta, cambiar mano o terminar turno);
-  - en la **pantalla de resultado** de un evento (aparece tras elegir, con un botón Seguir), **solo si** la opción tuvo un efecto negativo (quitar vida o dar un estado negativo).
-- El resultado del evento ya está aplicado y guardado: salir no lo deshace. El combate, en cambio, empieza de nuevo.
-- Al continuar se avisa de la salida y del nivel. Niveles por número de salida (en data/balance.json → antiTrampas):
-  1. Aviso, sin penalización.
-  2. Penalización leve (por definir).
-  3. Penalización media (por definir).
-  4. Penalización alta (por definir).
-  5. La mascota **juega sola** los combates (IA genérica: primero magias, luego un ataque al enemigo con menos vida, si no termina el turno). El jugador no puede tocar nada.
-- Las salidas se borran con **cualquier fin o abandono** de la expedición (volver a casa, derrota o empezar una nueva).
-- Por ahora las penalizaciones 2–4 solo se avisan; no tienen efecto hasta que se definan.
-- Solo local.
-- Si el jugador sale en mitad de una pelea, se guarda y ocurre algo especial al volver (easter egg), inspirado en Mewgenics.
+### Ranuras (3)
+- Cada ranura guarda su propia casa y su expedición en curso.
+- En la lista se ve: mascota activa (icono provisional: su color) y nombre, expediciones completadas, zona (la de la expedición en curso o la más avanzada alcanzada), tiempo jugado (solo cuenta con el juego a la vista) y fecha del último guardado.
+- Se puede borrar una ranura, con confirmación.
+- Si una ranura está dañada no rompe el juego: se marca como dañada y se ofrece borrarla.
+- El guardado de antes de las ranuras pasa a la ranura 1 (si está libre).
+
+### Cuándo se guarda
+- Autoguardado en la ranura activa: al entrar a un nodo, al resolver uno, en cada acción de casa y **tras cada acción del combate** (cada carta, cambio de mano o fin de turno, con las acciones del enemigo que vengan detrás), incluido el estado del azar. Cerrar el juego a mitad de turno no permite repetir ni saltarse nada: al volver, el combate sigue exactamente igual.
+- Desde la **pausa** (casa, mapa y combate): seguir, configuración y **Guardar y salir al menú**. En el mapa también se puede abandonar la expedición (sin recompensas, con confirmación).
+- La configuración se guarda aparte, no por ranura.
+- Cada parte (casa, expedición, datos de la ranura) lleva **número de versión** y se migra al cambiar.
+- Al terminar una expedición (vuelta a casa o derrota) se pasan dinero y objetos a la casa y se borra la expedición en un solo paso: primero se guarda la expedición terminada, luego la casa cobrada (que apunta qué expedición cobró) y por último se borra la expedición. Si el juego se cierra a mitad, o falla una escritura, al abrir se repite el paso sin cobrar dos veces ni perder nada.
+
+### Almacenamiento
+- Una sola interfaz de guardado: en la web usa localStorage; en Android (Capacitor) usa Capacitor Preferences, porque el sistema puede borrar el localStorage del WebView. El resto del juego no sabe cuál se usa.
+- Al abrir se lee todo; las escrituras llegan al dispositivo en el mismo orden en que se hacen.
+
+### Salir en mitad de un combate
+- Ya no hay penalizaciones (se quitó el anti trampas): con el guardado exacto, salir no da ninguna ventaja.
+- Guiño sin efecto: la primera vez que se reanuda un combate interrumpido en una expedición, la mascota dice una frase burlona al azar (data/frases.json).
+- Solo se volvería a penalizar si apareciera un momento en el que salir permita saltarse o repetir algo.
 
 ## Plataforma e idioma
 - Web y Android.
@@ -294,5 +301,3 @@ Pasivas:
 10. ¿Cómo se llaman las rutas 2, 3 y 4 y qué las distingue?
 12. Los objetos que llevas a una expedición se pierden si te derrotan: ¿también los que ya tenías antes de entrar, o solo los conseguidos en esa expedición?
 
-### Guardado
-14. ¿Qué pasa en el easter egg al salir en mitad de una pelea?

@@ -18,6 +18,10 @@ export interface Casa {
   mazos: Record<string, EntradaMazo[]>;
   dinero: number;
   objetos: string[];
+  /** Expediciones terminadas (vuelta o derrota). */
+  expediciones: number;
+  /** Zona más avanzada a la que ha ido (orden de data/recorridos.json); null si nunca salió. */
+  zonaMax: string | null;
   /** Semilla de la última expedición cobrada: cobrar dos veces la misma no hace nada. */
   ultimaExpedicion: number | null;
   /** shortcut: el tutorial llega en el hito 11; hasta entonces queda pendiente y se salta. */
@@ -31,7 +35,7 @@ export function crearCasa(data: GameData, mascota: string, ahora: number): Casa 
   const desbloqueadas = mascotasIniciales(data);
   if (!desbloqueadas.includes(mascota)) throw new Error(`La mascota "${mascota}" no se puede elegir al empezar`);
   const cuidados = Object.fromEntries(desbloqueadas.map((id) => [id, cuidadoInicial(data, id, ahora)]));
-  return { mascotaActiva: mascota, desbloqueadas, cuidados, mazos: {}, dinero: 0, objetos: [], ultimaExpedicion: null, tutorialHecho: false };
+  return { mascotaActiva: mascota, desbloqueadas, cuidados, mazos: {}, dinero: 0, objetos: [], expediciones: 0, zonaMax: null, ultimaExpedicion: null, tutorialHecho: false };
 }
 
 /**
@@ -124,5 +128,8 @@ export function cobrarExpedicion(casa: Casa, data: GameData, exp: Expedicion): b
   c.herido = exp.condiciones.herido ?? 0;
   casa.objetos.push(...exp.objetos);
   casa.ultimaExpedicion = exp.semilla;
+  casa.expediciones++;
+  const orden = (id: string | null) => data.recorridos.findIndex((r) => r.id === id);
+  if (orden(exp.ruta) > orden(casa.zonaMax)) casa.zonaMax = exp.ruta;
   return true;
 }

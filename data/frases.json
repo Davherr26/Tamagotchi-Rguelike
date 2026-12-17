@@ -1,0 +1,10 @@
+{
+  "_nota": "Frases de las mascotas. reanudarCombate: la primera vez que se reanuda un combate interrumpido en una expedición, la mascota activa dice una al azar. No tiene ningún efecto.",
+  "reanudarCombate": [
+    { "es": "¿Creías que me iba a olvidar de dónde íbamos?", "en": "Did you think I'd forget where we were?" },
+    { "es": "Ajá. Se te «cayó» el juego justo ahora, ¿no?", "en": "Uh-huh. The game just «crashed» right now, huh?" },
+    { "es": "Las palomas también te estaban esperando.", "en": "The pigeons were waiting for you too." },
+    { "es": "Cerrar no borra nada, ¿eh? Sigo aquí.", "en": "Closing doesn't erase anything, you know. Still here." },
+    { "es": "Bonita siesta. Ahora, ¿seguimos peleando?", "en": "Nice nap. Now, shall we keep fighting?" }
+  ]
+}

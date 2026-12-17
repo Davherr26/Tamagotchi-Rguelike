@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { Combate, type Combatiente, type Evento } from '../core/combat/combat';
 import { describeEffect } from '../core/effects/describe';
-import { accionAutomatica } from '../core/combat/autojuego';
-import { empezarCombate, marcarCombateEmpezado, penalizacion, terminarCombate, type Expedicion } from '../core/expedicion/expedicion';
+import { empezarCombate, terminarCombate, type Expedicion } from '../core/expedicion/expedicion';
 import { guardarExpedicion } from '../core/expedicion/guardado';
 import { crearFlujos } from '../core/rng';
 import {
@@ -12,8 +11,9 @@ import {
 import type { Animaciones, GameData } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
-import { guardarAjustes, leerAjustes, type Ajustes } from '../ui/ajustes';
+import { idiomaActual, leerAjustes, type Ajustes } from '../ui/ajustes';
 import { addButton } from '../ui/button';
+import { mostrarPausa } from '../ui/menus';
 import { addText, COLORS, hexToNumber } from '../ui/text';
 
 type Container = Phaser.GameObjects.Container;
@@ -67,15 +67,11 @@ export class CombatScene extends Phaser.Scene {
   private gameData!: GameData;
   private anim!: Animaciones;
   private idioma: Idioma = 'es';
-  private ajustes: Ajustes = leerAjustes();
+  private ajustes!: Ajustes;
   private combate: Combate | null = null;
   private semilla = 0;
   private numEnemigos = 1;
   private enExpedicion = false;
-  /** Penalización máxima del anti trampas: la mascota juega sola. */
-  private autoJuego = false;
-  private capaAuto: Container | null = null;
-  private timerAuto?: Phaser.Time.TimerEvent;
   private registro: string[] = [];
   private tiradas: string[] = [];
 
@@ -85,7 +81,6 @@ export class CombatScene extends Phaser.Scene {
   private panel: string | null = null;
   private ocupado = false;
   private depuracion = false;
-  private verAjustes = false;
 
   private m!: Medidas;
   private capaUI!: Container;
@@ -111,7 +106,8 @@ export class CombatScene extends Phaser.Scene {
     if (!datos?.seguir) this.combate = null;
     this.gameData = this.registry.get('gameData') as GameData;
     this.anim = this.gameData.animaciones;
-    this.idioma = this.gameData.config.idioma;
+    this.idioma = idiomaActual(this.gameData);
+    this.ajustes = leerAjustes();
   }
 
   create() {
@@ -152,22 +148,61 @@ export class CombatScene extends Phaser.Scene {
     if (this.enExpedicion) {
       const exp = this.registry.get('expedicion') as Expedicion;
       this.semilla = exp.semilla;
+      if (exp.combate) return this.reanudarCombate(exp);
       opciones = empezarCombate(exp);
       this.numEnemigos = opciones.enemigos.length;
-      this.autoJuego = !!penalizacion(exp, this.gameData)?.juegaSola;
     } else {
-      this.autoJuego = false;
       this.semilla = Math.floor(Math.random() * 2 ** 32);
       opciones = { mascota: MASCOTA, enemigos: Array<string>(this.numEnemigos).fill('paloma'), rng: crearFlujos(this.semilla).combate };
     }
     const { combate, eventos } = Combate.iniciar(this.gameData, opciones);
     this.combate = combate;
+    // Empezar ya gasta los estados pendientes y mueve el azar: se guarda enseguida.
+    this.guardarCombate();
     this.registro = [];
     this.tiradas = [];
     this.reconstruir(false);
     // Si un enemigo empieza la ronda, sus cartas se ven antes de que entre la mano.
     for (const v of this.vistas.splice(0)) v.cont.destroy();
     this.trasAccion(eventos);
+  }
+
+  /** Sigue el combate guardado de la expedición exactamente donde se dejó. */
+  private reanudarCombate(exp: Expedicion) {
+    this.combate = Combate.restaurar(this.gameData, exp.combate!, exp.rngCombate);
+    this.numEnemigos = this.combate.combatientes.length - 1;
+    this.registro = [];
+    this.tiradas = [];
+    this.reconstruir(false);
+    if (!exp.guinoMostrado) {
+      // Guiño sin efecto, una vez por expedición: la mascota se burla de la interrupción.
+      exp.guinoMostrado = true;
+      guardarExpedicion(exp);
+      const frases = this.gameData.frases.reanudarCombate;
+      this.decir(t(frases[Math.floor(Math.random() * frases.length)], this.idioma));
+    }
+  }
+
+  /** Bocadillo sobre la mascota durante unos segundos. */
+  private decir(texto: string) {
+    const r = this.m.criaturas.get('mascota');
+    const { fontSize: f, margin: m, width: W } = this.m.l;
+    const x = r ? r.centerX : W / 2;
+    const y = r ? r.y - m / 2 : m * 6;
+    const txt = addText(this, 0, 0, texto, { size: f * 0.9, wrapWidth: Math.min(W - m * 2, f * 16) }).setOrigin(0.5, 1).setAlign('center');
+    const caja = this.add.rectangle(0, 0, txt.width + m, txt.height + m / 1.5, 0xffffff, 0.95).setOrigin(0.5, 1).setStrokeStyle(2, ACENTO);
+    txt.setColor('#1b1c22').setY(-m / 3);
+    const cx = Phaser.Math.Clamp(x, caja.width / 2 + m / 2, W - caja.width / 2 - m / 2);
+    const globo = this.add.container(cx, Math.max(caja.height + m / 2, y), [caja, txt]).setDepth(Z.tooltip + 1);
+    this.time.delayedCall(4500, () => this.tweens.add({ targets: globo, alpha: 0, duration: 400, onComplete: () => globo.destroy() }));
+  }
+
+  /** Guarda el combate de la expedición tras cada acción (las del enemigo van dentro), con su azar. */
+  private guardarCombate() {
+    const exp = this.registry.get('expedicion') as Expedicion | undefined;
+    if (!this.enExpedicion || !exp || exp.pendiente !== 'combate' || !this.combate) return;
+    exp.combate = this.combate.aGuardado();
+    guardarExpedicion(exp);
   }
 
   /** Rehace todo para el tamaño de pantalla actual. Con `desdeMazo`, la mano entra volando desde el mazo. */
@@ -193,37 +228,6 @@ export class CombatScene extends Phaser.Scene {
     this.crearZonaMano();
     this.mostrarTooltip();
     this.mostrarPanel();
-    this.capaAuto?.destroy();
-    this.capaAuto = null;
-    if (this.autoJuego) {
-      // Tapa la mesa: el jugador no puede tocar nada (saltar animaciones sí, que va por encima).
-      const { width: W, height: H, fontSize: f, margin: m } = this.m.l;
-      const aviso = addText(this, W / 2, m * 3 + f * 2, 'Tu mascota juega sola (penalización por salir del juego)', { size: f * 0.9, bold: true, color: COLORS.error, wrapWidth: W - m * 2 }).setOrigin(0.5, 0).setAlign('center');
-      this.capaAuto = this.add.container(0, 0, [this.add.rectangle(0, 0, W, H, 0x000000, 0.001).setOrigin(0).setInteractive(), aviso]).setDepth(Z.tooltip - 1);
-    }
-    this.programarAuto();
-  }
-
-  /** Con el juego automático, la mascota hace su siguiente acción cuando la mesa queda libre. */
-  private programarAuto() {
-    this.timerAuto?.remove();
-    const c = this.combate;
-    if (!this.autoJuego || !c || c.resultado) return;
-    this.timerAuto = this.time.delayedCall(this.duracion('jugar') + 400, () => {
-      if (this.ocupado || c.resultado || c.actor.bando !== 'mascota') return this.programarAuto();
-      const a = accionAutomatica(c, this.gameData);
-      if (a.tipo === 'jugar') this.jugar(a.indice, a.objetivo);
-      else this.terminarTurno();
-      this.programarAuto();
-    });
-  }
-
-  /** La primera acción del jugador en un combate de expedición: salir desde ahora cuenta como salida. */
-  private marcarAccion() {
-    const exp = this.registry.get('expedicion') as Expedicion | undefined;
-    if (!this.enExpedicion || !exp || exp.combateEmpezado || exp.pendiente !== 'combate') return;
-    marcarCombateEmpezado(exp);
-    guardarExpedicion(exp);
   }
 
   private medir() {
@@ -504,10 +508,8 @@ export class CombatScene extends Phaser.Scene {
 
   private tocarVacio() {
     if (this.ocupado) return;
-    let cambio = false;
-    if (this.panel) { this.panel = null; this.mostrarPanel(); cambio = true; }
-    if (this.estado.seleccion !== null) { this.seleccionar(null); cambio = true; }
-    if (!cambio && this.verAjustes) { this.verAjustes = false; this.refrescarUI(); }
+    if (this.panel) { this.panel = null; this.mostrarPanel(); }
+    if (this.estado.seleccion !== null) this.seleccionar(null);
   }
 
   private ejecutar(accion: Accion, v?: VistaCarta, porMouse = false): void {
@@ -548,7 +550,7 @@ export class CombatScene extends Phaser.Scene {
     } catch (e) {
       return this.ejecutar({ tipo: 'rechazar', indice: i, motivo: e instanceof Error ? e.message : String(e) });
     }
-    this.marcarAccion();
+    this.guardarCombate();
     const [v] = this.vistas.splice(i, 1);
     this.estado.seleccion = null;
     this.hover = null;
@@ -569,7 +571,7 @@ export class CombatScene extends Phaser.Scene {
     const motivo = motivoCambioMano(this.combate!);
     if (motivo) return this.avisar(motivo);
     const eventos = this.combate!.cambiarMano();
-    this.marcarAccion();
+    this.guardarCombate();
     for (const v of this.vistas.splice(0)) this.volarYQuitar(v, this.m.mazo.centerX, this.m.mazo.centerY, 'cambiarMano');
     this.estado.seleccion = null;
     this.hover = null;
@@ -596,7 +598,7 @@ export class CombatScene extends Phaser.Scene {
     } catch (e) {
       return this.avisar(e instanceof Error ? e.message : String(e));
     }
-    this.marcarAccion();
+    this.guardarCombate();
     this.estado.seleccion = null;
     this.mostrarTooltip();
     this.trasAccion(eventos);
@@ -625,7 +627,6 @@ export class CombatScene extends Phaser.Scene {
       this.ocupado = false;
       this.sincronizarMano(true);
       this.refrescarUI();
-      this.programarAuto();
     };
     const ce = this.anim.cartaEnemiga;
     if (pasos.length === 0 || this.duracion(ce.mostrar) === 0) return terminar();
@@ -822,8 +823,12 @@ export class CombatScene extends Phaser.Scene {
         this.registry.set('volver', { escena: 'Combate', datos: { expedicion: this.enExpedicion, seguir: true } });
         this.scene.start('DataDebug');
       }],
-      ['Depuración', () => { this.depuracion = !this.depuracion; this.verAjustes = false; this.refrescarUI(); }],
-      ['Ajustes', () => { this.verAjustes = !this.verAjustes; this.depuracion = false; this.refrescarUI(); }],
+      ['Depuración', () => { this.depuracion = !this.depuracion; this.refrescarUI(); }],
+      ['Pausa', () => mostrarPausa(this, () => this.guardarCombate(), () => {
+        this.ajustes = leerAjustes();
+        this.idioma = idiomaActual(this.gameData);
+        this.reconstruir(false);
+      })],
     ] as const) {
       const b = addButton(this, 0, m, label, f * 0.8, fn);
       b.x = bx - b.width / 2;
@@ -837,7 +842,6 @@ export class CombatScene extends Phaser.Scene {
     this.dibujarCriaturas(y);
     this.dibujarFilaBotones();
     if (this.depuracion) this.dibujarDepuracion(y);
-    if (this.verAjustes) this.dibujarAjustes(y);
     if (c.resultado) this.dibujarFin();
   }
 
@@ -1093,38 +1097,6 @@ export class CombatScene extends Phaser.Scene {
     const texto = addText(this, x + m / 2, y, [...lineas, ...this.registro.slice(-cabe)].join('\n'), { size: s, wrapWidth: w - m });
     texto.setCrop(0, 0, w, abajo - y - m / 4);
     panel.add(texto);
-  }
-
-  private dibujarAjustes(arriba: number) {
-    const { l } = this.m;
-    const { margin: m, fontSize: f, width: W } = l;
-    const w = Math.min(W - m * 2, f * 20);
-    const x = W - m - w;
-    const panel = this.add.container(0, 0).setDepth(Z.depuracion);
-    this.capaOverlay = panel;
-    const s = f * 0.85;
-    const a = this.ajustes;
-    const cambiar = (cambio: Partial<Ajustes>) => {
-      Object.assign(this.ajustes, cambio);
-      guardarAjustes(this.ajustes);
-      this.refrescarUI();
-    };
-    const fondo = this.add.rectangle(x, arriba, w, 10, 0x14151b, 0.97).setOrigin(0).setStrokeStyle(1, 0x555a70).setInteractive();
-    panel.add(fondo);
-    let y = arriba + m / 2;
-    for (const [etiqueta, valor, fn] of [
-      ['Reducir animaciones', a.reducirAnimaciones ? 'Sí' : 'No', () => cambiar({ reducirAnimaciones: !a.reducirAnimaciones })],
-      ['Velocidad de animación', a.velocidad === 'rapida' ? 'Rápida' : 'Normal', () => cambiar({ velocidad: a.velocidad === 'rapida' ? 'normal' : 'rapida' })],
-    ] as const) {
-      const txt = addText(this, x + m / 2, y, etiqueta, { size: s });
-      const b = addButton(this, 0, y, valor, s, fn);
-      b.x = x + w - m / 2 - b.width / 2;
-      txt.y = y + (b.height - txt.height) / 2;
-      panel.add([txt, b]);
-      y += b.height + m / 2;
-    }
-    fondo.height = y - arriba;
-    fondo.setSize(w, fondo.height);
   }
 
   private dibujarFin() {

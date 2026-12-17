@@ -1,6 +1,7 @@
+import { idiomaActual } from '../ui/ajustes';
 import Phaser from 'phaser';
 import {
-  abrirTesoro, cerrarResultadoEvento, penalizacion, registrarSalida, elegirOpcion, entrar, nodo, nodoActual, nodosDisponibles, salirTienda, volverACasa,
+  abrirTesoro, cerrarResultadoEvento, elegirOpcion, entrar, nodo, nodoActual, nodosDisponibles, salirTienda, volverACasa,
   type Expedicion,
 } from '../core/expedicion/expedicion';
 import { borrarExpedicionGuardada, guardarExpedicion, leerExpedicionGuardada } from '../core/expedicion/guardado';
@@ -11,6 +12,7 @@ import type { GameData, TipoNodo } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
+import { confirmar, mostrarPausa } from '../ui/menus';
 import { addText, COLORS, hexToNumber } from '../ui/text';
 
 const ACENTO = hexToNumber(COLORS.accent);
@@ -39,27 +41,22 @@ export class MapaScene extends Phaser.Scene {
 
   init() {
     this.gameData = this.registry.get('gameData') as GameData;
-    this.idioma = this.gameData.config.idioma;
+    this.idioma = idiomaActual(this.gameData);
   }
 
   create() {
     const onResize = () => this.scene.restart();
     this.scale.on('resize', onResize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', onResize));
-    let exp = this.registry.get('expedicion') as Expedicion | undefined;
+    const exp = (this.registry.get('expedicion') as Expedicion | undefined) ?? leerExpedicionGuardada(this.gameData);
     if (!exp) {
-      // Al abrir el juego: si hay una expedición guardada, se ofrece continuarla.
-      const guardada = leerExpedicionGuardada(this.gameData);
-      if (guardada) {
-        this.mostrarInicio(guardada, registrarSalida(guardada, this.gameData));
-        return;
-      }
       // Sin expedición: se sale desde casa.
       this.scene.start('Casa');
       return;
     }
+    this.registry.set('expedicion', exp);
     this.exp = exp;
-    // Un combate a medias (tras ver Datos o al continuar) se retoma desde el principio.
+    // Un combate a medias sigue exactamente donde se dejó (está guardado con la expedición).
     if (exp.pendiente === 'combate') {
       guardarExpedicion(exp);
       this.scene.start('Combate', { expedicion: true });
@@ -78,20 +75,6 @@ export class MapaScene extends Phaser.Scene {
     this.dibujar();
   }
 
-  private mostrarInicio(guardada: Expedicion, salida: 'combate' | 'evento' | null) {
-    this.l = computeLayout(this.scale.width, this.scale.height);
-    const ruta = this.gameData.recorridos.find((r) => r.id === guardada.ruta)!;
-    let texto = `Tienes una expedición a medias en ${t(ruta.nombre, this.idioma)}.\nVida ${guardada.salud}/${guardada.vidaMaxima} · Dinero ${guardada.dinero}`;
-    if (salida) {
-      texto += `\n\n⚠ Saliste del juego ${salida === 'combate' ? 'en mitad de un combate' : 'tras un resultado negativo de un evento'}. `
-        + `Salidas en esta expedición: ${guardada.salidas}.\n${t(penalizacion(guardada, this.gameData)!.nombre, this.idioma)}.`;
-    }
-    this.dialogo('Expedición guardada', texto, [
-      { texto: 'Continuar', accion: () => { this.registry.set('expedicion', guardada); this.scene.restart(); } },
-      { texto: 'Abandonarla y volver a casa (se pierde lo ganado)', accion: () => { borrarExpedicionGuardada(); this.scene.start('Casa'); } },
-    ], this.l.fontSize * 24);
-  }
-
   private dibujar() {
     // Terminada: se cobra en casa y se borra (una sola vez aunque se redibuje). Si no, se guarda.
     if (this.exp.resultado) terminarExpedicion(this.exp, this.registry.get('casa') as Casa, this.gameData);
@@ -107,6 +90,18 @@ export class MapaScene extends Phaser.Scene {
     else if (p === 'tesoro') this.mostrarTesoro();
     else if (p === 'tienda') this.mostrarTienda();
     else if (p === 'progresion') this.mostrarProgresion();
+  }
+
+  private mostrarPausa() {
+    const extra = this.exp.resultado ? [] : [{
+      texto: 'Abandonar la expedición', peligro: true,
+      accion: () => confirmar(this, 'Abandonar la expedición', 'Vuelves a casa sin nada de lo ganado en esta expedición.', 'Abandonar', () => {
+        borrarExpedicionGuardada();
+        this.registry.remove('expedicion');
+        this.scene.start('Casa');
+      }),
+    }];
+    mostrarPausa(this, () => (this.exp.resultado ? undefined : guardarExpedicion(this.exp)), () => this.scene.restart(), extra);
   }
 
   private tipo(id: TipoNodo) {
@@ -128,6 +123,8 @@ export class MapaScene extends Phaser.Scene {
     datos.x = W - m - datos.width / 2;
     const leyenda = addButton(this, 0, m, 'Leyenda', f * 0.8, () => this.mostrarLeyenda());
     leyenda.x = datos.x - datos.width / 2 - m / 2 - leyenda.width / 2;
+    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => this.mostrarPausa());
+    pausa.x = leyenda.x - leyenda.width / 2 - m / 2 - pausa.width / 2;
     let linea = `Vida ${exp.salud}/${exp.vidaMaxima} · Dinero ${exp.dinero}`;
     if (exp.objetos.length) linea += ` · Objetos ${exp.objetos.length}`;
     const conds = Object.entries(exp.condiciones).map(([id, n]) => {
@@ -135,13 +132,11 @@ export class MapaScene extends Phaser.Scene {
       return `${t(c.nombre, this.idioma)}${c.maxNiveles > 1 ? ` ${n}` : ''}`;
     });
     if (conds.length) linea += ` · ${conds.join(', ')}`;
-    const pena = penalizacion(exp, this.gameData);
-    if (pena) linea += ` · Salidas ${exp.salidas}: ${t(pena.nombre, this.idioma)}`;
     const pendientes = Object.entries(exp.estadosPendientes);
     if (pendientes.length) linea += ` · Próximo combate: ${pendientes.map(([id, n]) => `${this.nombreEstado(id)} ${n}`).join(', ')}`;
     const estado = addText(this, m, titulo.y + titulo.height + 4, linea, { size: f * 0.9, wrapWidth: W - m * 2 });
     const alto = estado.y + estado.height + m / 2;
-    barra.add([this.add.rectangle(0, 0, W, alto, COLORS.background, 0.96).setOrigin(0).setInteractive(), titulo, leyenda, datos, estado]);
+    barra.add([this.add.rectangle(0, 0, W, alto, COLORS.background, 0.96).setOrigin(0).setInteractive(), titulo, pausa, leyenda, datos, estado]);
     barra.add(this.add.rectangle(0, alto - 1, W, 1, 0x444859).setOrigin(0));
     fijar(barra);
     return alto;
@@ -267,7 +262,7 @@ export class MapaScene extends Phaser.Scene {
     })));
   }
 
-  /** Tras elegir: qué pasó. Cerrar el juego aquí con un resultado negativo cuenta como salida. */
+  /** Tras elegir: qué pasó (ya está aplicado y guardado). */
   private mostrarResultadoEvento() {
     const evento = this.gameData.eventos.find((e) => e.id === nodoActual(this.exp).evento)!;
     const opcion = evento.opciones[this.exp.resultadoEvento!];

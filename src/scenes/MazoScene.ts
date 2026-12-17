@@ -1,3 +1,4 @@
+import { idiomaActual } from '../ui/ajustes';
 import type Phaser from 'phaser';
 import {
   cambiarCopias, cartasDisponibles, mazoDe, mazoValido, motivoCopias, restaurarMazo, totalMazo, type Casa,
@@ -25,7 +26,7 @@ export class MazoScene extends ScrollScene {
 
   init() {
     this.gameData = this.registry.get('gameData') as GameData;
-    this.idioma = this.gameData.config.idioma;
+    this.idioma = idiomaActual(this.gameData);
     this.casa = this.registry.get('casa') as Casa;
   }
 

@@ -7,26 +7,35 @@ import { aGuardadoCasa, desdeGuardadoCasa, guardarCasa, leerCasa, terminarExpedi
 import { Combate } from '../src/core/combat/combat';
 import { crearExpedicion, empezarCombate, entrar, nodo, terminarCombate, volverACasa } from '../src/core/expedicion/expedicion';
 import { aGuardado, desdeGuardado, guardarExpedicion, leerExpedicionGuardada } from '../src/core/expedicion/guardado';
+import { destinoMemoria, esperarEscrituras, iniciarAlmacen } from '../src/core/guardado/almacen';
+import { usarRanura } from '../src/core/guardado/ranuras';
 import { realData } from './helpers';
 
 const data = realData();
 
-/** localStorage de mentira para las pruebas (en Node no existe). */
-class Almacen {
-  datos = new Map<string, string>();
-  fallarAlGuardar: string | null = null;
-  getItem(k: string) { return this.datos.get(k) ?? null; }
-  setItem(k: string, v: string) {
-    if (k === this.fallarAlGuardar) throw new Error('sin espacio');
-    this.datos.set(k, v);
-  }
-  removeItem(k: string) { this.datos.delete(k); }
-}
-let almacen: Almacen;
-beforeEach(() => {
-  almacen = new Almacen();
-  (globalThis as { localStorage?: unknown }).localStorage = almacen;
+/** Dispositivo en memoria que puede fallar al escribir una clave. */
+let dispositivo: ReturnType<typeof destinoMemoria>;
+let fallarAlGuardar: string | null = null;
+const destino = () => ({
+  ...dispositivo,
+  async escribir(k: string, v: string) {
+    if (k === fallarAlGuardar) throw new Error('sin espacio');
+    return dispositivo.escribir(k, v);
+  },
 });
+beforeEach(async () => {
+  dispositivo = destinoMemoria();
+  fallarAlGuardar = null;
+  await iniciarAlmacen(destino());
+  usarRanura(1);
+});
+/** Cierra y abre el juego: lo que quedó en el dispositivo es lo único que sobrevive. */
+async function reabrir() {
+  await esperarEscrituras();
+  fallarAlGuardar = null;
+  await iniciarAlmacen(destino());
+  usarRanura(1);
+}
 
 describe('casa', () => {
   it('se empieza con una de las tres mascotas iniciales y las tres quedan desbloqueadas', () => {
@@ -116,7 +125,7 @@ describe('guardado de la casa', () => {
     cambiarCopias(casa, data, 'gato', 'bufido', -1);
     casa.dinero = 33;
     const g = JSON.parse(JSON.stringify(aGuardadoCasa(casa)));
-    expect(g.version).toBe(2);
+    expect(g.version).toBe(3);
     expect(desdeGuardadoCasa(data, g)).toEqual(casa);
     const roto = { ...g, mascotaActiva: 'dragon', desbloqueadas: [...g.desbloqueadas, 'dragon'], mazos: { gato: [{ carta: 'no_existe', copias: 1 }] } };
     expect(desdeGuardadoCasa(data, roto)).toMatchObject({ mascotaActiva: 'perro', desbloqueadas: ['perro', 'hamster', 'gato'], mazos: {}, dinero: 33 });
@@ -124,14 +133,15 @@ describe('guardado de la casa', () => {
     expect(desdeGuardadoCasa(data, 'basura')).toBeNull();
   });
 
-  it('casa y expedición van en claves distintas', () => {
+  it('casa y expedición van en claves distintas de la ranura activa', async () => {
     const casa = crearCasa(data, 'perro', 0);
     guardarCasa(casa);
     guardarExpedicion(crearExpedicion(data, 'el_parque', 'perro', 9));
-    expect([...almacen.datos.keys()].sort()).toEqual(['casa', 'expedicion']);
+    await esperarEscrituras();
+    expect(Object.keys(dispositivo.datos).sort()).toEqual(['r1.casa', 'r1.expedicion', 'r1.meta', 'ultimaRanura']);
   });
 
-  it('terminar la expedición cobra y la borra; si el juego se cierra a mitad no duplica ni pierde nada', () => {
+  it('terminar la expedición cobra y la borra; si el juego se cierra a mitad no duplica ni pierde nada', async () => {
     const casa = crearCasa(data, 'perro', 0);
     guardarCasa(casa);
     const exp = crearExpedicion(data, 'el_parque', 'perro', 9);
@@ -155,11 +165,15 @@ describe('guardado de la casa', () => {
     exp2.dinero = 7;
     exp2.pendiente = 'progresion';
     volverACasa(exp2);
-    almacen.fallarAlGuardar = 'casa';
+    await reabrir();
+    fallarAlGuardar = 'r1.casa';
     terminarExpedicion(exp2, leerCasa(data)!, data);
+    await reabrir();
+    // En el dispositivo quedó la casa de antes y la expedición sin borrar.
+    expect(leerCasa(data)!.dinero).toBe(50);
     expect(leerExpedicionGuardada(data)?.resultado).toBe('vuelta');
-    almacen.fallarAlGuardar = null;
     terminarExpedicion(leerExpedicionGuardada(data)!, leerCasa(data)!, data);
+    await reabrir();
     expect(leerCasa(data)!.dinero).toBe(57);
     expect(leerExpedicionGuardada(data)).toBeNull();
   });

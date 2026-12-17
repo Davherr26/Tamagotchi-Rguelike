@@ -8,10 +8,11 @@ import type { Expedicion } from '../expedicion/expedicion';
 import { borrarExpedicionGuardada, guardarExpedicion } from '../expedicion/guardado';
 import { cobrarExpedicion, type Casa } from './casa';
 import { cuidadoInicial } from './cuidados';
+import { escribir, leer } from '../guardado/almacen';
+import { clave, tocarRanura } from '../guardado/ranuras';
 
-/** 2: añade los cuidados (necesidades, vida y heridas de cada mascota). */
-export const VERSION_CASA = 2;
-const CLAVE = 'casa';
+/** 2: añade los cuidados (necesidades, vida y heridas de cada mascota). 3: expediciones terminadas y zona máxima. */
+export const VERSION_CASA = 3;
 
 const entradaSchema = z.object({ carta: z.string(), copias: z.number().int().positive() });
 const nivel = z.number().min(0).max(100);
@@ -22,8 +23,10 @@ const cuidadoSchema = z.object({
   actualizado: z.number(),
 });
 const guardadoSchema = z.object({
-  // La versión 1 se migra: sus mascotas empiezan con los cuidados llenos.
-  version: z.union([z.literal(1), z.literal(VERSION_CASA)]),
+  // Las versiones anteriores se migran: cuidados llenos, 0 expediciones, sin zona.
+  version: z.union([z.literal(1), z.literal(2), z.literal(VERSION_CASA)]),
+  expediciones: z.number().int().min(0).default(0),
+  zonaMax: z.string().nullable().default(null),
   cuidados: z.record(z.string(), cuidadoSchema).default({}),
   mascotaActiva: z.string(),
   desbloqueadas: z.array(z.string()).min(1),
@@ -60,23 +63,21 @@ export function desdeGuardadoCasa(data: GameData, crudo: unknown, ahora = Date.n
     c.vida = Math.min(c.vida, data.mascotas.find((m) => m.id === id)!.atributos.vidaMaxima);
     c.herido = Math.min(c.herido, data.cuidados.condiciones.find((x) => x.id === 'herido')!.maxNiveles);
   }
+  if (casa.zonaMax && !data.recorridos.some((r) => r.id === casa.zonaMax)) casa.zonaMax = null;
   casa.objetos = casa.objetos.filter((id) => data.objetos.some((o) => o.id === id));
   return casa;
 }
 
-/** Devuelve false si no se pudo guardar (modo privado, sin espacio…). */
-export function guardarCasa(casa: Casa): boolean {
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(aGuardadoCasa(casa)));
-    return true;
-  } catch {
-    return false;
-  }
+/** Guarda la casa en la ranura activa. */
+export function guardarCasa(casa: Casa) {
+  escribir(clave('casa'), JSON.stringify(aGuardadoCasa(casa)));
+  tocarRanura();
 }
 
+/** Casa de la ranura activa; null si no hay o está dañada. */
 export function leerCasa(data: GameData): Casa | null {
   try {
-    const texto = localStorage.getItem(CLAVE);
+    const texto = leer(clave('casa'));
     return texto ? desdeGuardadoCasa(data, JSON.parse(texto)) : null;
   } catch {
     return null;
@@ -91,5 +92,7 @@ export function leerCasa(data: GameData): Casa | null {
 export function terminarExpedicion(exp: Expedicion, casa: Casa, data: GameData) {
   guardarExpedicion(exp);
   cobrarExpedicion(casa, data, exp);
-  if (guardarCasa(casa)) borrarExpedicionGuardada();
+  guardarCasa(casa);
+  // Si la casa no llegó al dispositivo, el almacén no borra (almacen.ts): al abrir se repite sin duplicar.
+  borrarExpedicionGuardada();
 }

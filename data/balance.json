@@ -15,42 +15,6 @@
     "vida": 50,
     "dano": 50
   },
-  "antiTrampas": {
-    "_nota": "Salidas: cerrar el juego en mitad de un combate tras hacer cualquier acción, o en la pantalla de resultado de un evento cuya opción tuvo un efecto negativo. La salida N usa el nivel N (desde la última, se queda en el último). Se reinicia con cada expedición (al volver a casa, ser derrotada o abandonarla). Penalizaciones 2–4 por definir: por ahora solo se avisa. juegaSola: la mascota juega sola los combates.",
-    "niveles": [
-      {
-        "nombre": {
-          "es": "Aviso: sin penalización",
-          "en": "Warning: no penalty"
-        }
-      },
-      {
-        "nombre": {
-          "es": "Penalización leve (por definir)",
-          "en": "Light penalty (to be defined)"
-        }
-      },
-      {
-        "nombre": {
-          "es": "Penalización media (por definir)",
-          "en": "Medium penalty (to be defined)"
-        }
-      },
-      {
-        "nombre": {
-          "es": "Penalización alta (por definir)",
-          "en": "High penalty (to be defined)"
-        }
-      },
-      {
-        "nombre": {
-          "es": "Tu mascota juega sola los combates",
-          "en": "Your pet plays combats on its own"
-        },
-        "juegaSola": true
-      }
-    ]
-  },
   "estados": {
     "debilitado": {
       "dano": -25

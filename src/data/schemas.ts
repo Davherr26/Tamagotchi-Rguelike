@@ -45,7 +45,6 @@ export const balanceSchema = obj({
   /** % extra de vida y de daño de los enemigos campeones. */
   campeon: obj({ vida: z.number().min(0), dano: z.number().min(0) }),
   /** Niveles de penalización por salir del juego en mitad de un combate o evento. */
-  antiTrampas: obj({ niveles: z.array(obj({ nombre: textoSchema, juegaSola: z.boolean().default(false) })).min(1) }),
   /** Números de cada estado (los que no aparecen no tienen modificadores). */
   estados: z.record(idSchema, obj({
     dano: z.number().optional(), recibido: z.number().optional(), armadura: z.number().optional(),
@@ -332,6 +331,7 @@ export const ARCHIVOS = {
   eventos: { archivo: 'eventos.json', schema: z.array(eventoSchema) },
   nodos: { archivo: 'nodos.json', schema: z.array(nodoTipoSchema) },
   cuidados: { archivo: 'cuidados.json', schema: cuidadosSchema },
+  frases: { archivo: 'frases.json', schema: obj({ reanudarCombate: z.array(textoSchema).min(1) }) },
   desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
   animaciones: { archivo: 'animaciones.json', schema: animacionesSchema },
 } as const;

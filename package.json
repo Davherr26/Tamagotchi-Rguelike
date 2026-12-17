@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/preferences": "^7.0.4",
     "phaser": "^3.90.0",
     "zod": "^4.0.0"
   },

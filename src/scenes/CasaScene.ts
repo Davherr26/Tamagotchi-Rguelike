@@ -1,3 +1,4 @@
+import { idiomaActual } from '../ui/ajustes';
 import Phaser from 'phaser';
 import {
   cambiarMascota, crearCasa, cuidadoActivo, mascotasIniciales, mazoDe, mazoValido, puedeSalir, salidaDeCasa, totalMazo, type Casa,
@@ -10,6 +11,8 @@ import { NECESIDADES, type GameData, type Necesidad } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
+import { mostrarPausa } from '../ui/menus';
+import { ranuraActiva } from '../core/guardado/ranuras';
 import { addText, COLORS, hexToNumber } from '../ui/text';
 
 const NOMBRE_NECESIDAD: Record<Necesidad, string> = { hambre: 'Hambre', higiene: 'Higiene', sueno: 'Sueño', felicidad: 'Felicidad' };
@@ -31,7 +34,7 @@ export class CasaScene extends Phaser.Scene {
 
   init() {
     this.gameData = this.registry.get('gameData') as GameData;
-    this.idioma = this.gameData.config.idioma;
+    this.idioma = idiomaActual(this.gameData);
     this.panelAbierto = false;
   }
 
@@ -41,6 +44,10 @@ export class CasaScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off('resize', onResize));
     this.l = computeLayout(this.scale.width, this.scale.height);
 
+    if (!ranuraActiva()) {
+      this.scene.start('Menu');
+      return;
+    }
     this.casa = (this.registry.get('casa') as Casa | undefined) ?? leerCasa(this.gameData);
     if (!this.casa) return this.mostrarNuevaPartida();
     this.registry.set('casa', this.casa);
@@ -78,6 +85,8 @@ export class CasaScene extends Phaser.Scene {
       this.scene.start('DataDebug');
     });
     datos.x = W - m - datos.width / 2;
+    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => mostrarPausa(this, () => guardarCasa(casa), () => this.scene.restart()));
+    pausa.x = datos.x - datos.width / 2 - m / 2 - pausa.width / 2;
     addText(this, m, m + f * 2.2, `Dinero ${casa.dinero}`, { size: f });
 
     const horizontal = W > H;
@@ -150,7 +159,7 @@ export class CasaScene extends Phaser.Scene {
     if (aviso) addText(this, x0 + colW / 2, y, aviso, { size: f * 0.8, color: COLORS.error, wrapWidth: colW }).setOrigin(0.5, 0).setAlign('center');
 
     // Las necesidades bajan con el tiempo: se redibuja cada minuto si no hay un panel abierto.
-    this.time.addEvent({ delay: 60_000, loop: true, callback: () => { if (!this.panelAbierto) this.scene.restart(); } });
+    this.time.addEvent({ delay: 60_000, loop: true, callback: () => { if (!this.panelAbierto && !this.children.list.some((o) => (o as Phaser.GameObjects.Container).depth >= 10_000)) this.scene.restart(); } });
   }
 
   private salir(ruta: string) {

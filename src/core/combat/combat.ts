@@ -86,6 +86,21 @@ export interface OpcionesCombate {
   rng: Rng;
 }
 
+/** Todo lo que hace falta para seguir un combate exactamente donde se dejó (el azar va aparte). */
+export interface CombateGuardado {
+  mascota: string;
+  combatientes: Combatiente[];
+  mazo: Mazo;
+  tamanoMano: number;
+  ronda: number;
+  orden: string[];
+  turno: number;
+  resultado: 'victoria' | 'derrota' | null;
+  accionesTurno: number;
+  cambioManoUsado: boolean;
+  bloqueaNegativo: boolean;
+}
+
 export class Combate {
   combatientes: Combatiente[] = [];
   mazo: Mazo;
@@ -145,6 +160,38 @@ export class Combate {
     }
     this.mazo = crearMazo((opts.mazo ?? mascota.mazo).flatMap((e) => Array<string>(e.copias).fill(e.carta)), rng);
     this.tamanoMano = data.balance.cartasEnMano;
+  }
+
+  /** Foto del combate para guardarlo. El generador de azar se guarda con la expedición (es el mismo). */
+  aGuardado(): CombateGuardado {
+    return structuredClone({
+      mascota: this.defMascota.id,
+      combatientes: this.combatientes,
+      mazo: this.mazo,
+      tamanoMano: this.tamanoMano,
+      ronda: this.ronda,
+      orden: this.orden,
+      turno: this.turno,
+      resultado: this.resultado,
+      accionesTurno: this.accionesTurno,
+      cambioManoUsado: this.cambioManoUsado,
+      bloqueaNegativo: this.bloqueaNegativo,
+    });
+  }
+
+  /** Sigue un combate guardado con el generador de azar en el estado en que se guardó. */
+  static restaurar(data: GameData, g: CombateGuardado, rng: Rng): Combate {
+    const mascota = data.mascotas.find((m) => m.id === g.mascota);
+    if (!mascota) throw new Error(`La mascota "${g.mascota}" no existe`);
+    const c = Object.create(Combate.prototype) as Combate;
+    const copia = structuredClone(g);
+    Object.assign(c, {
+      data, rng, eventos: [], defMascota: mascota,
+      combatientes: copia.combatientes, mazo: copia.mazo, tamanoMano: copia.tamanoMano, ronda: copia.ronda,
+      orden: copia.orden, turno: copia.turno, resultado: copia.resultado, accionesTurno: copia.accionesTurno,
+      cambioManoUsado: copia.cambioManoUsado, bloqueaNegativo: copia.bloqueaNegativo,
+    });
+    return c;
   }
 
   /** Empieza el combate y avanza hasta el primer turno de la mascota. */

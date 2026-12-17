@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { accionAutomatica } from '../src/core/combat/autojuego';
 import { Combate } from '../src/core/combat/combat';
 import {
-  abrirTesoro, cerrarResultadoEvento, crearExpedicion, marcarCombateEmpezado, penalizacion, registrarSalida, elegirOpcion, empezarCombate, entrar, nodo, nodoActual, nodosDisponibles,
+  abrirTesoro, cerrarResultadoEvento, crearExpedicion, elegirOpcion, empezarCombate, entrar, nodo, nodoActual, nodosDisponibles,
   salirTienda, terminarCombate, volverACasa, type Expedicion,
 } from '../src/core/expedicion/expedicion';
 import { aGuardado, desdeGuardado, VERSION_GUARDADO } from '../src/core/expedicion/guardado';
@@ -227,86 +226,87 @@ describe('guardado de la expedición', () => {
   });
 });
 
-describe('anti trampas', () => {
-  /** Simula cerrar el juego y volver a abrirlo: guardar, leer y registrar la salida. */
-  function salirYVolver(exp: Expedicion) {
-    const vuelta = desdeGuardado(data, JSON.parse(JSON.stringify(aGuardado(exp))))!;
-    return { vuelta, motivo: registrarSalida(vuelta, data) };
+describe('combate guardado', () => {
+  /** Juega la primera carta posible contra el primer enemigo vivo; si no hay, termina el turno. */
+  function jugarAlgo(c: Combate) {
+    const enemigo = c.combatientes.find((x) => x.bando === 'enemigo' && x.salud > 0)!;
+    for (let i = 0; i < c.mazo.mano.length; i++) {
+      try {
+        return c.jugarCarta(i, enemigo.id);
+      } catch {
+        // esa carta no se puede jugar ahora
+      }
+    }
+    return c.terminarTurno();
   }
 
-  it('salir de un combate cuenta solo si ya se hizo alguna acción', () => {
-    const exp = crearExpedicion(data, 'el_parque', 'perro', 5);
-    entrar(exp, nodo(exp, 'c1'));
-    expect(salirYVolver(exp).motivo).toBeNull();
-    marcarCombateEmpezado(exp);
-    const { vuelta, motivo } = salirYVolver(exp);
-    expect(motivo).toBe('combate');
-    expect(vuelta).toMatchObject({ salidas: 1, combateEmpezado: false, pendiente: 'combate' });
-    // Terminar el combate quita la marca: salir después ya no cuenta.
-    marcarCombateEmpezado(exp);
-    terminarCombate(exp, data, 'victoria', 30);
-    expect(salirYVolver(exp).motivo).toBeNull();
-  });
+  /** Guarda la expedición con el combate y la lee de nuevo, como al cerrar y abrir el juego. */
+  function cerrarYAbrir(exp: Expedicion, c: Combate) {
+    exp.combate = c.aGuardado();
+    const vuelta = desdeGuardado(data, JSON.parse(JSON.stringify(aGuardado(exp))))!;
+    return { vuelta, combate: Combate.restaurar(data, vuelta.combate!, vuelta.rngCombate) };
+  }
 
-  it('salir en el resultado de un evento cuenta solo si la opción fue negativa', () => {
-    const d = structuredClone(data);
-    d.eventos.splice(0, d.eventos.length, {
-      id: 'prueba', rutas: ['el_parque'], nombre: { es: 'Prueba' }, texto: { es: '' },
-      opciones: [
-        { texto: { es: 'curar' }, efectos: [{ tipo: 'curar', porcentaje: 10 }, { tipo: 'estado', estado: 'potenciado', cantidad: 1 }] },
-        { texto: { es: 'dolor' }, efectos: [{ tipo: 'perderVida', cantidad: 3 }] },
-        { texto: { es: 'veneno' }, efectos: [{ tipo: 'estado', estado: 'envenenado', cantidad: 1 }] },
-      ],
-    });
-    const probar = (indice: number) => {
-      const exp = crearExpedicion(d, 'el_parque', 'perro', 5);
-      exp.posicion = 'c1';
-      entrar(exp, nodo(exp, 'e1'));
-      elegirOpcion(exp, d, indice);
-      expect(nodosDisponibles(exp)).toEqual([]); // hay que pulsar Seguir
-      const vuelta = desdeGuardado(d, JSON.parse(JSON.stringify(aGuardado(exp))))!;
-      const motivo = registrarSalida(vuelta, d);
-      // El efecto ya estaba aplicado y guardado: salir no lo deshace.
-      expect(vuelta.salud).toBe(exp.salud);
-      cerrarResultadoEvento(exp);
-      expect(registrarSalida(exp, d)).toBeNull();
-      return motivo;
-    };
-    expect(probar(0)).toBeNull();
-    expect(probar(1)).toBe('evento');
-    expect(probar(2)).toBe('evento');
-  });
-
-  it('niveles: la 1.ª salida avisa, la 5.ª hace que la mascota juegue sola, y no pasa del último', () => {
-    const exp = crearExpedicion(data, 'el_parque', 'perro', 5);
-    expect(penalizacion(exp, data)).toBeNull();
-    const niveles = data.balance.antiTrampas.niveles;
-    for (let n = 1; n <= 7; n++) {
-      exp.salidas = n;
-      expect(penalizacion(exp, data)).toBe(niveles[Math.min(n, niveles.length) - 1]);
-    }
-    expect(niveles.map((x) => x.juegaSola)).toEqual([false, false, false, false, true]);
-    // Cualquier fin o abandono la quita: la expedición nueva empieza sin salidas.
-    expect(crearExpedicion(data, 'el_parque', 'perro', 6).salidas).toBe(0);
-  });
-
-  it('un guardado de la versión 1 se migra sin salidas', () => {
-    const exp = crearExpedicion(data, 'el_parque', 'perro', 5);
-    const { salidas: _s, combateEmpezado: _c, resultadoEvento: _r, ...v1 } = { ...aGuardado(exp), version: 1 };
-    const vuelta = desdeGuardado(data, v1)!;
-    expect(vuelta).toMatchObject({ salidas: 0, combateEmpezado: false, resultadoEvento: null });
-    expect(aGuardado(vuelta).version).toBe(VERSION_GUARDADO);
-  });
-
-  it('juego automático: la mascota termina sola un combate', () => {
+  it('cerrar tras cualquier acción y volver sigue exactamente igual, azar incluido', () => {
     for (const semilla of [1, 2, 3]) {
-      const { combate } = Combate.iniciar(data, { mascota: 'perro', enemigos: ['paloma', 'paloma'], rng: new Rng(semilla) });
-      for (let i = 0; i < 500 && !combate.resultado; i++) {
-        const a = accionAutomatica(combate, data);
-        if (a.tipo === 'jugar') combate.jugarCarta(a.indice, a.objetivo);
-        else combate.terminarTurno();
+      const exp = crearExpedicion(data, 'el_parque', 'gato', semilla);
+      entrar(exp, nodo(exp, 'c1'));
+      const original = Combate.iniciar(data, empezarCombate(exp)).combate;
+      // Se cierra y abre a mitad de cada turno; el original sigue sin cerrar.
+      let { vuelta, combate: copia } = cerrarYAbrir(exp, original);
+      for (let i = 0; i < 400 && !original.resultado; i++) {
+        const a = jugarAlgo(original);
+        const b = jugarAlgo(copia);
+        expect(b).toEqual(a);
+        ({ vuelta, combate: copia } = cerrarYAbrir(vuelta, copia));
       }
-      expect(combate.resultado).not.toBeNull();
+      expect(original.resultado).not.toBeNull();
+      expect(copia.aGuardado()).toEqual(original.aGuardado());
     }
+  });
+
+  it('se guarda al empezar (con los estados pendientes ya gastados) y se borra al terminar', () => {
+    const exp = crearExpedicion(data, 'el_parque', 'perro', 4);
+    entrar(exp, nodo(exp, 'c1'));
+    exp.estadosPendientes = { potenciado: 2 };
+    const { combate } = Combate.iniciar(data, empezarCombate(exp));
+    const { vuelta } = cerrarYAbrir(exp, combate);
+    expect(vuelta.estadosPendientes).toEqual({});
+    expect(vuelta.combate!.combatientes[0].estados.potenciado).toBe(2);
+    terminarCombate(exp, data, 'victoria', 30);
+    expect(exp.combate).toBeNull();
+  });
+
+  it('un combate guardado que no encaja con /data o con el nodo marca el guardado como dañado', () => {
+    const exp = crearExpedicion(data, 'el_parque', 'perro', 4);
+    entrar(exp, nodo(exp, 'c1'));
+    exp.combate = Combate.iniciar(data, empezarCombate(exp)).combate.aGuardado();
+    const g = JSON.parse(JSON.stringify(aGuardado(exp)));
+    expect(desdeGuardado(data, g)).not.toBeNull();
+    expect(desdeGuardado(data, { ...g, combate: { ...g.combate, mazo: { ...g.combate.mazo, mano: ['no_existe'] } } })).toBeNull();
+    expect(desdeGuardado(data, { ...g, pendiente: null })).toBeNull();
+    expect(desdeGuardado(data, { ...g, combate: { ...g.combate, combatientes: 'basura' } })).toBeNull();
+  });
+
+  it('el resultado de un evento ya está aplicado y guardado: cerrar ahí no lo deshace', () => {
+    const exp = crearExpedicion(data, 'el_parque', 'perro', 5);
+    exp.posicion = 'c1';
+    entrar(exp, nodo(exp, 'e1'));
+    nodo(exp, 'e1').evento = 'charco_lodo';
+    elegirOpcion(exp, data, 1);
+    expect(nodosDisponibles(exp)).toEqual([]); // hay que pulsar Seguir
+    const vuelta = desdeGuardado(data, JSON.parse(JSON.stringify(aGuardado(exp))))!;
+    expect([vuelta.salud, vuelta.resultadoEvento]).toEqual([exp.salud, 1]);
+    cerrarResultadoEvento(vuelta);
+    expect(nodosDisponibles(vuelta).length).toBeGreaterThan(0);
+  });
+
+  it('los guardados antiguos (con campos del anti trampas) se migran sin combate', () => {
+    const exp = crearExpedicion(data, 'el_parque', 'perro', 5);
+    const { combate: _c, guinoMostrado: _g, ...resto } = aGuardado(exp);
+    const v4 = { ...resto, version: 4, salidas: 3, combateEmpezado: true };
+    const vuelta = desdeGuardado(data, v4)!;
+    expect(vuelta).toMatchObject({ combate: null, guinoMostrado: false });
+    expect(aGuardado(vuelta).version).toBe(VERSION_GUARDADO);
   });
 });
