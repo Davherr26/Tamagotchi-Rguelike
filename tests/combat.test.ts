@@ -45,7 +45,7 @@ describe('combate', () => {
     const { combate, eventos } = iniciar();
     expect(combate.orden).toEqual(['paloma_0', 'mascota']);
     expect(cartasDe(eventos, 'paloma_0')).toEqual(['bombardeo', 'aleteo']);
-    expect(combate.mascota.salud).toBe(36); // Aleteo: 3 × 1,25 (Vulnerable) = 4
+    expect(combate.mascota.salud).toBe(51); // Aleteo: 3 × 1,25 (Vulnerable) = 4
     expect(combate.combatiente('paloma_0').concentracion).toBe(10);
     expect(combate.mascota.estados).toMatchObject({ vulnerable: 2, debilitado: 1, confundido: 1 });
   });
@@ -99,7 +99,7 @@ describe('combate', () => {
     combate.jugarCarta(0, 'muneco_0');
     let eventos = combate.terminarTurno();
     expect(eventos).toContainEqual({ tipo: 'cartaPerdida', id: 'muneco_0', carta: 'golpe', estado: 'intimidado' });
-    expect(combate.mascota.salud).toBe(40);
+    expect(combate.mascota.salud).toBe(55);
     expect(muneco.estados.intimidado).toBeUndefined();
     expect(muneco.inmunidades.intimidado).toBe(1);
 
@@ -134,10 +134,10 @@ describe('combate', () => {
     const d = conMuneco(golpea);
     const primero = iniciar(d, ['muneco']).combate;
     primero.terminarTurno();
-    expect(primero.mascota.salud).toBe(34);
+    expect(primero.mascota.salud).toBe(49);
     const segundo = iniciar(d, ['muneco'], { saludMascota: primero.mascota.salud }).combate;
-    expect(segundo.mascota.salud).toBe(34);
-    expect(iniciar(d, ['muneco'], { saludMascota: 999 }).combate.mascota.salud).toBe(40);
+    expect(segundo.mascota.salud).toBe(49);
+    expect(iniciar(d, ['muneco'], { saludMascota: 999 }).combate.mascota.salud).toBe(55);
   });
 
   it('victoria al derrotar a todos los enemigos', () => {
@@ -159,7 +159,7 @@ describe('combate', () => {
     const { combate } = iniciar(conMuneco(golpea), ['muneco']);
     combate.mascota.armadura = 20; // 50 %
     combate.terminarTurno(); // 6 × 20/40 = 3
-    expect(combate.mascota.salud).toBe(37);
+    expect(combate.mascota.salud).toBe(52);
     expect(combate.mascota.armadura).toBe(10);
   });
 
@@ -360,9 +360,9 @@ describe('estados y pasivas (hito 4)', () => {
     expect(danos(combate.jugarCarta(0, 'muneco_0'), 'muneco_0')[0]).toBe(7); // 6 × 1,1 = 6,6
   });
 
-  it('Felino: el gato empieza con 1 Esquiva cada 50 de concentración y +1 de velocidad cada 25', () => {
+  it('Felino: el gato empieza con 1 Esquiva (no se acumula) y +1 de velocidad cada 25 de concentración', () => {
     const { combate } = iniciar(conMuneco(golpea), ['muneco'], { mascota: 'gato' });
-    expect(combate.mascota.estados.esquiva).toBe(2);
+    expect(combate.mascota.estados.esquiva).toBe(1);
     expect(combate.velocidad(combate.mascota)).toBe(11);
   });
 
@@ -492,5 +492,39 @@ describe('invocaciones y criaturas de El Parque', () => {
       return c.jugarCarta(0, 'muneco_0').find((e) => e.tipo === 'dano' && e.objetivo === 'muneco_0') as { cantidad: number };
     };
     expect(dano(true).cantidad).toBeGreaterThan(dano(false).cantidad);
+  });
+});
+
+describe('Esquiva con enfriamiento', () => {
+  it('no se acumula y, tras esquivar, no se puede volver a tener Esquiva en los 2 turnos siguientes', () => {
+    const d = conMuneco([{ prioridad: 1, carta: 'golpe', condiciones: [] }], conMazo([{ carta: 'golpe', copias: 4 }, { carta: 'vuelo', copias: 4 }], [], data));
+    d.mascotas.find((m) => m.id === 'perro')!.categorias.push('evasivo');
+    const { combate } = iniciar(d, ['muneco'], { semilla: 1 });
+    const yo = combate.mascota;
+    yo.estados.esquiva = 1;
+    yo.concentracion = 100;
+    combate.mazo.mano = ['vuelo'];
+    combate.jugarCarta(0);
+    expect(yo.estados.esquiva).toBe(1);
+    // El muñeco golpea: esquiva y empieza el enfriamiento.
+    const eventos = combate.terminarTurno();
+    expect(eventos).toContainEqual(expect.objectContaining({ tipo: 'esquiva', id: 'mascota' }));
+    expect(yo.inmunidades.esquiva).toBe(2);
+    combate.mazo.mano = ['vuelo'];
+    expect(combate.jugarCarta(0)).toContainEqual({ tipo: 'inmune', id: 'mascota', estado: 'esquiva' });
+    expect(yo.estados.esquiva).toBeUndefined();
+  });
+
+  it('la Abeja reina invoca una sola abeja por turno y las invocadas no envenenan', () => {
+    const { combate, eventos } = iniciar(data, ['abeja_reina'], { semilla: 5 });
+    expect(eventos.filter((e) => e.tipo === 'invocar')).toHaveLength(eventos.some((e) => e.tipo === 'invocar') ? 1 : 0);
+    combate.mascota.vidaMaxima = combate.mascota.salud = 999;
+    for (let i = 0; i < 6 && !combate.resultado; i++) {
+      const ev = combate.terminarTurno();
+      const invocadas = new Set(combate.combatientes.filter((c) => c.invocador).map((c) => c.id));
+      expect(ev.filter((e) => e.tipo === 'invocar').length).toBeLessThanOrEqual(1);
+      const cartasInvocadas = ev.flatMap((e) => (e.tipo === 'carta' && invocadas.has(e.id) ? [e.carta] : []));
+      expect(cartasInvocadas.every((c) => c === 'picadura')).toBe(true);
+    }
   });
 });

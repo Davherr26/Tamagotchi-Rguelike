@@ -185,7 +185,7 @@ Sensación de movimiento y respuesta inspirada en Balatro; el arte es propio. Ti
 | Potenciado | +25 % de daño, +25 % de armadura ganada, +2 de velocidad | Positivo | N turnos | Suma turnos |
 | Regenerando | Recupera N de vida al inicio de su turno; N baja 1 | Positivo | Hasta llegar a 0 | Suma N |
 | Concentrado | La próxima carta de Magia cuesta 0 | Positivo | N cargas | Suma cargas |
-| Esquiva | Esquiva los próximos N ataques | Positivo | N cargas | Suma cargas |
+| Esquiva | Esquiva el próximo ataque. Tras esquivar, **enfriamiento**: no puede volver a tener Esquiva en sus 2 turnos siguientes (`inmunidadTrasEstado` en balance.json) | Positivo | 1 carga | **No se acumula** (como mucho 1) |
 | Espinas | Devuelve N de daño a quien lo ataque | Positivo | 3 turnos | Suma N |
 | Enfurecido | +50 % de daño, −50 % de armadura, pierde 2 de vida por turno. Inmune a Asustado e Intimidado | Especial | 3 turnos | Reinicia la duración |
 | Asustado | +3 de velocidad, −25 % de daño y −25 % de armadura (pelea o huida). Se cancela con Enfurecido | Especial | 2 turnos | Reinicia la duración |
@@ -196,7 +196,7 @@ Datos completos (cartas y mazos de 15) en `data/mascotas.json` y `data/cartas.js
 | | Perro | Hámster | Gato | Paloma (desbloqueable) |
 |---|---|---|---|---|
 | Rol | Peleador | Tanque | Mago | Hostigador / Control |
-| Vida | 40 | 50 | 30 | 30 |
+| Vida | 55 | 50 | 30 | 30 |
 | Concentración por combate | 60 | 60 | 100 | 80 |
 | Velocidad | 5 | 3 | 7 | 8 |
 | Armadura base | 0 | 10 | 0 | 0 |
@@ -205,7 +205,7 @@ Pasivas:
 - **Perro, Calentamiento**: +10 % de daño por cada carta de Ataque jugada antes en el combate (la que se está jugando no cuenta). Se reinicia al terminarlo.
 - **Hámster, Esfera**: 10 de armadura permanente que no baja cada turno.
 - **Hámster, Hacerse el muerto**: la primera vez en cada combate que baja del 30 % de vida, recibe en la mano la carta Hacerse el muerto (Magia, coste 0, Agotar), que anula el siguiente daño recibido, de cualquier origen (también el de estados).
-- **Gato, Felino**: empieza cada combate con 1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25.
+- **Gato, Felino**: empieza cada combate con 1 Esquiva si tiene al menos 50 de concentración máxima (no se acumula) y +1 de velocidad por cada 25.
 - **Paloma, Vuelo alto**: cada vez que una carga de Esquiva bloquea un ataque, recupera 10 de concentración.
 
 ### Enemigos de El Parque
@@ -218,7 +218,8 @@ Pasivas:
 
 Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Hormiga obrera**, **Abeja** y **Ardilla**. **Miniboss**: Perro callejero o Gato callejero (50 % cada uno). **Jefe**: Abeja reina (70 %) o Mapache (30 %). Atributos y prioridades de cada uno en data/enemigos.json.
 - **Ardilla, Frenesí**: +1 de velocidad por ronda desde la ronda 2, hasta +3.
-- **Abeja reina**: invoca Abejas invocadas con Mente colmena.
+- **Abeja reina** (30 de vida): juega Polen como mucho 2 veces por combate; invoca una Abeja invocada por turno con Mente colmena (condición `usadaEsteTurnoMenosDe`). Las abejas invocadas juegan **Picadura** (Aguijonazo sin veneno).
+- Daño (multiplicador de sus cartas): Perro callejero ×1,25; Abeja reina y Mapache ×1,5.
 - **Mapache, Hurto**: cada vez que el jugador juega una Magia, le quita 5 de concentración. Cuando al jugador no le alcanza la concentración para ninguna Magia de su mano (condición `jugadorSinMagiaJugable`), pasa a Mordisco.
 - Pasivas ya programadas para las mascotas futuras: **Toxina** (cada Envenenado aplica 1 más) y **Colonia** (+1 de daño por cada otro combatiente con Colonia; las invocaciones no cuentan).
 
@@ -304,6 +305,16 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - Web y Android.
 - Español, preparado para traducir al inglés.
 - Vertical (móvil) y horizontal (PC), con controles táctiles y ratón.
+
+## Hitos pendientes
+- **Hito 9:** tienda, eventos, Vet, objetos y rareza.
+- **Hito 10:** desbloqueos (Paloma, Hormiga, Abeja), muerte por descuido y deuda.
+- **Hito 11:** tutorial en la Tienda de Mascotas.
+- **Hito 12:** build de Android con Capacitor.
+- **Hito 13: balance del juego.** Con la Tienda, el Vet y los objetos ya hechos, simular muchas expediciones con un jugador automático (las tres mascotas iniciales; bien cuidadas, sin condiciones y descuidadas) y ajustar /data hasta una dificultad objetivo que hay que definir (por ejemplo, qué % de expediciones debería completar un jugador normal). Punto de partida, simulación del 17/12/2026:
+  - Expediciones completadas: 0–4 % (bien cuidada) y 0 % (sin condiciones o descuidada). La causa principal es el desgaste: no hay curación entre combates salvo algunos eventos, y la Hormiga obrera es la que más vida quita por el camino.
+  - Abeja reina (30 de vida, con veneno): se gana atacándola directo (Perro 76 %, Hámster 67 %); matar primero a las abejas pierde casi siempre.
+  - El Gato (30 de vida) pierde casi siempre contra los dos jefes (Abeja reina 3 %, Mapache 13 %).
 
 ## Preguntas abiertas
 ### Combate

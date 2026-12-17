@@ -1033,7 +1033,7 @@ export class CombatScene extends Phaser.Scene {
       `Velocidad ${this.combate.velocidad(cb)}`,
       ...('pasivas' in def ? def.pasivas.map((p) => `Pasiva — ${t(p.nombre, this.idioma)}: ${t(p.descripcion, this.idioma)}`) : []),
       ...Object.entries(cb.estados).map(([id, n]) => `${this.nombreEstado(id)} ${n}: ${t(this.estadoDef(id)!.descripcion, this.idioma)}`),
-      ...Object.entries(cb.inmunidades).map(([id]) => `Inmune a ${this.nombreEstado(id)} (1 ronda)`),
+      ...Object.entries(cb.inmunidades).map(([id, n]) => `Inmune a ${this.nombreEstado(id)} (${n} ${n === 1 ? 'turno' : 'turnos'})`),
     ];
     const titulo = addText(this, f * 0.6, f * 0.5, this.nombre(cb.id), { size: f, bold: true, color: COLORS.accent });
     const cuerpo = addText(this, f * 0.6, titulo.y + titulo.height + 4, lineas.join('\n'), { size: f * 0.8, wrapWidth: w - f * 1.2 });

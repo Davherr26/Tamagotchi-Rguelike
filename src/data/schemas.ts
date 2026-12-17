@@ -134,7 +134,7 @@ export const efectoPasivaSchema = z.discriminatedUnion('tipo', [
   obj({ tipo: z.literal('calentamiento'), danoPorAtaque: z.number().positive() }),
   /** La primera vez en el combate que la vida baja del X %, recibe la carta en la mano. */
   obj({ tipo: z.literal('hacerseElMuerto'), vidaMenorQue: z.number().positive().max(100), carta: idSchema }),
-  /** Al empezar: 1 Esquiva cada X de concentración máxima y +1 de velocidad cada Y. */
+  /** Al empezar: 1 Esquiva si tiene al menos X de concentración máxima (no se acumula) y +1 de velocidad cada Y. */
   obj({ tipo: z.literal('felino'), esquivaCada: positivo, velocidadCada: positivo }),
   /** Recupera X de concentración cada vez que una Esquiva bloquea un ataque. */
   obj({ tipo: z.literal('vueloAlto'), concentracion: positivo }),
@@ -175,6 +175,8 @@ export const condicionSchema = z.discriminatedUnion('tipo', [
   obj({ tipo: z.literal('usadaMenosDe'), veces: positivo }),
   /** La concentración de la mascota es menor que el coste de todas sus Magias en mano (o no tiene ninguna). */
   obj({ tipo: z.literal('jugadorSinMagiaJugable') }),
+  /** La carta de esta prioridad se ha jugado menos de N veces en este turno. */
+  obj({ tipo: z.literal('usadaEsteTurnoMenosDe'), veces: positivo }),
 ]);
 
 export const enemigoSchema = obj({

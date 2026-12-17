@@ -17,7 +17,7 @@
     "carta": "golpe"
   },
   {
-    "_nota": "Invocada por Mente colmena. Solo juega Aguijonazo. Color provisional: el de la abeja.",
+    "_nota": "Invocada por Mente colmena. Solo juega Picadura (sin veneno). Color provisional: el de la abeja.",
     "id": "abeja_invocada",
     "nombre": {
       "es": "Abeja invocada",
@@ -31,6 +31,6 @@
       "velocidad": 8,
       "armadura": 0
     },
-    "carta": "aguijonazo"
+    "carta": "picadura"
   }
 ]

@@ -177,9 +177,9 @@ describe('expedición', () => {
     const exp = crearExpedicion(d, 'el_parque', 'perro', 5);
     exp.posicion = 'c1';
     entrar(exp, nodo(exp, 'e1'));
-    exp.salud = 30;
+    exp.salud = 10;
     elegirOpcion(exp, d, 0);
-    expect(exp.salud).toBe(40);
+    expect(exp.salud).toBe(38);
     exp.pendiente = 'evento';
     elegirOpcion(exp, d, 1);
     exp.pendiente = 'evento';

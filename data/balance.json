@@ -6,6 +6,7 @@
   "magiasPorTurnoEnemigo": 2,
   "maxInvocaciones": 2,
   "inmunidadTrasEstado": {
+    "esquiva": 2,
     "intimidado": 1,
     "confundido": 1,
     "enredado": 1,

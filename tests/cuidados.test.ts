@@ -29,10 +29,10 @@ describe('necesidades y cuidados', () => {
     c.necesidades.higiene = 90;
     cuidar(c, data, 'perro', 'comer', 0);
     expect(c.necesidades.hambre).toBe(40);
-    expect(c.vida).toBe(8); // 20 % de 40
+    expect(c.vida).toBe(11); // 20 % de 55
     cuidar(c, data, 'perro', 'banar', 0);
     expect(c.necesidades.higiene).toBe(100);
-    expect(c.vida).toBe(8);
+    expect(c.vida).toBe(11);
   });
 
   it('solo bajan las necesidades de la mascota activa', () => {
@@ -63,7 +63,7 @@ describe('condiciones de expedición', () => {
     expect(vidaMaximaCon(data, 40, { lleno: 1 })).toBe(48);
     expect(vidaMaximaCon(data, 40, { hambriento: 1, herido: 2 })).toBe(26);
     const exp = crearExpedicion(data, 'el_parque', 'perro', 9, undefined, { condiciones: { lleno: 1 }, vida: 20 });
-    expect([exp.salud, exp.vidaMaxima]).toEqual([24, 48]);
+    expect([exp.salud, exp.vidaMaxima]).toEqual([24, 66]);
   });
 
   it('en combate: Inspirado sube la concentración, Animado da Energizado, Saludable bloquea el primer negativo', () => {
@@ -105,8 +105,8 @@ describe('condiciones de expedición', () => {
     };
     expect(evento('charco_lodo', false, 1, 40)).toBe(36);
     expect(evento('charco_lodo', true, 1, 40)).toBe(34);
-    expect(evento('fuente', false, 0, 10)).toBe(20);
-    expect(evento('fuente', true, 0, 10)).toBe(15);
+    expect(evento('fuente', false, 0, 10)).toBe(24);
+    expect(evento('fuente', true, 0, 10)).toBe(17);
   });
 
   it('perder contra el Jefe deja Herido; vuelve a casa sin vida y solo comer le deja salir', () => {

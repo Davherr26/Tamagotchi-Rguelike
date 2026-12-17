@@ -161,6 +161,13 @@
     "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "envenenado", "cantidad": 2 }]
   },
   {
+    "id": "picadura", "nombre": { "es": "Picadura", "en": "Prick" },
+    "_nota": "Aguijonazo sin veneno, para las abejas invocadas.",
+    "categorias": [],
+    "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 3 }]
+  },
+  {
     "id": "zumbido", "nombre": { "es": "Zumbido", "en": "Buzz" },
     "categorias": ["mago"],
     "tipo": "magia", "coste": 10, "objetivo": "enemigo",

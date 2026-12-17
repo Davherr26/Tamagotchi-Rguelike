@@ -188,6 +188,7 @@ export class DataDebugScene extends ScrollScene {
             ? ` — si ${p.condiciones.map((c) => (c.tipo === 'vidaMenorQue' ? `vida < ${c.porcentaje} %`
               : c.tipo === 'usadaMenosDe' ? `usada < ${c.veces} veces`
               : c.tipo === 'jugadorSinMagiaJugable' ? 'rival sin Magia jugable'
+              : c.tipo === 'usadaEsteTurnoMenosDe' ? `usada < ${c.veces} veces este turno`
               : `${c.objetivo === 'propio' ? '' : 'rival '}sin ${c.estado}`)).join(' y ')}`
             : ''
         }`,

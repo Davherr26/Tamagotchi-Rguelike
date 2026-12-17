@@ -12,7 +12,7 @@
     "necesidades": { "hambre": 24, "higiene": 24, "sueno": 24, "felicidad": 24 },
     "color": "#c8894f",
     "atributos": {
-      "vidaMaxima": 40,
+      "vidaMaxima": 55,
       "concentracion": 60,
       "daño": 1,
       "velocidad": 5,
@@ -155,7 +155,7 @@
     ]
   },
   {
-    "_nota": "Mago. Pasiva Felino (1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25): pendiente, hito 4.",
+    "_nota": "Mago. Pasiva Felino: 1 Esquiva si tiene al menos 50 de concentración máxima (la Esquiva no se acumula) y +1 de velocidad por cada 25.",
     "id": "gato",
     "nombre": {
       "es": "Gato",
@@ -180,8 +180,8 @@
           "en": "Feline"
         },
         "descripcion": {
-          "es": "Empieza cada combate con 1 Esquiva por cada 50 de concentración máxima y +1 de velocidad por cada 25.",
-          "en": "Starts each combat with 1 Dodge per 50 max focus and +1 speed per 25."
+          "es": "Empieza cada combate con 1 Esquiva si tiene al menos 50 de concentración máxima, y +1 de velocidad por cada 25.",
+          "en": "Starts each combat with 1 Dodge if it has at least 50 max focus, and +1 speed per 25."
         },
         "efecto": {
           "tipo": "felino",

@@ -82,7 +82,7 @@
     "atributos": {
       "vidaMaxima": 30,
       "concentracion": 40,
-      "daño": 2,
+      "daño": 1.25,
       "velocidad": 6,
       "armadura": 0
     },
@@ -321,7 +321,7 @@
     ]
   },
   {
-    "_nota": "Jefe de El Parque (70 %). Invoca abejas con Mente colmena.",
+    "_nota": "Jefe de El Parque (70 %). Invoca abejas con Mente colmena, una por turno.",
     "id": "abeja_reina",
     "nombre": {
       "es": "Abeja reina",
@@ -329,9 +329,9 @@
     },
     "color": "#d99a1e",
     "atributos": {
-      "vidaMaxima": 70,
+      "vidaMaxima": 30,
       "concentracion": 120,
-      "daño": 2,
+      "daño": 1.5,
       "velocidad": 7,
       "armadura": 0
     },
@@ -357,6 +357,10 @@
           {
             "tipo": "usadaMenosDe",
             "veces": 2
+          },
+          {
+            "tipo": "usadaEsteTurnoMenosDe",
+            "veces": 1
           }
         ]
       },
@@ -368,6 +372,10 @@
             "tipo": "sinEstado",
             "objetivo": "enemigo",
             "estado": "vulnerable"
+          },
+          {
+            "tipo": "usadaMenosDe",
+            "veces": 2
           }
         ]
       },
@@ -388,7 +396,7 @@
     "atributos": {
       "vidaMaxima": 60,
       "concentracion": 100,
-      "daño": 2,
+      "daño": 1.5,
       "velocidad": 7,
       "armadura": 0
     },

@@ -135,8 +135,8 @@ export class Combate {
     this.combatientes.push(m);
     const felino = this.pasiva(m, 'felino');
     if (felino) {
-      const esquivas = Math.floor(m.concentracionMax / felino.esquivaCada);
-      if (esquivas) m.estados.esquiva = esquivas;
+      // La Esquiva no se acumula: como mucho 1.
+      if (m.concentracionMax >= felino.esquivaCada) m.estados.esquiva = 1;
       m.velocidad += Math.floor(m.concentracionMax / felino.velocidadCada);
       this.eventos.push({ tipo: 'pasiva', id: m.id, pasiva: 'felino' });
     }
@@ -406,6 +406,7 @@ export class Combate {
   }
 
   private ponerEstado(c: Combatiente, estado: string, cantidad: number) {
+    if (c.salud <= 0) return;
     if (this.inmuneA(c, estado)) {
       this.eventos.push({ tipo: 'inmune', id: c.id, estado });
       return;
@@ -500,7 +501,7 @@ export class Combate {
         return (carta.tipo !== 'magia' || magias < this.data.balance.magiasPorTurnoEnemigo)
           && sim.coste(yo, carta) <= yo.concentracion
           && !sim.invocacionLlena(yo, carta)
-          && p.condiciones.every((c) => sim.cumple(yo, c, p.carta));
+          && p.condiciones.every((c) => sim.cumple(yo, c, p.carta, plan.filter((x) => x.carta.id === p.carta).length));
       });
       if (posibles.length === 0) return plan;
       const mejor = Math.min(...posibles.map((p) => p.prioridad));
@@ -524,7 +525,8 @@ export class Combate {
     });
   }
 
-  private cumple(yo: Combatiente, c: Condicion, carta: string): boolean {
+  private cumple(yo: Combatiente, c: Condicion, carta: string, esteTurno: number): boolean {
+    if (c.tipo === 'usadaEsteTurnoMenosDe') return esteTurno < c.veces;
     if (c.tipo === 'vidaMenorQue') return yo.salud < (yo.vidaMaxima * c.porcentaje) / 100;
     if (c.tipo === 'usadaMenosDe') return (yo.usos[carta] ?? 0) < c.veces;
     if (c.tipo === 'jugadorSinMagiaJugable') {
@@ -546,7 +548,8 @@ export class Combate {
     const rivales = this.objetivos(origen, carta.objetivo, objetivo).filter((c) => c.bando !== origen.bando);
     const esquivan = carta.tipo === 'ataque' ? rivales.filter((c) => c.estados.esquiva) : [];
     for (const c of esquivan) {
-      this.bajar(c, 'esquiva', 1, false);
+      // Tras esquivar, enfriamiento: no puede volver a tener Esquiva en sus turnos siguientes (balance → inmunidadTrasEstado).
+      this.bajar(c, 'esquiva', 1, true);
       this.eventos.push({ tipo: 'esquiva', id: c.id, carta: carta.id });
       const vuelo = this.pasiva(c, 'vueloAlto');
       if (vuelo) {
