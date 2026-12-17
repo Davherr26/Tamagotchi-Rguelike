@@ -70,6 +70,8 @@ export type Evento =
 export interface OpcionesCombate {
   mascota: string;
   enemigos: string[];
+  /** Mazo con el que juega la mascota; por defecto, su mazo original. */
+  mazo?: { carta: string; copias: number }[];
   /** Enemigos campeones: más vida y daño (data/balance.json → campeon). */
   campeones?: boolean;
   /** Vida con la que llega la mascota: se conserva entre combates de la expedición. Por defecto, la máxima. */
@@ -122,7 +124,7 @@ export class Combate {
     for (const c of this.combatientes) {
       for (const id of Object.keys(c.estados)) if (this.defEstado(id).duracion === 'fija') c.duraciones[id] = data.balance.estados[id]!.turnos!;
     }
-    this.mazo = crearMazo(mascota.mazo.flatMap((e) => Array<string>(e.copias).fill(e.carta)), rng);
+    this.mazo = crearMazo((opts.mazo ?? mascota.mazo).flatMap((e) => Array<string>(e.copias).fill(e.carta)), rng);
     this.tamanoMano = data.balance.cartasEnMano;
   }
 

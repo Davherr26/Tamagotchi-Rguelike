@@ -1,6 +1,7 @@
 {
   "_nota": "Todos los valores numéricos ajustables del juego. campeon: % extra de vida y de daño de los enemigos campeones. perdidaDineroDerrota: % del dinero ganado en la expedición que se pierde al ser derrotada. estados: Valores de los estados. dano y recibido: % de daño hecho y recibido (se suman entre sí). armadura: % de la armadura total; armaduraGanada: % de la que dan las cartas. curacion: % de curación recibida. velocidad: suma fija. perdidaPorTurno: vida que pierde al inicio de su turno. turnos: duración de los estados de duración fija.",
   "cartasEnMano": 5,
+  "mazo": { "_nota": "Cartas exactas de un mazo y máximo de copias de una misma carta.", "tamano": 15, "maxCopias": 4 },
   "armaduraK": 20,
   "magiasPorTurnoEnemigo": 2,
   "inmunidadTrasEstado": {

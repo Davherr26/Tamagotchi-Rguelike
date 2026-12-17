@@ -43,6 +43,8 @@ Condición que no depende de las necesidades:
 ### Mascota activa y mazos
 - La expedición empieza siempre con la mascota que se está cuidando en casa.
 - Para cambiar de mascota, y también para editar los mazos, se entra al **menú de casa**.
+- **Nueva partida**: se elige una de las tres iniciales (Perro, Hámster o Gato), se hace el tutorial (llega en el hito 11) y se va a casa. Las tres empiezan desbloqueadas.
+- Provisional hasta el hito 7: cada expedición empieza con la vida llena.
 
 ### Efecto de la expedición en la mascota
 - Trae principalmente **objetos** (para ir mejor equipada en expediciones posteriores) y **dinero**.
@@ -202,6 +204,8 @@ Pasivas:
 - Cada criatura tiene un **mazo original de unas 15 cartas**, intentando que estén niveladas.
 - En una etapa más avanzada, el jugador puede diseñar sus mazos, siempre con cartas **compatibles** con la mascota.
 - Las cartas se pueden cambiar por otras compatibles.
+- **Compatibilidad** (solo visible en la pantalla de datos de desarrollo): cartas y mascotas tienen **categorías** (roles provisionales: peleador, tanque, mago, hostigador). Una carta es compatible si comparte al menos una categoría con la mascota. Al principio, cada carta tiene las categorías de las mascotas cuyo mazo original la incluye.
+- **Editor de mazo** (en casa): se suman o quitan copias de las cartas compatibles conseguidas (por ahora, las de los mazos originales de las mascotas desbloqueadas). Tamaño fijo y máximo de copias en balance.json → mazo (provisional: 15 cartas y 4 copias). Solo se sale de expedición con el mazo completo. «Restaurar original» devuelve el mazo de fábrica. Cada mascota guarda su propio mazo.
 - Nuevas cartas se consiguen al desbloquear criaturas, avanzar a rutas más difíciles y conseguir logros.
 - Solo mejoran las **cartas de objeto**, mediante sinergias.
 - Tipos de carta mencionados: **Ataque**, **Magia** y **Objeto**.
@@ -247,7 +251,9 @@ Pasivas:
 ## Guardado
 - Guardado mínimo de la expedición (provisional hasta el hito de guardado): se guarda en el dispositivo cada vez que se entra a un nodo, se resuelve uno o termina un combate. Incluye semilla, zona, nodo actual, nodos visitados, dinero, objetos, estado de la mascota y el azar de los combates. El mapa no se guarda: se rehace igual con la semilla. Lleva **número de versión** para poder migrarlo.
 - Al abrir el juego, si hay una expedición a medias, se ofrece **Continuar** o empezar una nueva. Un combate a medias empieza de nuevo desde el principio, con la vida que se tenía al entrar.
-- Una expedición terminada (vuelta a casa o derrota) borra el guardado.
+- La **casa** se guarda en otra clave (mascota activa, desbloqueadas, mazos editados, dinero, objetos), también con versión.
+- Al terminar una expedición (vuelta a casa o derrota) se pasan dinero y objetos a la casa y se borra la expedición en un solo paso: primero se guarda la expedición terminada, luego la casa cobrada (que apunta qué expedición cobró) y por último se borra la expedición. Si el juego se cierra a mitad, al abrir se repite el paso sin cobrar dos veces ni perder nada.
+- Abandonar una expedición a medias desde el aviso de Continuar no da recompensas.
 
 ### Anti trampas (salir del juego para repetir)
 - Cuenta como **salida** cerrar el juego:

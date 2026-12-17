@@ -104,6 +104,17 @@ export function checkReferences(data: GameData): string[] {
       else if (!objeto.especialDeZona) errors.push(`${donde} → mapa → tesoroZona: el objeto "${zona.objeto}" debe tener "especialDeZona": true`);
     }
   }
+  // Los mazos originales deben cumplir las reglas del editor de mazos.
+  for (const m of data.mascotas) {
+    const donde = `data/mascotas.json → "${m.id}" → mazo`;
+    const total = m.mazo.reduce((n, e) => n + e.copias, 0);
+    if (total !== data.balance.mazo.tamano) errors.push(`${donde}: tiene ${total} cartas y debe tener ${data.balance.mazo.tamano} (balance.json → mazo → tamano)`);
+    for (const e of m.mazo) {
+      const c = data.cartas.find((x) => x.id === e.carta);
+      if (e.copias > data.balance.mazo.maxCopias) errors.push(`${donde}: ${e.carta} tiene más de ${data.balance.mazo.maxCopias} copias`);
+      if (c && !c.categorias.some((k) => m.categorias.includes(k))) errors.push(`${donde}: ${e.carta} no comparte ninguna categoría con la mascota`);
+    }
+  }
   const tiposNodo = new Set(data.nodos.map((n) => n.id));
   for (const t of TIPOS_NODO) if (!tiposNodo.has(t)) errors.push(`data/nodos.json: falta el tipo de nodo "${t}"`);
   for (const e of data.eventos) {

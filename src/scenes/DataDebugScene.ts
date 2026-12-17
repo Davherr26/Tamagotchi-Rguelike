@@ -39,7 +39,7 @@ export class DataDebugScene extends ScrollScene {
     const title = addText(this, m, m, 'Datos del juego', { size: f * 1.4, bold: true, color: COLORS.accent });
     const volver = addButton(this, 0, m, 'Volver', f * 0.8, () => {
       const v = this.registry.get('volver') as { escena: string; datos?: object } | undefined;
-      this.scene.start(v?.escena ?? 'Mapa', v?.datos);
+      this.scene.start(v?.escena ?? 'Casa', v?.datos);
     });
     volver.x = width - m - volver.width / 2;
     c.add(volver);
@@ -138,6 +138,7 @@ export class DataDebugScene extends ScrollScene {
       return [
         { text: `${t(p.nombre, this.idioma)}  ${p.desbloqueadaAlInicio ? '' : '🔒'}`, bold: true },
         { text: this.atributos(p.atributos), color: COLORS.textDim },
+        { text: `Categorías: ${p.categorias.join(', ')}`, color: COLORS.textDim },
         { text: `Mazo (${total}): ${p.mazo.map((e) => `${this.nombreCarta(e.carta)} ×${e.copias}`).join(', ')}` },
         { text: `Animaciones: ${p.animaciones.join(', ')}`, color: COLORS.textDim },
       ];
@@ -166,7 +167,7 @@ export class DataDebugScene extends ScrollScene {
       const nombre = addText(this, x + pad, y + pad, t(carta.nombre, this.idioma), { size: f, bold: true, wrapWidth: tileW - pad * 3 - f });
       const coste = addText(this, x + tileW - pad, y + pad, String(carta.coste), { size: f, bold: true, color: COLORS.accent }).setOrigin(1, 0);
       const cuerpo = addText(this, x + pad, nombre.y + nombre.height + pad / 2,
-        `${efectos}\n\n${carta.tipo} · objetivo: ${carta.objetivo}${carta.etiquetas.length ? `\n${carta.etiquetas.join(', ')}` : ''}`,
+        `${efectos}\n\n${carta.tipo} · objetivo: ${carta.objetivo}${carta.etiquetas.length ? `\n${carta.etiquetas.join(', ')}` : ''}\ncategorías: ${carta.categorias.join(', ') || '(ninguna)'}`,
         { size: f * 0.8, color: COLORS.textDim, wrapWidth: tileW - pad * 2 });
       const h = cuerpo.y + cuerpo.height + pad - y;
       c.add(this.add.rectangle(x, y, tileW, h, COLORS.panelLight).setOrigin(0).setStrokeStyle(2, 0x555a70));

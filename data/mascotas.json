@@ -7,6 +7,7 @@
       "en": "Dog"
     },
     "desbloqueadaAlInicio": true,
+    "categorias": ["peleador"],
     "color": "#c8894f",
     "atributos": {
       "vidaMaxima": 40,
@@ -74,6 +75,7 @@
       "en": "Hamster"
     },
     "desbloqueadaAlInicio": true,
+    "categorias": ["tanque"],
     "color": "#f5c451",
     "atributos": {
       "vidaMaxima": 50,
@@ -156,6 +158,7 @@
       "en": "Cat"
     },
     "desbloqueadaAlInicio": true,
+    "categorias": ["mago"],
     "color": "#8a8f99",
     "atributos": {
       "vidaMaxima": 30,
@@ -228,6 +231,7 @@
       "en": "Pigeon"
     },
     "desbloqueadaAlInicio": false,
+    "categorias": ["hostigador"],
     "color": "#9aa7c7",
     "atributos": {
       "vidaMaxima": 30,

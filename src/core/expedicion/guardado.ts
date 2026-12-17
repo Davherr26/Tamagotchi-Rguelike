@@ -7,13 +7,13 @@ import type { GameData } from '../../data/schemas';
 import { Rng } from '../rng';
 import { crearExpedicion, type Expedicion } from './expedicion';
 
-/** 2: añade el anti trampas (salidas, combate empezado, resultado de evento). */
-export const VERSION_GUARDADO = 2;
+/** 2: añade el anti trampas. 3: añade el mazo y el resultado (una expedición terminada se guarda hasta cobrarla en casa). */
+export const VERSION_GUARDADO = 3;
 const CLAVE = 'expedicion';
 
 const guardadoSchema = z.object({
-  // La versión 1 se migra: le faltan los campos del anti trampas, que toman su valor inicial.
-  version: z.union([z.literal(1), z.literal(VERSION_GUARDADO)]),
+  // Las versiones 1 y 2 se migran: los campos que les faltan toman su valor inicial (el mazo, el original).
+  version: z.union([z.literal(1), z.literal(2), z.literal(VERSION_GUARDADO)]),
   semilla: z.number().int(),
   zona: z.string(),
   nodoActual: z.string(),
@@ -26,6 +26,8 @@ const guardadoSchema = z.object({
   salidas: z.number().int().min(0).default(0),
   combateEmpezado: z.boolean().default(false),
   resultadoEvento: z.number().int().min(0).nullable().default(null),
+  resultado: z.enum(['vuelta', 'derrota']).nullable().default(null),
+  mazo: z.array(z.object({ carta: z.string(), copias: z.number().int().positive() })).optional(),
   mascotas: z.array(z.object({
     id: z.string(),
     salud: z.number().int().min(0),
@@ -48,6 +50,8 @@ export function aGuardado(exp: Expedicion): Guardado {
     salidas: exp.salidas,
     combateEmpezado: exp.combateEmpezado,
     resultadoEvento: exp.resultadoEvento,
+    resultado: exp.resultado,
+    mazo: exp.mazo.map((e) => ({ ...e })),
     mascotas: [{ id: exp.mascota, salud: exp.salud, estadosPendientes: { ...exp.estadosPendientes } }],
   };
 }
@@ -60,13 +64,14 @@ export function desdeGuardado(data: GameData, crudo: unknown): Expedicion | null
   const [m] = g.mascotas;
   let exp: Expedicion;
   try {
-    exp = crearExpedicion(data, g.zona, m.id, g.semilla);
+    exp = crearExpedicion(data, g.zona, m.id, g.semilla, g.mazo);
   } catch {
     return null;
   }
   const ids = new Set(exp.mapa.map((n) => n.id));
   if (![g.nodoActual, ...g.visitados].every((id) => ids.has(id))) return null;
   if (!g.objetos.every((id) => data.objetos.some((o) => o.id === id))) return null;
+  if (!exp.mazo.every((e) => data.cartas.some((c) => c.id === e.carta))) return null;
   const evento = data.eventos.find((e) => e.id === exp.mapa.find((n) => n.id === g.nodoActual)!.evento);
   if (g.resultadoEvento !== null && !evento?.opciones[g.resultadoEvento]) return null;
   return Object.assign(exp, {
@@ -81,16 +86,16 @@ export function desdeGuardado(data: GameData, crudo: unknown): Expedicion | null
     salidas: g.salidas,
     combateEmpezado: g.combateEmpezado,
     resultadoEvento: g.resultadoEvento,
+    resultado: g.resultado,
   });
 }
 
 // ---------- Almacenamiento (puede no existir: modo privado, sin espacio…) ----------
 
-/** Una expedición terminada no se guarda: ya no hay nada que continuar. */
+/** Una expedición terminada también se guarda: la borra la casa al cobrarla (guardadoCasa.ts). */
 export function guardarExpedicion(exp: Expedicion) {
   try {
-    if (exp.resultado) localStorage.removeItem(CLAVE);
-    else localStorage.setItem(CLAVE, JSON.stringify(aGuardado(exp)));
+    localStorage.setItem(CLAVE, JSON.stringify(aGuardado(exp)));
   } catch {
     // Sin almacenamiento: la expedición dura solo esta sesión.
   }

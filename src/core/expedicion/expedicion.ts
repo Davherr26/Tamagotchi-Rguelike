@@ -14,6 +14,8 @@ export interface Expedicion {
   ruta: string;
   semilla: number;
   mascota: string;
+  /** Mazo con el que salió de casa. */
+  mazo: { carta: string; copias: number }[];
   mapa: Nodo[];
   /** Id del nodo actual; empieza en la casa. */
   posicion: string;
@@ -40,7 +42,7 @@ export interface Expedicion {
   rngCombate: Rng;
 }
 
-export function crearExpedicion(data: GameData, ruta: string, mascota: string, semilla: number): Expedicion {
+export function crearExpedicion(data: GameData, ruta: string, mascota: string, semilla: number, mazo?: { carta: string; copias: number }[]): Expedicion {
   const r = data.recorridos.find((x) => x.id === ruta);
   if (!r?.mapa) throw new Error(`La ruta "${ruta}" no existe o no tiene mapa`);
   const def = data.mascotas.find((m) => m.id === mascota);
@@ -51,6 +53,7 @@ export function crearExpedicion(data: GameData, ruta: string, mascota: string, s
   const casa = mapa.find((n) => n.tipo === 'casa')!.id;
   return {
     ruta, semilla, mascota, mapa,
+    mazo: (mazo ?? def.mazo).map((e) => ({ carta: e.carta, copias: e.copias })),
     posicion: casa,
     camino: [casa],
     pendiente: null,
@@ -90,7 +93,7 @@ export function empezarCombate(exp: Expedicion): OpcionesCombate {
   if (!esCombate(n.tipo)) throw new Error('El nodo actual no es un combate');
   const estadosMascota = exp.estadosPendientes;
   exp.estadosPendientes = {};
-  return { mascota: exp.mascota, enemigos: n.enemigos, campeones: n.campeones, saludMascota: exp.salud, estadosMascota, rng: exp.rngCombate };
+  return { mascota: exp.mascota, mazo: exp.mazo, enemigos: n.enemigos, campeones: n.campeones, saludMascota: exp.salud, estadosMascota, rng: exp.rngCombate };
 }
 
 /** Tras el combate: con victoria cobra y sigue; con derrota pierde parte del dinero y termina. */
@@ -163,6 +166,7 @@ export function opcionNegativa(data: GameData, evento: string | undefined, indic
  * de un evento con efecto negativo, cuenta una salida. Devuelve qué se detectó.
  */
 export function registrarSalida(exp: Expedicion, data: GameData): 'combate' | 'evento' | null {
+  if (exp.resultado) return null;
   let motivo: 'combate' | 'evento' | null = null;
   if (exp.pendiente === 'combate' && exp.combateEmpezado) motivo = 'combate';
   else if (exp.resultadoEvento !== null && opcionNegativa(data, nodoActual(exp).evento, exp.resultadoEvento)) motivo = 'evento';

@@ -1,18 +1,18 @@
 import Phaser from 'phaser';
 import {
-  abrirTesoro, cerrarResultadoEvento, crearExpedicion, penalizacion, registrarSalida, elegirOpcion, entrar, nodo, nodoActual, nodosDisponibles, salirTienda, volverACasa,
+  abrirTesoro, cerrarResultadoEvento, penalizacion, registrarSalida, elegirOpcion, entrar, nodo, nodoActual, nodosDisponibles, salirTienda, volverACasa,
   type Expedicion,
 } from '../core/expedicion/expedicion';
 import { borrarExpedicionGuardada, guardarExpedicion, leerExpedicionGuardada } from '../core/expedicion/guardado';
+import { terminarExpedicion } from '../core/casa/guardadoCasa';
+import type { Casa } from '../core/casa/casa';
 import type { Nodo } from '../core/expedicion/mapa';
 import type { GameData, TipoNodo } from '../data/schemas';
 import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
 import { addText, COLORS, hexToNumber } from '../ui/text';
-import { MASCOTA } from './CombatScene';
 
-const RUTA = 'el_parque';
 const ACENTO = hexToNumber(COLORS.accent);
 // Capas: el mapa se desplaza; la barra superior y los paneles quedan fijos.
 const Z = { mapa: 0, barra: 100, panel: 200 };
@@ -54,7 +54,9 @@ export class MapaScene extends Phaser.Scene {
         this.mostrarInicio(guardada, registrarSalida(guardada, this.gameData));
         return;
       }
-      exp = this.nuevaExpedicion();
+      // Sin expedición: se sale desde casa.
+      this.scene.start('Casa');
+      return;
     }
     this.exp = exp;
     // Un combate a medias (tras ver Datos o al continuar) se retoma desde el principio.
@@ -76,12 +78,6 @@ export class MapaScene extends Phaser.Scene {
     this.dibujar();
   }
 
-  private nuevaExpedicion() {
-    const exp = crearExpedicion(this.gameData, RUTA, MASCOTA, Math.floor(Math.random() * 2 ** 32));
-    this.registry.set('expedicion', exp);
-    return exp;
-  }
-
   private mostrarInicio(guardada: Expedicion, salida: 'combate' | 'evento' | null) {
     this.l = computeLayout(this.scale.width, this.scale.height);
     const ruta = this.gameData.recorridos.find((r) => r.id === guardada.ruta)!;
@@ -92,12 +88,14 @@ export class MapaScene extends Phaser.Scene {
     }
     this.dialogo('Expedición guardada', texto, [
       { texto: 'Continuar', accion: () => { this.registry.set('expedicion', guardada); this.scene.restart(); } },
-      { texto: 'Nueva expedición (se pierde la guardada)', accion: () => { borrarExpedicionGuardada(); this.nuevaExpedicion(); this.scene.restart(); } },
+      { texto: 'Abandonarla y volver a casa (se pierde lo ganado)', accion: () => { borrarExpedicionGuardada(); this.scene.start('Casa'); } },
     ], this.l.fontSize * 24);
   }
 
   private dibujar() {
-    guardarExpedicion(this.exp);
+    // Terminada: se cobra en casa y se borra (una sola vez aunque se redibuje). Si no, se guarda.
+    if (this.exp.resultado) terminarExpedicion(this.exp, this.registry.get('casa') as Casa);
+    else guardarExpedicion(this.exp);
     this.children.removeAll(true);
     this.tweens.killAll();
     this.l = computeLayout(this.scale.width, this.scale.height);
@@ -310,7 +308,7 @@ export class MapaScene extends Phaser.Scene {
         : `Dinero conseguido: ${this.exp.dinero}` + (this.exp.objetos.length
           ? `\nObjetos: ${this.exp.objetos.map((id) => t(this.gameData.objetos.find((o) => o.id === id)!.nombre, this.idioma)).join(', ')}`
           : ''),
-      [{ texto: 'Nueva expedición', accion: () => { this.registry.remove('expedicion'); this.scene.restart(); } }],
+      [{ texto: 'Volver a casa', accion: () => { this.registry.remove('expedicion'); this.scene.start('Casa'); } }],
       this.l.fontSize * 24,
     );
   }

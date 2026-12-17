@@ -200,7 +200,7 @@ describe('combate', () => {
 
   it('el aumento de mano se nota al robar el turno siguiente', () => {
     const d = conMuneco(golpea, conMazo([{ carta: 'bolsillo', copias: 13 }], [
-      { id: 'bolsillo', nombre: { es: 'Bolsillo' }, tipo: 'magia', coste: 0, etiquetas: [], objetivo: 'propio', efectos: [{ tipo: 'aumentarMano', cantidad: 2 }] },
+      { id: 'bolsillo', nombre: { es: 'Bolsillo' }, tipo: 'magia', coste: 0, etiquetas: [], categorias: [], objetivo: 'propio', efectos: [{ tipo: 'aumentarMano', cantidad: 2 }] },
     ]));
     const { combate } = iniciar(d, ['muneco']);
     combate.jugarCarta(0);
@@ -219,7 +219,7 @@ describe('combate', () => {
 
   it('avisa al desarrollador de un posible bucle, sin bloquear', () => {
     const d = conMuneco(golpea, conMazo([{ carta: 'gratis', copias: 3 }], [
-      { id: 'gratis', nombre: { es: 'Gratis' }, tipo: 'magia', coste: 0, etiquetas: [], objetivo: 'propio', efectos: [{ tipo: 'buscarCarta', carta: 'gratis' }] },
+      { id: 'gratis', nombre: { es: 'Gratis' }, tipo: 'magia', coste: 0, etiquetas: [], categorias: [], objetivo: 'propio', efectos: [{ tipo: 'buscarCarta', carta: 'gratis' }] },
     ]));
     const { combate } = iniciar(d, ['muneco']);
     const avisos = [];

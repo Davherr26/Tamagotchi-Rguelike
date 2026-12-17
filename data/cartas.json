@@ -1,41 +1,49 @@
 [
   {
     "id": "golpe", "nombre": { "es": "Golpe", "en": "Strike" },
+    "categorias": ["peleador", "tanque"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 6 }]
   },
   {
     "id": "mordisco", "nombre": { "es": "Mordisco", "en": "Bite" },
+    "categorias": ["peleador", "tanque", "mago"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 8 }, { "tipo": "curar", "cantidad": 3, "objetivo": "propio" }]
   },
   {
     "id": "rasguno", "nombre": { "es": "Rasguño", "en": "Scratch" },
+    "categorias": ["peleador", "mago"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 5 }, { "tipo": "aplicarEstado", "estado": "sangrado", "cantidad": 1 }]
   },
   {
     "id": "lanzar_polvo", "nombre": { "es": "Lanzar polvo", "en": "Throw dust" },
+    "categorias": ["peleador"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 1 }]
   },
   {
     "id": "ladrido", "nombre": { "es": "Ladrido", "en": "Bark" },
+    "categorias": ["peleador"],
     "tipo": "magia", "coste": 10, "objetivo": "enemigo",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "intimidado", "cantidad": 1 }]
   },
   {
     "id": "perseguir_cola", "nombre": { "es": "Perseguir cola", "en": "Chase tail" },
+    "categorias": ["peleador"],
     "tipo": "magia", "coste": 30, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 1 }]
   },
   {
     "id": "hacerse_bola", "nombre": { "es": "Hacerse bola", "en": "Curl up" },
+    "categorias": ["tanque"],
     "tipo": "ataque", "coste": 0, "objetivo": "propio",
     "efectos": [{ "tipo": "armadura", "cantidad": 8 }]
   },
   {
     "id": "acicalar", "nombre": { "es": "Acicalar", "en": "Groom" },
+    "categorias": ["tanque", "mago"],
     "tipo": "magia", "coste": 20, "objetivo": "propio",
     "efectos": [
       { "tipo": "quitarEstado", "estados": ["envenenado", "sangrado"], "cantidad": 1 },
@@ -44,52 +52,62 @@
   },
   {
     "id": "apretar_sienes", "nombre": { "es": "Apretar sienes", "en": "Press temples" },
+    "categorias": ["tanque"],
     "tipo": "magia", "coste": 20, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "concentrado", "cantidad": 1 }]
   },
   {
     "id": "frotarse", "nombre": { "es": "Frotarse", "en": "Rub" },
+    "categorias": ["tanque"],
     "tipo": "magia", "coste": 30, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "espinas", "cantidad": 3 }]
   },
   {
     "id": "mal_temperamento", "nombre": { "es": "Mal temperamento", "en": "Bad temper" },
+    "categorias": ["tanque"],
     "tipo": "magia", "coste": 10, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "enfurecido" }]
   },
   {
     "id": "aranazo", "nombre": { "es": "Arañazo", "en": "Claw" },
+    "categorias": ["mago"],
     "tipo": "magia", "coste": 20, "objetivo": "enemigo",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "sangrado", "cantidad": 3 }]
   },
   {
     "id": "camuflaje", "nombre": { "es": "Camuflaje", "en": "Camouflage" },
+    "categorias": ["mago"],
     "tipo": "magia", "coste": 30, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "esquiva", "cantidad": 2 }]
   },
   {
     "id": "bufido", "nombre": { "es": "Bufido", "en": "Hiss" },
+    "categorias": ["mago"],
     "tipo": "magia", "coste": 20, "objetivo": "enemigo",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "asustado", "cantidad": 2 }]
   },
   {
     "id": "ronroneo", "nombre": { "es": "Ronroneo", "en": "Purr" },
+    "categorias": ["mago"],
     "tipo": "magia", "coste": 30, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 3 }]
   },
   {
     "id": "picotazo", "nombre": { "es": "Picotazo", "en": "Peck" },
+    "categorias": ["hostigador"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 5 }]
   },
   {
     "id": "aleteo", "nombre": { "es": "Aleteo", "en": "Flap" },
+    "categorias": ["hostigador"],
     "tipo": "ataque", "coste": 0, "objetivo": "enemigo",
     "efectos": [{ "tipo": "daño", "cantidad": 3 }, { "tipo": "aplicarEstado", "estado": "confundido", "cantidad": 1 }]
   },
   {
     "_nota": "Se desbloquea con la paloma (desbloqueos.json).",
     "id": "vuelo", "nombre": { "es": "Vuelo", "en": "Flight" },
+    "categorias": ["hostigador"],
     "tipo": "magia", "coste": 20, "objetivo": "propio",
     "efectos": [
       { "tipo": "aplicarEstado", "estado": "esquiva", "cantidad": 1 },
@@ -98,6 +116,7 @@
   },
   {
     "id": "bombardeo", "nombre": { "es": "Bombardeo", "en": "Bombing run" },
+    "categorias": ["hostigador"],
     "tipo": "magia", "coste": 30, "objetivo": "enemigo",
     "efectos": [
       { "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 2 },
@@ -106,17 +125,20 @@
   },
   {
     "id": "robar_migas", "nombre": { "es": "Robar migas", "en": "Steal crumbs" },
+    "categorias": ["hostigador"],
     "tipo": "magia", "coste": 10, "objetivo": "propio",
     "efectos": [{ "tipo": "robar", "cantidad": 2 }]
   },
   {
     "id": "arrullo", "nombre": { "es": "Arrullo", "en": "Coo" },
+    "categorias": ["hostigador"],
     "tipo": "magia", "coste": 10, "objetivo": "propio",
     "efectos": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 2 }]
   },
   {
     "_nota": "No está en ningún mazo: la da la pasiva Hacerse el muerto del hámster.",
     "id": "hacerse_el_muerto", "nombre": { "es": "Hacerse el muerto", "en": "Play dead" },
+    "categorias": [],
     "tipo": "magia", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
     "efectos": [{ "tipo": "aplicarEstado", "estado": "haciendose_el_muerto", "cantidad": 1 }]
   }

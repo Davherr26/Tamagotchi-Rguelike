@@ -32,6 +32,8 @@ export const configSchema = obj({
 export const balanceSchema = obj({
   /** Tamaño de mano base. */
   cartasEnMano: positivo,
+  /** Cartas exactas de un mazo y máximo de copias de una carta. */
+  mazo: obj({ tamano: positivo, maxCopias: positivo }),
   /** K de la armadura: daño recibido = daño × K / (K + armadura). */
   armaduraK: z.number().positive(),
   /** Máximo de cartas de Magia que juega un enemigo por turno. */
@@ -103,6 +105,8 @@ export const cartaSchema = obj({
   coste: entero.min(0),
   /** Etiquetas libres, por ejemplo "agotar". */
   etiquetas: z.array(idSchema).default([]),
+  /** Solo para desarrollo: compatible con las mascotas que compartan alguna categoría. */
+  categorias: z.array(idSchema).default([]),
   objetivo: objetivoSchema,
   efectos: z.array(efectoSchema),
 });
@@ -138,6 +142,8 @@ export const mascotaSchema = obj({
   id: idSchema,
   nombre: textoSchema,
   desbloqueadaAlInicio: z.boolean(),
+  /** Solo para desarrollo: qué cartas son compatibles (las que compartan alguna categoría). */
+  categorias: z.array(idSchema).min(1),
   /** Color del rectángulo provisional hasta que exista el arte. */
   color: colorSchema,
   atributos: atributosSchema,
