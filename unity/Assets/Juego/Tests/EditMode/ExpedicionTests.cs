@@ -15,23 +15,17 @@ namespace Juego.Pruebas
         public static IEnumerable<TestCaseData> Escenarios() =>
             Casos().Select((c, i) => new TestCaseData(i).SetName($"Expedición {c["mascota"]} semilla {c["semilla"]}"));
 
-        /// <summary>Mismo recorrido que generarParidadExpediciones en tests/paridad.ts.</summary>
-        [TestCaseSource(nameof(Escenarios))]
-        public void MismaExpedicionQueLaWeb(int indice)
+        /// <summary>Mismo recorrido que recorrerExpedicion en tests/paridad.ts. ganar: gana cada combate sin jugarlo.</summary>
+        public static List<object> Recorrer(GameData data, Expedicion exp, bool ganar)
         {
-            var caso = Casos()[indice];
-            var data = Repo.Datos;
-            string mascota = (string)caso["mascota"];
-            int semilla = (int)caso["semilla"];
-            var exp = Expedicion.Crear(data, "el_parque", mascota, semilla, null,
-                caso["condiciones"].ToObject<Dictionary<string, int>>(), data.Mascotas.First(m => m.Id == mascota).Atributos.VidaMaxima);
             var combates = new List<object>();
+            long semilla = exp.Semilla;
             for (int paso = 0; paso < 60 && exp.Resultado == null; paso++)
             {
                 if (exp.Pendiente == "combate")
                 {
                     var (combate, _) = Combate.Iniciar(data, exp.EmpezarCombate());
-                    if (semilla == 4) combate.Resultado = "victoria";
+                    if (ganar) combate.Resultado = "victoria";
                     else ParidadTests.JugarAutomatico(data, ref combate, false, 400);
                     combates.Add(new { resultado = combate.Resultado, salud = combate.Mascota.Salud });
                     if (combate.Resultado == null) break;
@@ -49,9 +43,23 @@ namespace Juego.Pruebas
                 {
                     var libres = exp.Disponibles();
                     if (libres.Count == 0) break;
-                    exp.Entrar(libres[(paso + semilla) % libres.Count]);
+                    exp.Entrar(libres[(int)((paso + semilla) % libres.Count)]);
                 }
             }
+            return combates;
+        }
+
+        /// <summary>Mismo recorrido que generarParidadExpediciones en tests/paridad.ts.</summary>
+        [TestCaseSource(nameof(Escenarios))]
+        public void MismaExpedicionQueLaWeb(int indice)
+        {
+            var caso = Casos()[indice];
+            var data = Repo.Datos;
+            string mascota = (string)caso["mascota"];
+            int semilla = (int)caso["semilla"];
+            var exp = Expedicion.Crear(data, "el_parque", mascota, semilla, null,
+                caso["condiciones"].ToObject<Dictionary<string, int>>(), data.Mascotas.First(m => m.Id == mascota).Atributos.VidaMaxima);
+            var combates = Recorrer(data, exp, semilla == 4);
             ParidadTests.Igual(caso["mapa"], exp.Mapa, "Mapa");
             ParidadTests.Igual(caso["camino"], exp.Camino, "Camino");
             ParidadTests.Igual(caso["combates"], combates, "Combates");

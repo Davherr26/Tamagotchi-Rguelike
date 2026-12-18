@@ -23,6 +23,8 @@
       productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
       productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
       matchWebGLToCanvasSize: true,
+      // Con zoom o pantallas de alta densidad, Unity dibujaba más grande que la ventana y los toques caían mal.
+      devicePixelRatio: 1,
     });
   </script>
 </body>

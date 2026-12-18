@@ -108,6 +108,8 @@ namespace Juego
         public Atributos Atributos;
         public List<Pasiva> Pasivas = new();
         public List<EntradaMazo> Mazo = new();
+        /// <summary>Horas que tarda cada necesidad en bajar de 100 a 0.</summary>
+        public Dictionary<string, double> Necesidades = new();
     }
 
     public class Condicion
@@ -233,9 +235,18 @@ namespace Juego
         public Texto Nombre, Descripcion;
     }
 
+    /// <summary>Un cuidado de casa (comer, bañar…): sube una necesidad y puede curar vida.</summary>
+    public class AccionCuidado
+    {
+        public string Id, Necesidad;
+        public Texto Nombre;
+        public double Sube, CuraVida;
+    }
+
     public class Cuidados
     {
         public double UmbralMalo, UmbralBueno;
+        public List<AccionCuidado> Acciones = new();
         public List<CondicionExpedicion> Condiciones = new();
     }
 

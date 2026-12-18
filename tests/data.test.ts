@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGameData } from '../src/data/loader';
 import { realData, realFiles } from './helpers';
-import { ARCHIVO_EXPEDICIONES, ARCHIVO_PARIDAD, generarParidad, generarParidadExpediciones } from './paridad';
+import { ARCHIVO_CASA, ARCHIVO_EXPEDICIONES, ARCHIVO_PARIDAD, generarParidad, generarParidadCasa, generarParidadExpediciones } from './paridad';
 
 /** Copia de los datos reales con un archivo modificado. */
 function withFile(name: string, edit: (json: any) => any): Record<string, string> {
@@ -120,5 +120,8 @@ describe('paridad con Unity', () => {
   });
   it('tests/paridad/expediciones.json está al día (si falla: npm run paridad)', () => {
     expect(readFileSync(join(process.cwd(), ARCHIVO_EXPEDICIONES), 'utf8')).toBe(generarParidadExpediciones(realData()));
+  });
+  it('tests/paridad/casa.json está al día (si falla: npm run paridad)', () => {
+    expect(readFileSync(join(process.cwd(), ARCHIVO_CASA), 'utf8')).toBe(generarParidadCasa(realData()));
   });
 });

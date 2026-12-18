@@ -62,9 +62,9 @@ namespace Juego.Editor
 
     public static class CrearEscenas
     {
-        /// <summary>Escena del juego: elegir mascota, mapa y combates. Es la primera al compilar.</summary>
+        /// <summary>Escena del juego: casa, mapa y combates. Es la primera al compilar.</summary>
         [MenuItem("Juego/Crear escena del juego")]
-        public static void Juego() => Crear("Assets/Escenas/Juego.unity", typeof(PantallaMapa), true);
+        public static void Juego() => Crear("Assets/Escenas/Juego.unity", typeof(PantallaCasa), true);
 
         /// <summary>Combate de prueba suelto, sin mapa.</summary>
         [MenuItem("Juego/Crear escena de combate")]

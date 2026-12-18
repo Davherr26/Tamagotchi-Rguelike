@@ -1,0 +1,245 @@
+// Pantalla de casa provisional (rectángulos y texto). Solo dibuja: las reglas están en Juego.Core (Casa, Cuidado).
+// Es la entrada del juego: nueva partida (elegir mascota), cuidados, mazo, cambiar mascota y salir de expedición.
+// shortcut: sin guardado todavía (U5): al cerrar el juego la partida se pierde.
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+namespace Juego
+{
+    public class PantallaCasa : MonoBehaviour
+    {
+        static readonly Dictionary<string, string> NOMBRE_NECESIDAD = new() { ["hambre"] = "Hambre", ["higiene"] = "Higiene", ["sueno"] = "Sueño", ["felicidad"] = "Felicidad" };
+
+        GameData data;
+        string idioma;
+        Lienzo lienzo;
+        Vector2Int tamano;
+        float redibujarEn;
+
+        Casa casa;
+        PantallaMapa mapa;
+        /// <summary>Panel abierto: "mascotas", "mazo" o null.</summary>
+        string panel;
+
+        static double Ahora => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        void Start()
+        {
+            data = GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
+            idioma = data.Config.Idioma;
+            lienzo = Lienzo.Crear(transform);
+            Dibujar();
+        }
+
+        void Update()
+        {
+            // Las necesidades bajan con el tiempo: se redibuja cada minuto.
+            if (mapa == null && (new Vector2Int(Screen.width, Screen.height) != tamano || Time.time > redibujarEn)) Dibujar();
+        }
+
+        Mascota Def(string id) => data.Mascotas.First(x => x.Id == id);
+
+        void Hacer(System.Action accion)
+        {
+            accion();
+            Dibujar();
+        }
+
+        // ---------- Acciones ----------
+
+        /// <summary>El mapa usa su propia pantalla; al volver se cobra la expedición.</summary>
+        void Salir(string ruta)
+        {
+            var azar = new System.Random();
+            long semilla = azar.Next();
+            // La semilla identifica la expedición al cobrarla: nunca la misma que la última cobrada.
+            while (semilla == casa.UltimaExpedicion) semilla = azar.Next();
+            var (condiciones, vida) = casa.Salida(data, semilla, Ahora);
+            var exp = Expedicion.Crear(data, ruta, casa.MascotaActiva, semilla, casa.MazoDe(data, casa.MascotaActiva), condiciones, vida);
+            lienzo.Raiz.gameObject.SetActive(false);
+            mapa = gameObject.AddComponent<PantallaMapa>();
+            mapa.Data = data;
+            mapa.Expedicion = exp;
+            mapa.AlVolver = e =>
+            {
+                casa.CobrarExpedicion(data, e);
+                Destroy(mapa);
+                mapa = null;
+                lienzo.Raiz.gameObject.SetActive(true);
+                Dibujar();
+            };
+        }
+
+        // ---------- Dibujo ----------
+
+        void Dibujar()
+        {
+            tamano = new Vector2Int(Screen.width, Screen.height);
+            redibujarEn = Time.time + 60;
+            lienzo.Limpiar();
+            var m = Medidas.De(Screen.width / Lienzo.Escala, Screen.height / Lienzo.Escala);
+            lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo);
+            if (casa == null) { DibujarNuevaPartida(m); return; }
+            DibujarCasa(m);
+            if (panel == "mascotas") DibujarMascotas(m);
+            else if (panel == "mazo") DibujarMazo(m);
+        }
+
+        /// <summary>Ventana centrada; devuelve su transform para dibujar dentro (coordenadas desde su esquina).</summary>
+        Transform Ventana(Medidas m, float w, float h, out float x, out float y)
+        {
+            x = (m.W - w) / 2;
+            y = Mathf.Max(m.Margen / 2, (m.H - h) / 2);
+            lienzo.Rect(0, 0, m.W, m.H, new Color(0, 0, 0, 0.6f), () => { });
+            return lienzo.Caja(x, y, w, h, Colores.Panel, Colores.Acento, 2, () => { }).transform;
+        }
+
+        /// <summary>Fila tocable con el color de la mascota y su resumen.</summary>
+        void FilaMascota(Transform t, float x, float y, float w, float h, float f, string id, bool marcada, System.Action accion)
+        {
+            var d = Def(id);
+            var a = d.Atributos;
+            var fila = lienzo.Caja(x, y, w, h, marcada ? Colores.PanelClaro : Colores.Panel, marcada ? Colores.Acento : Colores.Borde, 2, accion, t).transform;
+            float lado = h - f;
+            lienzo.Rect(f / 2, f / 2, lado, lado, Colores.Hex(d.Color), null, fila);
+            lienzo.Texto(lado + f, f * 0.4f, w - lado - f * 1.5f, f * 1.5f, d.Nombre.T(idioma) + (marcada ? "  (activa)" : ""), f, Colores.Texto, true, TextAnchor.UpperLeft, fila);
+            lienzo.Texto(lado + f, f * 1.8f, w - lado - f * 1.5f, h - f * 2, $"Vida {a.VidaMaxima} · Concentración {a.Concentracion} · Velocidad {a.Velocidad} · Armadura {a.Armadura}\n" +
+                string.Join(", ", d.Pasivas.Select(p => p.Nombre.T(idioma))), f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, fila);
+        }
+
+        void DibujarNuevaPartida(Medidas m)
+        {
+            float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 30), fila = f * 4.6f;
+            var iniciales = Casa.MascotasIniciales(data);
+            var t = Ventana(m, w, f * 6 + iniciales.Count * (fila + f / 2), out _, out _);
+            lienzo.Texto(f, f, w - f * 2, f * 1.8f, "Nueva partida", f * 1.3f, Colores.Acento, true, TextAnchor.UpperLeft, t);
+            lienzo.Texto(f, f * 3, w - f * 2, f * 2, "Elige tu mascota. Luego podrás cambiarla en casa.", f * 0.9f, Colores.Texto, false, TextAnchor.UpperLeft, t);
+            float y = f * 5.2f;
+            foreach (var id in iniciales)
+            {
+                FilaMascota(t, f, y, w - f * 2, fila, f, id, false, () => Hacer(() => casa = Casa.Crear(data, id, Ahora)));
+                y += fila + f / 2;
+            }
+        }
+
+        void DibujarCasa(Medidas m)
+        {
+            float f = m.Letra, M = m.Margen;
+            var cuidado = casa.CuidadoActivo(data, Ahora);
+            var mascota = Def(casa.MascotaActiva);
+            int vidaBase = mascota.Atributos.VidaMaxima;
+            lienzo.Texto(M, M, m.W, f * 2, "Casa", f * 1.4f, Colores.Acento, true);
+            lienzo.Texto(M, M + f * 2.2f, m.W, f * 1.5f, $"Dinero {casa.Dinero}", f, Colores.Texto);
+
+            // La mascota: a la izquierda en horizontal, arriba en vertical.
+            bool h = !m.Vertical;
+            float lado = Mathf.Min(m.W, m.H) * (h ? 0.28f : 0.2f);
+            float cx = h ? m.W * 0.27f : m.W / 2, cy = h ? m.H / 2 - f * 2 : M + f * 4 + lado / 2;
+            lienzo.Caja(cx - lado / 2, cy - lado / 2, lado, lado, Colores.Hex(mascota.Color), new Color(1, 1, 1, 0.3f), 3);
+            lienzo.Texto(cx - m.W / 2, cy + lado / 2 + M / 2, m.W, f * 1.8f, mascota.Nombre.T(idioma), f * 1.2f, Colores.Texto, true, TextAnchor.UpperCenter);
+            var objetos = casa.Objetos.Count > 0 ? string.Join(", ", casa.Objetos.Select(id => data.Objetos.First(o => o.Id == id).Nombre.T(idioma))) : "ninguno";
+            float anchoObjetos = h ? m.W * 0.45f : m.W - M * 2;
+            lienzo.Texto(cx - anchoObjetos / 2, cy + lado / 2 + M / 2 + f * 1.8f, anchoObjetos, f * 2.4f, $"Objetos: {objetos}", f * 0.8f, Colores.TextoTenue, false, TextAnchor.UpperCenter);
+
+            // Barras, cuidados y acciones: a la derecha en horizontal, debajo en vertical.
+            float colW = Mathf.Min(h ? m.W * 0.44f : m.W - M * 2, f * 26);
+            float x0 = (h ? m.W * 0.72f : m.W / 2) - colW / 2;
+            float y = h ? M * 2 + f * 2 : cy + lado / 2 + M + f * 4.2f;
+            void Barra(string etiqueta, double valor, double max, Color color, string nota, Color colorNota)
+            {
+                lienzo.Texto(x0, y, f * 7, f * 1.4f, etiqueta, f * 0.85f, Colores.Texto);
+                float bx = x0 + f * 6.5f, bw = colW - f * 6.5f - f * 6, bh = f * 0.7f;
+                lienzo.Rect(bx, y + f * 0.3f, bw, bh, Colores.Panel);
+                lienzo.Rect(bx, y + f * 0.3f, Mathf.Max(0, (float)(bw * valor / max)), bh, color);
+                lienzo.Texto(x0 + colW - f * 5.8f, y, f * 5.8f, f * 1.4f, nota, f * 0.8f, colorNota, false, TextAnchor.UpperRight);
+                y += f * 1.5f;
+            }
+            Barra($"Vida {cuidado.Vida}/{vidaBase}", cuidado.Vida, vidaBase, cuidado.Vida > 0 ? Colores.Bien : Colores.Error, cuidado.Herido > 0 ? $"Herido {cuidado.Herido}" : "", Colores.Error);
+            foreach (var n in Cuidado.NECESIDADES)
+            {
+                double v = cuidado.Necesidades[n];
+                var cond = Cuidado.CondicionDeNecesidad(data, n, v);
+                bool mala = cond?.Tipo == "mala";
+                var nota = cond == null ? "" : cond.Nombre.T(idioma) + (cond.Probabilidad < 100 ? $" {cond.Probabilidad} %" : "");
+                Barra($"{NOMBRE_NECESIDAD[n]} {Mathf.FloorToInt((float)v)}", v, 100, mala ? Colores.Error : cond != null ? Colores.Bien : Colores.Acento, nota, mala ? Colores.Error : Colores.Bien);
+            }
+
+            // Cuidados, en una fila.
+            y += M / 3;
+            var acciones = data.Cuidados.Acciones;
+            float anchoBoton = (colW - M / 2 * (acciones.Count - 1)) / acciones.Count;
+            for (int i = 0; i < acciones.Count; i++)
+            {
+                var a = acciones[i];
+                lienzo.Boton(x0 + (anchoBoton + M / 2) * i, y, a.Nombre.T(idioma), f * 0.85f,
+                    () => Hacer(() => casa.Cuidados[casa.MascotaActiva].Cuidar(data, casa.MascotaActiva, a.Id, Ahora)), true, null, anchoBoton);
+            }
+            y += f * 0.85f * 2.2f + M;
+
+            var mazo = casa.MazoDe(data, casa.MascotaActiva);
+            bool puede = casa.PuedeSalir(data, Ahora);
+            foreach (var r in data.Recorridos.Where(r => r.Tipo == "ruta" && r.Mapa != null))
+            {
+                lienzo.Boton(x0, y, $"Expedición: {r.Nombre.T(idioma)}", f, () => Salir(r.Id), puede, null, colW);
+                y += f * 2.2f + M / 2;
+            }
+            lienzo.Boton(x0, y, $"Mazo ({Casa.TotalMazo(mazo)}/{data.Balance.Mazo.Tamano})", f, () => Hacer(() => panel = "mazo"), true, null, colW);
+            y += f * 2.2f + M / 2;
+            lienzo.Boton(x0, y, "Cambiar mascota", f, () => Hacer(() => panel = "mascotas"), casa.Desbloqueadas.Count > 1, null, colW);
+            y += f * 2.2f + M / 2;
+            var aviso = cuidado.Vida <= 0 ? "Sin vida: dale de comer para poder salir."
+                : !Casa.MazoValido(data, mazo) ? $"El mazo debe tener {data.Balance.Mazo.Tamano} cartas para salir." : "";
+            lienzo.Texto(x0, y, colW, f * 2.4f, aviso, f * 0.8f, Colores.Error, false, TextAnchor.UpperCenter);
+        }
+
+        void DibujarMascotas(Medidas m)
+        {
+            float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 30), fila = f * 4.6f;
+            var t = Ventana(m, w, f * 7 + casa.Desbloqueadas.Count * (fila + f / 2), out _, out _);
+            lienzo.Texto(f, f, w - f * 2, f * 1.8f, "Cambiar mascota", f * 1.3f, Colores.Acento, true, TextAnchor.UpperLeft, t);
+            float y = f * 3.4f;
+            foreach (var id in casa.Desbloqueadas)
+            {
+                FilaMascota(t, f, y, w - f * 2, fila, f, id, id == casa.MascotaActiva, () => Hacer(() => { casa.CambiarMascota(data, id, Ahora); panel = null; }));
+                y += fila + f / 2;
+            }
+            lienzo.Boton(f, y + f / 2, "Cerrar", f, () => Hacer(() => panel = null), true, t);
+        }
+
+        /// <summary>Editor del mazo: copias de cada carta disponible, con − y +.</summary>
+        void DibujarMazo(Medidas m)
+        {
+            float f = m.Letra;
+            string id = casa.MascotaActiva;
+            var disponibles = casa.CartasDisponibles(data, id);
+            var mazo = casa.MazoDe(data, id);
+            int columnas = m.Vertical ? 1 : 2;
+            int filas = Mathf.CeilToInt(disponibles.Count / (float)columnas);
+            float w = Mathf.Min(m.W - m.Margen, f * (columnas == 2 ? 40 : 24));
+            float fila = Mathf.Min(f * 2.4f, (m.H - m.Margen - f * 9) / Mathf.Max(1, filas));
+            var t = Ventana(m, w, f * 9 + filas * fila, out _, out _);
+            var b = data.Balance.Mazo;
+            lienzo.Texto(f, f, w - f * 2, f * 1.8f, $"Mazo de {Def(id).Nombre.T(idioma)} ({Casa.TotalMazo(mazo)}/{b.Tamano})", f * 1.2f, Colores.Acento, true, TextAnchor.UpperLeft, t);
+            lienzo.Texto(f, f * 2.8f, w - f * 2, f * 1.4f, $"Máximo {b.MaxCopias} copias por carta. Para salir debe tener {b.Tamano} cartas.", f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            float colW = (w - f * 2) / columnas, s = fila * 0.8f;
+            for (int i = 0; i < disponibles.Count; i++)
+            {
+                string carta = disponibles[i];
+                float x = f + i / filas * colW, y = f * 4.6f + i % filas * fila;
+                int copias = mazo.FirstOrDefault(e => e.Carta == carta)?.Copias ?? 0;
+                var def = data.Carta(carta);
+                lienzo.Rect(x, y + (fila - s) / 2, f * 0.4f, s, def.Tipo == "ataque" ? Colores.Ataque : Colores.Magia, null, t);
+                lienzo.Texto(x + f * 0.8f, y, colW - s * 2 - f * 4, fila, def.Nombre.T(idioma), f * 0.85f, copias > 0 ? Colores.Texto : Colores.TextoTenue, false, TextAnchor.MiddleLeft, t);
+                float bx = x + colW - s * 2 - f * 3;
+                lienzo.Boton(bx, y + (fila - s) / 2, "-", s * 0.45f, () => Hacer(() => casa.CambiarCopias(data, id, carta, -1)), casa.MotivoCopias(data, id, carta, -1) == null, t, s);
+                lienzo.Texto(bx + s, y, f * 2, fila, $"×{copias}", f * 0.85f, Colores.Texto, true, TextAnchor.MiddleCenter, t);
+                lienzo.Boton(bx + s + f * 2, y + (fila - s) / 2, "+", s * 0.45f, () => Hacer(() => casa.CambiarCopias(data, id, carta, 1)), casa.MotivoCopias(data, id, carta, 1) == null, t, s);
+            }
+            float yb = f * 5.2f + filas * fila;
+            float wr = lienzo.Boton(f, yb, "Restaurar original", f * 0.9f, () => Hacer(() => casa.RestaurarMazo(id)), casa.Mazos.ContainsKey(id), t);
+            lienzo.Boton(f + wr + f / 2, yb, "Cerrar", f * 0.9f, () => Hacer(() => panel = null), true, t);
+        }
+    }
+}

@@ -1,8 +1,7 @@
 // Pantalla del mapa provisional (rectángulos y texto). Solo dibuja: las reglas están en Juego.Core (Expedicion).
-// Empieza eligiendo la mascota (shortcut: sin casa todavía; la salida desde casa llega con U4).
+// La crea PantallaCasa con la expedición; al terminar, "Volver a casa" la devuelve para cobrarla.
 // En horizontal el mapa va de izquierda a derecha, como en la web; en vertical, de arriba abajo, para que quepa sin desplazarlo.
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -10,24 +9,32 @@ namespace Juego
 {
     public class PantallaMapa : MonoBehaviour
     {
-        const string RUTA = "el_parque";
+        /// <summary>Puestos por PantallaCasa al salir.</summary>
+        public GameData Data;
+        public Expedicion Expedicion;
+        public System.Action<Expedicion> AlVolver;
 
         GameData data;
         string idioma;
         Lienzo lienzo;
         Vector2Int tamano;
 
-        string mascota = "perro";
         Expedicion exp;
         PantallaCombate combate;
         bool leyenda;
 
         void Start()
         {
-            data = GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
+            data = Data;
+            exp = Expedicion;
             idioma = data.Config.Idioma;
             lienzo = Lienzo.Crear(transform);
             Dibujar();
+        }
+
+        void OnDestroy()
+        {
+            if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
         void Update()
@@ -36,12 +43,6 @@ namespace Juego
         }
 
         // ---------- Acciones ----------
-
-        void Salir()
-        {
-            exp = Expedicion.Crear(data, RUTA, mascota, System.Environment.TickCount);
-            Dibujar();
-        }
 
         void Elegir(Nodo n)
         {
@@ -81,7 +82,6 @@ namespace Juego
             lienzo.Limpiar();
             var m = Medidas.De(Screen.width / Lienzo.Escala, Screen.height / Lienzo.Escala);
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo);
-            if (exp == null) { DibujarSalida(m); return; }
             DibujarMapa(m, DibujarBarra(m));
             if (leyenda) DibujarLeyenda(m);
             else if (exp.Resultado != null) DibujarFin(m);
@@ -90,24 +90,6 @@ namespace Juego
             else if (exp.Pendiente == "tesoro") DibujarTesoro(m);
             else if (exp.Pendiente == "tienda") Dialogo(m, NombreNodo(), "Próximamente: aquí podrás comprar objetos.", ("Seguir", () => Hacer(exp.SalirTienda)));
             else if (exp.Pendiente == "progresion") DibujarProgresion(m);
-        }
-
-        void DibujarSalida(Medidas m)
-        {
-            float f = m.Letra, y = m.Margen, x = m.Margen;
-            var ruta = data.Recorridos.First(r => r.Id == RUTA);
-            lienzo.Texto(m.Margen, y, m.W, f * 2, $"Expedición: {ruta.Nombre.T(idioma)}", f * 1.4f, Colores.Acento, true);
-            y += f * 2.5f;
-            lienzo.Texto(m.Margen, y, m.W, f * 1.6f, "Mascota", f, Colores.TextoTenue);
-            y += f * 1.5f;
-            foreach (var p in data.Mascotas)
-            {
-                string nombre = p.Nombre.T(idioma);
-                float w = Lienzo.Ancho(nombre, f, true) + f * 1.4f;
-                if (x + w > m.W - m.Margen && x > m.Margen) { x = m.Margen; y += f * 2.2f + m.Margen / 2; }
-                x += lienzo.Boton(x, y, nombre, f, () => { mascota = p.Id; Dibujar(); }, true, null, null, p.Id == mascota) + m.Margen / 2;
-            }
-            lienzo.Boton(m.Margen, y + f * 2.2f + m.Margen * 2, "Salir de expedición", f * 1.2f, Salir);
         }
 
         /// <summary>Ruta, vida, dinero y lo que espera en el próximo combate. Devuelve dónde empieza el mapa.</summary>
@@ -242,8 +224,7 @@ namespace Juego
                 : $"Dinero conseguido: {exp.Dinero}" + (exp.Objetos.Count > 0
                     ? "\nObjetos: " + string.Join(", ", exp.Objetos.Select(id => data.Objetos.First(o => o.Id == id).Nombre.T(idioma)))
                     : "");
-            // shortcut: sin casa todavía, el dinero no se guarda; se vuelve a elegir mascota (U4 lo cobra en casa).
-            Dialogo(m, derrota ? "Derrota en la expedición" : "¡De vuelta a casa!", texto, ("Nueva expedición", () => Hacer(() => exp = null)));
+            Dialogo(m, derrota ? "Derrota en la expedición" : "¡De vuelta a casa!", texto, ("Volver a casa", () => AlVolver(exp)));
         }
 
         /// <summary>Cada tipo de nodo con su color e inicial, como en el mapa.</summary>
