@@ -1,0 +1,207 @@
+// Modelo de los JSON de /data (los mismos que usa la versión web).
+// Newtonsoft ignora las claves que no están aquí (por ejemplo "_nota") y empareja los nombres sin
+// distinguir mayúsculas. La validación completa de /data la hace `npm test` en la versión web.
+// shortcut: Unity no valida /data por su cuenta; si algún día se edita /data sin la versión web, portar la validación.
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace Juego
+{
+    public class Texto
+    {
+        public string Es;
+        public string En;
+        /// <summary>Texto en el idioma pedido; si no está traducido, en español.</summary>
+        public string T(string idioma) => idioma == "en" && En != null ? En : Es;
+    }
+
+    public class EstadoBalance
+    {
+        public double? Dano, Recibido, Armadura, ArmaduraGanada, Curacion, Velocidad;
+        public int? PerdidaPorTurno, Turnos;
+
+        public double? Campo(string campo) => campo switch
+        {
+            "dano" => Dano, "recibido" => Recibido, "armadura" => Armadura,
+            "armaduraGanada" => ArmaduraGanada, "curacion" => Curacion, "velocidad" => Velocidad, _ => null,
+        };
+    }
+
+    public class Balance
+    {
+        public int CartasEnMano;
+        public MazoBalance Mazo;
+        public double ArmaduraK;
+        public int MagiasPorTurnoEnemigo;
+        public Dictionary<string, int> InmunidadTrasEstado = new();
+        public double PerdidaDineroDerrota;
+        public CampeonBalance Campeon;
+        public int MaxInvocaciones;
+        public Dictionary<string, EstadoBalance> Estados = new();
+    }
+
+    public class MazoBalance { public int Tamano, MaxCopias; }
+    public class CampeonBalance { public double Vida, Dano; }
+
+    public class EstadoDef
+    {
+        public string Id, Tipo, Duracion, Reaplicar, Icono;
+        public Texto Nombre, Descripcion;
+    }
+
+    /// <summary>Un efecto de carta. Según "tipo" se usan unos campos u otros.</summary>
+    public class Efecto
+    {
+        public string Tipo;
+        public int Cantidad = 1;
+        public string Estado, Carta, Criatura, Objetivo;
+        public List<string> Estados;
+        public int? MaxActivas;
+        public bool AunqueEsquive;
+    }
+
+    public class Carta
+    {
+        public string Id, Tipo, Objetivo;
+        public Texto Nombre;
+        public int Coste;
+        public List<string> Etiquetas = new();
+        public List<string> Categorias = new();
+        public List<Efecto> Efectos = new();
+    }
+
+    public class Atributos
+    {
+        public int VidaMaxima, Concentracion, Velocidad, Armadura;
+        [JsonProperty("daño")] public double Dano;
+        [JsonProperty("reduccionDaño")] public double ReduccionDano;
+    }
+
+    /// <summary>Efecto de una pasiva. Según "tipo" se usan unos campos u otros.</summary>
+    public class EfectoPasiva
+    {
+        public string Tipo, Carta;
+        public double DanoPorAtaque, VidaMenorQue;
+        public int EsquivaCada, VelocidadCada, Concentracion, DanoPorAliado, EnvenenadoExtra, VelocidadPorTurno, Maximo;
+    }
+
+    public class Pasiva
+    {
+        public Texto Nombre, Descripcion;
+        public EfectoPasiva Efecto;
+    }
+
+    public class EntradaMazo
+    {
+        public string Carta;
+        public int Copias;
+    }
+
+    public class Mascota
+    {
+        public string Id, Color;
+        public Texto Nombre;
+        public bool DesbloqueadaAlInicio;
+        public List<string> Categorias = new();
+        public Atributos Atributos;
+        public List<Pasiva> Pasivas = new();
+        public List<EntradaMazo> Mazo = new();
+    }
+
+    public class Condicion
+    {
+        public string Tipo, Objetivo, Estado;
+        public double Porcentaje;
+        public int Veces;
+    }
+
+    public class Prioridad
+    {
+        [JsonProperty("prioridad")] public int Valor;
+        public string Carta;
+        public List<Condicion> Condiciones = new();
+    }
+
+    public class Enemigo
+    {
+        public string Id, Color;
+        public Texto Nombre;
+        public Atributos Atributos;
+        public Dictionary<string, int> EstadosIniciales = new();
+        public List<Pasiva> Pasivas = new();
+        public List<Prioridad> Prioridades = new();
+    }
+
+    public class Invocacion
+    {
+        public string Id, Color, Carta;
+        public Texto Nombre;
+        public Atributos Atributos;
+    }
+
+    public class EstadoCantidad
+    {
+        public string Estado;
+        public int Cantidad;
+    }
+
+    public class CondicionExpedicion
+    {
+        public string Id, Necesidad, Tipo;
+        public Texto Nombre, Descripcion;
+        public double Probabilidad = 100, VidaMaxima, ConcentracionMax;
+        public int MaxNiveles = 1;
+        public Dictionary<string, int> EstadosAlInicio = new();
+        public List<EstadoCantidad> EstadoAleatorioAlInicio = new();
+        public bool BloqueaPrimerNegativo;
+    }
+
+    public class Cuidados
+    {
+        public double UmbralMalo, UmbralBueno;
+        public List<CondicionExpedicion> Condiciones = new();
+    }
+
+    /// <summary>Todos los datos del juego, leídos de /data.</summary>
+    public class GameData
+    {
+        public Balance Balance;
+        public List<EstadoDef> Estados;
+        public List<Carta> Cartas;
+        public List<Mascota> Mascotas;
+        public List<Enemigo> Enemigos;
+        public List<Invocacion> Invocaciones;
+        public Cuidados Cuidados;
+
+        public Carta Carta(string id) => Cartas.First(c => c.Id == id);
+        public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
+
+        /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
+        public static GameData Cargar(System.Func<string, string> leer)
+        {
+            T L<T>(string archivo) => JsonConvert.DeserializeObject<T>(leer(archivo));
+            return new GameData
+            {
+                Balance = L<Balance>("balance.json"),
+                Estados = L<List<EstadoDef>>("estados.json"),
+                Cartas = L<List<Carta>>("cartas.json"),
+                Mascotas = L<List<Mascota>>("mascotas.json"),
+                Enemigos = L<List<Enemigo>>("enemigos.json"),
+                Invocaciones = L<List<Invocacion>>("invocaciones.json"),
+                Cuidados = L<Cuidados>("cuidados.json"),
+            };
+        }
+
+        public static GameData CargarDeCarpeta(string carpeta) => Cargar(a => File.ReadAllText(Path.Combine(carpeta, a)));
+
+        /// <summary>Suma de un campo de las condiciones de expedición por su nivel (por ejemplo, % de concentración).</summary>
+        public double SumaCondiciones(Dictionary<string, int> conds, string campo) =>
+            conds.Sum(kv =>
+            {
+                var c = Cuidados.Condiciones.First(x => x.Id == kv.Key);
+                return (campo == "vidaMaxima" ? c.VidaMaxima : c.ConcentracionMax) * kv.Value;
+            });
+    }
+}
