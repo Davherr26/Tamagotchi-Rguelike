@@ -1,6 +1,7 @@
 // Pantalla de combate provisional (rectángulos y texto). Solo dibuja: las reglas están en Juego.Core.
 // Se redibuja entera tras cada acción y al cambiar el tamaño o la orientación de la pantalla.
-// Para probar sin mapa, empieza con una elección de mascota y enemigo (como el combate de prueba de la web).
+// Sola (escena Combate) empieza con una elección de mascota y enemigo, como el combate de prueba de la web.
+// Dentro de una expedición la crea PantallaMapa con el combate del nodo actual.
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,6 +13,11 @@ namespace Juego
     {
         const int REGISTRO_MAX = 60;
         const float DURACION_AVISO = 2.5f;
+
+        /// <summary>Si la crea el mapa: datos, expedición y qué hacer al pulsar Seguir al terminar.</summary>
+        public GameData Data;
+        public Expedicion Expedicion;
+        public System.Action<Combate> AlTerminar;
 
         GameData data;
         string idioma;
@@ -32,10 +38,16 @@ namespace Juego
 
         void Start()
         {
-            data = GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
+            data = Data ?? GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
             idioma = data.Config.Idioma;
             lienzo = Lienzo.Crear(transform);
+            if (Expedicion != null) Empezar();
             Dibujar();
+        }
+
+        void OnDestroy()
+        {
+            if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
         void Update()
@@ -50,7 +62,7 @@ namespace Juego
 
         void Empezar()
         {
-            var inicio = Combate.Iniciar(data, new OpcionesCombate
+            var inicio = Combate.Iniciar(data, Expedicion?.EmpezarCombate() ?? new OpcionesCombate
             {
                 Mascota = mascota,
                 Enemigos = new() { enemigo },
@@ -156,7 +168,7 @@ namespace Juego
             // Barra superior: ronda, orden de turnos y salir.
             lienzo.Texto(M, M, m.W / 2, f * 1.8f, $"Ronda {combate.Ronda}", f * 1.2f, Colores.Acento, true);
             float wSalir = Lienzo.Ancho("Elegir otro combate", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - wSalir, M, "Elegir otro combate", f * 0.8f, () => { combate = null; Dibujar(); }, true, null, wSalir);
+            if (Expedicion == null) lienzo.Boton(m.W - M - wSalir, M, "Elegir otro combate", f * 0.8f, () => { combate = null; Dibujar(); }, true, null, wSalir);
             var turnos = string.Join(" → ", combate.Orden.Select((id, i) => i == combate.Turno ? $"[{Textos.Nombre(combate, data, id, idioma)}]" : Textos.Nombre(combate, data, id, idioma)));
             lienzo.Texto(M, M + f * 2.2f, m.W - M * 2, f * 1.4f, "Turnos: " + turnos, f * 0.8f, Colores.TextoTenue);
             float arriba = M + f * 3.8f;
@@ -353,6 +365,11 @@ namespace Juego
             lienzo.Texto(0, y, m.W, f * 3, victoria ? "¡Victoria!" : "Derrota", f * 2.2f, victoria ? Colores.Bien : Colores.Error, true, TextAnchor.MiddleCenter);
             lienzo.Texto(0, y + f * 3, m.W, f * 1.6f, $"Vida: {combate.Mascota.Salud}/{combate.Mascota.VidaMaxima}", f, Colores.Texto, false, TextAnchor.MiddleCenter);
             float w = Lienzo.Ancho("Elegir otro combate", f, true) + f * 1.4f;
+            if (Expedicion != null)
+            {
+                lienzo.Boton((m.W - w) / 2, y + f * 5.5f, "Seguir", f, () => AlTerminar(combate), true, null, w);
+                return;
+            }
             lienzo.Boton((m.W - w) / 2, y + f * 5.5f, "Otra vez", f, () => { Empezar(); Dibujar(); }, true, null, w);
             lienzo.Boton((m.W - w) / 2, y + f * 8.5f, "Elegir otro combate", f, () => { combate = null; Dibujar(); }, true, null, w);
         }

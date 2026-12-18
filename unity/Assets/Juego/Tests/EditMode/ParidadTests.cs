@@ -40,7 +40,7 @@ namespace Juego.Pruebas
         }
 
         /// <summary>Mismo jugador automático que tests/paridad.ts: primera carta jugable (máximo 3 seguidas) o terminar turno.</summary>
-        static List<List<Evento>> JugarAutomatico(GameData data, ref Combate combate, bool guardarYRestaurar, int maxPasos = 80)
+        internal static List<List<Evento>> JugarAutomatico(GameData data, ref Combate combate, bool guardarYRestaurar, int maxPasos = 80)
         {
             var pasos = new List<List<Evento>>();
             int seguidas = 0;
@@ -96,7 +96,7 @@ namespace Juego.Pruebas
             }
         }
 
-        static void Igual(JToken esperado, object real, string donde)
+        internal static void Igual(JToken esperado, object real, string donde)
         {
             var e = Normalizar(esperado);
             var r = Normalizar(JToken.FromObject(real, comoWeb));

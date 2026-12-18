@@ -62,11 +62,16 @@ namespace Juego.Editor
 
     public static class CrearEscenas
     {
-        const string Ruta = "Assets/Escenas/Combate.unity";
+        /// <summary>Escena del juego: elegir mascota, mapa y combates. Es la primera al compilar.</summary>
+        [MenuItem("Juego/Crear escena del juego")]
+        public static void Juego() => Crear("Assets/Escenas/Juego.unity", typeof(PantallaMapa), true);
 
-        /// <summary>Escena con la cámara y la pantalla de combate (que se dibuja sola por código).</summary>
+        /// <summary>Combate de prueba suelto, sin mapa.</summary>
         [MenuItem("Juego/Crear escena de combate")]
-        public static void Combate()
+        public static void Combate() => Crear("Assets/Escenas/Combate.unity", typeof(PantallaCombate), false);
+
+        /// <summary>Escena con la cámara y una pantalla (que se dibuja sola por código).</summary>
+        static void Crear(string Ruta, System.Type pantalla, bool primera)
         {
             Directory.CreateDirectory("Assets/Escenas");
             var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -74,10 +79,11 @@ namespace Juego.Editor
             camara.clearFlags = CameraClearFlags.SolidColor;
             camara.backgroundColor = new Color32(0x1d, 0x1f, 0x27, 0xff);
             camara.orthographic = true;
-            new GameObject("Combate", typeof(PantallaCombate));
+            new GameObject(pantalla.Name, pantalla);
             EditorSceneManager.SaveScene(escena, Ruta);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Ruta, true) }
-                .Concat(EditorBuildSettings.scenes.Where(s => s.path != Ruta)).ToArray();
+            var otras = EditorBuildSettings.scenes.Where(s => s.path != Ruta);
+            var nueva = new[] { new EditorBuildSettingsScene(Ruta, true) };
+            EditorBuildSettings.scenes = (primera ? nueva.Concat(otras) : otras.Concat(nueva)).ToArray();
         }
     }
 }

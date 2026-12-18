@@ -88,6 +88,15 @@ namespace Juego
             return rt;
         }
 
+        /// <summary>Línea recta de (ax, ay) a (bx, by): un rectángulo fino girado. No recibe toques.</summary>
+        public void Linea(float ax, float ay, float bx, float by, float grosor, Color color)
+        {
+            var rt = Rect((ax + bx) / 2, (ay + by) / 2, Vector2.Distance(new Vector2(ax, ay), new Vector2(bx, by)), grosor, color);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.localEulerAngles = new Vector3(0, 0, -Mathf.Atan2(by - ay, bx - ax) * Mathf.Rad2Deg);
+            rt.GetComponent<Image>().raycastTarget = false;
+        }
+
         /// <summary>Rectángulo con borde de color (dos rectángulos).</summary>
         public RectTransform Caja(float x, float y, float w, float h, Color relleno, Color borde, float grosor, Action alTocar = null, Transform padre = null)
         {

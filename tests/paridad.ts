@@ -5,9 +5,13 @@
  */
 import { BLOQUEO, Combate, type Evento } from '../src/core/combat/combat';
 import { Rng } from '../src/core/rng';
+import {
+  abrirTesoro, crearExpedicion, elegirOpcion, empezarCombate, entrar, nodosDisponibles, salirTienda, terminarCombate, volverACasa,
+} from '../src/core/expedicion/expedicion';
 import type { GameData } from '../src/data/schemas';
 
 export const ARCHIVO_PARIDAD = 'tests/paridad/combates.json';
+export const ARCHIVO_EXPEDICIONES = 'tests/paridad/expediciones.json';
 
 interface Escenario {
   mascota: string;
@@ -61,5 +65,45 @@ export function generarParidad(data: GameData): string {
     return { ...e, pasos, final: combate.aGuardado() };
   });
   // Un combate por línea: los cambios se leen mejor en git.
+  return `[\n${casos.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
+}
+
+/**
+ * Expediciones de referencia: cada una recorre El Parque eligiendo caminos y opciones según el paso,
+ * juega los combates con el jugador automático y guarda el estado final.
+ */
+export function generarParidadExpediciones(data: GameData): string {
+  const casos = [];
+  for (const mascota of data.mascotas) {
+    // Semilla 4: gana cada combate sin jugarlo, para recorrer el mapa entero.
+    for (const semilla of [1, 2, 3, 4]) {
+      const condiciones: Record<string, number> = semilla === 3 ? { deprimido: 1, lleno: 1 } : {};
+      const exp = crearExpedicion(data, 'el_parque', mascota.id, semilla, undefined, { condiciones, vida: mascota.atributos.vidaMaxima });
+      const combates: { resultado: string | null; salud: number }[] = [];
+      for (let paso = 0; paso < 60 && !exp.resultado; paso++) {
+        if (exp.pendiente === 'combate') {
+          const { combate } = Combate.iniciar(data, empezarCombate(exp));
+          if (semilla === 4) combate.resultado = 'victoria';
+          else jugarAutomatico(data, combate, 400);
+          combates.push({ resultado: combate.resultado, salud: combate.mascota.salud });
+          if (!combate.resultado) break;
+          terminarCombate(exp, data, combate.resultado, combate.mascota.salud);
+        } else if (exp.pendiente === 'evento') {
+          const evento = data.eventos.find((e) => e.id === exp.mapa.find((n) => n.id === exp.posicion)!.evento)!;
+          elegirOpcion(exp, data, paso % evento.opciones.length);
+          exp.resultadoEvento = null;
+        } else if (exp.pendiente === 'tesoro') abrirTesoro(exp);
+        else if (exp.pendiente === 'tienda') salirTienda(exp);
+        else if (exp.pendiente === 'progresion') volverACasa(exp);
+        else {
+          const libres = nodosDisponibles(exp);
+          if (!libres.length) break;
+          entrar(exp, libres[(paso + semilla) % libres.length]);
+        }
+      }
+      const { mapa, camino, salud, vidaMaxima, dinero, objetos, estadosPendientes, resultado } = exp;
+      casos.push({ mascota: mascota.id, semilla, condiciones, mapa, camino, combates, salud, vidaMaxima, dinero, objetos, estadosPendientes, condicionesFinal: exp.condiciones, resultado, rngCombate: exp.rngCombate.state });
+    }
+  }
   return `[\n${casos.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
 }

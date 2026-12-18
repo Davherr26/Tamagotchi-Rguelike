@@ -156,6 +156,81 @@ namespace Juego
         public Dictionary<string, int> EstadosAlInicio = new();
         public List<EstadoCantidad> EstadoAleatorioAlInicio = new();
         public bool BloqueaPrimerNegativo;
+        /// <summary>% más de vida perdida y % menos de curación en los eventos del mapa.</summary>
+        public EventosCondicion Eventos;
+    }
+
+    public class EventosCondicion { public double Perdidas, Curaciones; }
+
+    // ---------- Mapa y expedición ----------
+
+    public class NodoRuta
+    {
+        public string Id, Tipo;
+        public double X, Y;
+        public List<string> Siguientes = new();
+    }
+
+    /// <summary>Un combate posible: "peso" es su probabilidad relativa frente a los demás del mismo tipo.</summary>
+    public class GrupoCombate
+    {
+        public string Enemigo;
+        public int Peso = 1, Dinero;
+        public bool Campeones;
+    }
+
+    public class Rango { public int Min, Max; }
+    public class TesoroZona { public string Objeto; }
+
+    public class MapaRuta
+    {
+        public List<NodoRuta> Nodos = new();
+        // JToken: llevan una clave "_nota" de texto entre las demás; se convierten al usarlas.
+        public Newtonsoft.Json.Linq.JObject Combates, Tesoros;
+        public TesoroZona TesoroZona;
+    }
+
+    public class Recorrido
+    {
+        public string Id, Tipo;
+        public Texto Nombre;
+        public MapaRuta Mapa;
+    }
+
+    public class EfectoEvento
+    {
+        public string Tipo, Estado;
+        public double Porcentaje;
+        public int Cantidad;
+    }
+
+    public class OpcionEvento
+    {
+        public Texto Texto;
+        public List<EfectoEvento> Efectos = new();
+    }
+
+    public class EventoMapa
+    {
+        public string Id;
+        public Texto Nombre, Texto;
+        public List<string> Rutas = new();
+        public List<OpcionEvento> Opciones = new();
+    }
+
+    public class IconoNodo { public string Simbolo, Color; }
+
+    public class TipoNodo
+    {
+        public string Id;
+        public Texto Nombre, Descripcion;
+        public IconoNodo Icono;
+    }
+
+    public class Objeto
+    {
+        public string Id;
+        public Texto Nombre, Descripcion;
     }
 
     public class Cuidados
@@ -192,12 +267,16 @@ namespace Juego
         public List<Enemigo> Enemigos;
         public List<Invocacion> Invocaciones;
         public Cuidados Cuidados;
+        public List<Recorrido> Recorridos;
+        public List<EventoMapa> Eventos;
+        public List<TipoNodo> Nodos;
+        public List<Objeto> Objetos;
 
         public Carta Carta(string id) => Cartas.First(c => c.Id == id);
         public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
 
         /// <summary>Archivos de /data que usa Unity por ahora (se irán sumando con cada hito).</summary>
-        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json" };
+        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json" };
 
         /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
         public static GameData Cargar(System.Func<string, string> leer)
@@ -214,6 +293,10 @@ namespace Juego
                 Enemigos = L<List<Enemigo>>("enemigos.json"),
                 Invocaciones = L<List<Invocacion>>("invocaciones.json"),
                 Cuidados = L<Cuidados>("cuidados.json"),
+                Recorridos = L<List<Recorrido>>("recorridos.json"),
+                Eventos = L<List<EventoMapa>>("eventos.json"),
+                Nodos = L<List<TipoNodo>>("nodos.json"),
+                Objetos = L<List<Objeto>>("objetos.json"),
             };
         }
 
