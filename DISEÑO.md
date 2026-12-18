@@ -294,6 +294,7 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 
 ### Almacenamiento
 - Una sola interfaz de guardado: en la web usa localStorage; en Android (Capacitor) usa Capacitor Preferences, porque el sistema puede borrar el localStorage del WebView. El resto del juego no sabe cuál se usa.
+- En Unity, la misma interfaz guarda en PlayerPrefs (en la web de Unity, PlayerPrefs usa el almacenamiento del navegador).
 - Al abrir se lee todo; las escrituras llegan al dispositivo en el mismo orden en que se hacen.
 
 ### Salir en mitad de un combate
@@ -306,11 +307,32 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - Español, preparado para traducir al inglés.
 - Vertical (móvil) y horizontal (PC), con controles táctiles y ratón.
 
+## Hitos hechos
+| Hito | Versión | Qué incluye |
+|---|---|---|
+| 0–1 | Phaser | Proyecto base y datos de /data validados |
+| 2 | Phaser | Motor de combate sin gráficos, con pruebas |
+| 3 | Phaser | Escena de combate jugable con gráficos provisionales |
+| 4 | Phaser | Efectos de los estados y pasivas de las mascotas |
+| 5 | Phaser | Expedición en El Parque con mapa fijo |
+| 6 | Phaser | Casa, elección de mascota, editor de mazo y cobro seguro de expediciones |
+| 7 | Phaser | Necesidades en tiempo real, cuidados y condiciones de expedición |
+| 8 | Phaser | Menú principal, 3 ranuras y combate guardado exacto |
+| — | Phaser | Balance de Esquiva y jefes; iconos de Material Symbols. **Última versión de Phaser: etiqueta `phaser-final`** |
+| U1 | Unity | Proyecto en unity/, lee /data y motor de combate en C# con pruebas de paridad con la web |
+| U2 | Unity | Pantalla de combate jugable, en vertical y horizontal |
+| U3 | Unity | Mapa y expedición a El Parque |
+| U4 | Unity | Casa, cuidados y mazo |
+| U5 | Unity | Guardado en 3 ranuras, menú, pausa, configuración y combate reanudable |
+| U6 | Unity | Combate animado como en la web, panel de depuración y pantalla Datos |
+
+Desde U6 la versión de Unity hace lo mismo que la de Phaser, salvo los iconos (Unity aún usa letras y colores). La de Phaser queda congelada; lo nuevo se hace en Unity.
+
 ## Hitos pendientes
 - **Hito 9:** tienda, eventos, Vet, objetos y rareza.
 - **Hito 10:** desbloqueos (Paloma, Hormiga, Abeja), muerte por descuido y deuda.
 - **Hito 11:** tutorial en la Tienda de Mascotas.
-- **Hito 12:** build de Android con Capacitor.
+- **Hito 12:** build de Android desde Unity (antes con Capacitor). Necesita instalar el módulo de Android en Unity Hub.
 - **Hito 13: balance del juego.** Con la Tienda, el Vet y los objetos ya hechos, simular muchas expediciones con un jugador automático (las tres mascotas iniciales; bien cuidadas, sin condiciones y descuidadas) y ajustar /data hasta una dificultad objetivo que hay que definir (por ejemplo, qué % de expediciones debería completar un jugador normal). Punto de partida, simulación del 17/12/2026:
   - Expediciones completadas: 0–4 % (bien cuidada) y 0 % (sin condiciones o descuidada). La causa principal es el desgaste: no hay curación entre combates salvo algunos eventos, y la Hormiga obrera es la que más vida quita por el camino.
   - Abeja reina (30 de vida, con veneno): se gana atacándola directo (Perro 76 %, Hámster 67 %); matar primero a las abejas pierde casi siempre.
