@@ -92,6 +92,10 @@ namespace Juego
         public string Resultado;
         /// <summary>Flujo de azar de los combates; sigue de un combate al siguiente.</summary>
         public Rng RngCombate;
+        /// <summary>Combate del nodo actual a medias, para seguirlo tras cerrar el juego (lo pone la pantalla de combate).</summary>
+        public CombateGuardado CombateEnCurso;
+        /// <summary>La frase de la mascota al reanudar un combate sale una vez por expedición.</summary>
+        public bool GuinoMostrado;
 
         public static int VidaMaximaCon(GameData data, int vidaBase, Dictionary<string, int> conds) =>
             Math.Max(1, Danio.Redondear(vidaBase * (1 + data.SumaCondiciones(conds, "vidaMaxima") / 100)));
@@ -125,7 +129,7 @@ namespace Juego
         }
 
         public Nodo NodoPorId(string id) => Mapa.First(n => n.Id == id);
-        public Nodo Actual => NodoPorId(Posicion);
+        [Newtonsoft.Json.JsonIgnore] public Nodo Actual => NodoPorId(Posicion);
 
         /// <summary>Nodos a los que se puede ir ahora: los unidos al actual, si no queda nada por resolver.</summary>
         public List<Nodo> Disponibles() =>
@@ -159,6 +163,7 @@ namespace Juego
         {
             Salud = salud;
             Pendiente = null;
+            CombateEnCurso = null;
             if (resultado == "victoria") { Dinero += Actual.Dinero; return; }
             Dinero = Danio.Redondear(Dinero * (1 - data.Balance.PerdidaDineroDerrota / 100));
             Objetos.Clear();

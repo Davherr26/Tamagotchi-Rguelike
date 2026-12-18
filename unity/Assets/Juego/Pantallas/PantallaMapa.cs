@@ -1,5 +1,6 @@
 // Pantalla del mapa provisional (rectángulos y texto). Solo dibuja: las reglas están en Juego.Core (Expedicion).
 // La crea PantallaCasa con la expedición; al terminar, "Volver a casa" la devuelve para cobrarla.
+// Guarda la expedición tras cada acción; si se abre con un combate pendiente, entra directo a él.
 // En horizontal el mapa va de izquierda a derecha, como en la web; en vertical, de arriba abajo, para que quepa sin desplazarlo.
 using System.Collections.Generic;
 using System.Linq;
@@ -13,9 +14,10 @@ namespace Juego
         public GameData Data;
         public Expedicion Expedicion;
         public System.Action<Expedicion> AlVolver;
+        public System.Action AlAbandonar, AlSalirAlMenu;
 
         GameData data;
-        string idioma;
+        string idioma => Partida.Idioma(data);
         Lienzo lienzo;
         Vector2Int tamano;
 
@@ -27,13 +29,14 @@ namespace Juego
         {
             data = Data;
             exp = Expedicion;
-            idioma = data.Config.Idioma;
             lienzo = Lienzo.Crear(transform);
             Dibujar();
+            if (exp.Pendiente == "combate" && exp.Resultado == null) EmpezarCombate();
         }
 
         void OnDestroy()
         {
+            if (combate != null) Destroy(combate);
             if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
@@ -47,6 +50,7 @@ namespace Juego
         void Elegir(Nodo n)
         {
             exp.Entrar(n);
+            Guardar();
             if (exp.Pendiente == "combate") EmpezarCombate();
             else Dibujar();
         }
@@ -58,9 +62,11 @@ namespace Juego
             combate = gameObject.AddComponent<PantallaCombate>();
             combate.Data = data;
             combate.Expedicion = exp;
+            combate.AlSalirAlMenu = AlSalirAlMenu;
             combate.AlTerminar = c =>
             {
                 exp.TerminarCombate(data, c.Resultado, c.Mascota.Salud);
+                Guardar();
                 Destroy(combate);
                 combate = null;
                 lienzo.Raiz.gameObject.SetActive(true);
@@ -71,7 +77,17 @@ namespace Juego
         void Hacer(System.Action accion)
         {
             accion();
+            Guardar();
             Dibujar();
+        }
+
+        void Guardar() => Partida.Ranuras.GuardarExpedicion(exp);
+
+        void Pausa()
+        {
+            var extra = exp.Resultado != null ? new (string, System.Action, bool)[0] : new[] { ("Abandonar la expedición", (System.Action)(() =>
+                PantallaDialogo.Confirmar(gameObject, "Abandonar la expedición", "Vuelves a casa sin nada de lo ganado en esta expedición.", "Abandonar", AlAbandonar)), true) };
+            PantallaDialogo.Pausa(gameObject, Guardar, AlSalirAlMenu, Dibujar, extra);
         }
 
         // ---------- Dibujo ----------
@@ -99,6 +115,10 @@ namespace Juego
             lienzo.Texto(M, M, m.W / 2, f * 1.8f, data.Recorridos.First(r => r.Id == exp.Ruta).Nombre.T(idioma), f * 1.15f, Colores.Acento, true);
             float w = Lienzo.Ancho("Leyenda", f * 0.8f, true) + f * 1.2f;
             lienzo.Boton(m.W - M - w, M, "Leyenda", f * 0.8f, () => { leyenda = true; Dibujar(); }, true, null, w);
+            float wp = Lienzo.Ancho("Pausa", f * 0.8f, true) + f * 1.2f;
+            lienzo.Boton(m.W - M - w - M / 2 - wp, M, "Pausa", f * 0.8f, Pausa, true, null, wp);
+            float wd = Lienzo.Ancho("Datos", f * 0.8f, true) + f * 1.2f;
+            lienzo.Boton(m.W - M - w - wp - M - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd);
             var linea = $"Vida {exp.Salud}/{exp.VidaMaxima} · Dinero {exp.Dinero}";
             if (exp.Objetos.Count > 0) linea += $" · Objetos {exp.Objetos.Count}";
             if (exp.EstadosPendientes.Count > 0)

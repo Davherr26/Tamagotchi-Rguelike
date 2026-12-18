@@ -1,11 +1,12 @@
 // Lógica de interacción con la mano y las criaturas, sin gráficos (traducción de src/core/ui/interaccion.ts).
 // Cada toque se traduce en una Accion; la pantalla solo la ejecuta.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Juego
 {
-    /// <summary>nada, seleccionar, jugar, rechazar o panel. Solo se llenan los campos de su tipo.</summary>
+    /// <summary>nada, seleccionar, jugar, rechazar, panel o volver (soltada en la mano). Solo se llenan los campos de su tipo.</summary>
     public class Accion
     {
         public string Tipo;
@@ -86,6 +87,119 @@ namespace Juego
                 .ThenBy(i => info[i].Coste)
                 .ThenBy(i => mano[i], System.StringComparer.Ordinal)
                 .ToList(); // OrderBy de LINQ es estable: las copias quedan en su orden.
+        }
+
+        // ---------- Arrastrar y soltar ----------
+
+        /// <summary>Qué pasa al soltar una carta arrastrada: en "enemigo" (con su id), "arriba" o "mano".</summary>
+        public static Accion SoltarCarta(Combate combate, GameData data, int i, string zona, string id = null) => zona switch
+        {
+            "enemigo" => ObjetivosValidos(combate, data, i).Count > 0 ? IntentarJugar(combate, data, i, id) : IntentarJugar(combate, data, i),
+            // Con varios enemigos y lejos de ellos, vuelve a la mano seleccionada, esperando objetivo.
+            "arriba" => IntentarJugar(combate, data, i),
+            _ => new Accion { Tipo = "volver", Indice = i },
+        };
+
+        /// <summary>Mueve un elemento de la posición `de` a la posición `a`.</summary>
+        public static void MoverCarta<T>(List<T> lista, int de, int a)
+        {
+            var x = lista[de];
+            lista.RemoveAt(de);
+            lista.Insert(a, x);
+        }
+
+        /// <summary>Dónde queda el índice `i` después de mover `de` → `a`.</summary>
+        public static int? IndiceTrasMover(int? i, int de, int a)
+        {
+            if (i == null) return null;
+            if (i == de) return a;
+            if (de < i && a >= i) return i - 1;
+            if (de > i && a <= i) return i + 1;
+            return i;
+        }
+
+        // ---------- Abanico ----------
+
+        public struct Pose { public float X, Y, Angulo, Escala; public int Profundidad; }
+
+        /// <summary>Media anchura horizontal que ocupa una carta girada y escalada.</summary>
+        public static float SemiAncho(float w, float h, float angulo, float escala)
+        {
+            double r = Math.Abs(angulo) * Math.PI / 180;
+            return (float)((w / 2 * Math.Cos(r) + h / 2 * Math.Sin(r)) * escala);
+        }
+
+        /// <summary>
+        /// Posición de cada carta en el abanico: ligeramente giradas, más superpuestas cuantas más hay,
+        /// y nunca fuera de la pantalla (ni la que está en hover ni la seleccionada). baseY: centro de la fila en reposo.
+        /// </summary>
+        public static List<Pose> PosicionesAbanico(int n, float ancho, float margen, float baseY, float cartaW, float cartaH, int? hover, int? seleccion, Animaciones cfg)
+        {
+            var poses = new List<Pose>();
+            if (n == 0) return poses;
+            var a = cfg.Abanico;
+            var p = cfg.Poses;
+            float medio = (n - 1) / 2f;
+            float giro = medio > 0 ? Math.Min(a.GiroPorCarta, a.GiroMaximo / medio) : 0;
+            float borde = SemiAncho(cartaW, cartaH, giro * medio, 1);
+            float paso = n > 1 ? Math.Min(cartaW * a.SuperposicionMaxima, (ancho - 2 * margen - 2 * borde) / (n - 1)) : 0;
+            for (int i = 0; i < n; i++)
+            {
+                float rel = i - medio;
+                float x = ancho / 2 + rel * paso;
+                float y = baseY + (medio > 0 ? rel / medio * (rel / medio) * cartaH * a.Caida : 0);
+                float angulo = rel * giro, escala = 1;
+                int profundidad = i;
+                if (hover != null && hover != seleccion && i != hover)
+                {
+                    int d = i - hover.Value;
+                    if (Math.Abs(d) <= 2)
+                    {
+                        float fuerza = Math.Abs(d) == 1 ? 1 : 0.5f;
+                        x += Math.Sign(d) * cartaW * p.VecinosApartar * fuerza;
+                        y -= cartaH * p.VecinosSubida * fuerza;
+                    }
+                }
+                if (i == hover && i != seleccion)
+                {
+                    y -= cartaH * p.HoverSubida;
+                    escala = p.HoverEscala;
+                    angulo = 0;
+                    profundidad = 1000;
+                }
+                if (i == seleccion)
+                {
+                    y = baseY - cartaH * p.SeleccionSubida;
+                    escala = p.SeleccionEscala;
+                    angulo = 0;
+                    profundidad = 1001;
+                }
+                float lim = SemiAncho(cartaW, cartaH, angulo, escala) + margen;
+                x = Math.Min(ancho - lim, Math.Max(lim, x));
+                poses.Add(new Pose { X = x, Y = y, Angulo = angulo, Escala = escala, Profundidad = profundidad });
+            }
+            return poses;
+        }
+
+        /// <summary>Posición de la mano en la que caería una carta soltada en `x` (la más cercana).</summary>
+        public static int PosicionEnMano(List<Pose> poses, float x)
+        {
+            int mejor = 0;
+            for (int i = 1; i < poses.Count; i++)
+                if (Math.Abs(poses[i].X - x) < Math.Abs(poses[mejor].X - x)) mejor = i;
+            return mejor;
+        }
+
+        /// <summary>
+        /// Carta bajo el puntero según su x: cada carta tiene una franja alrededor de su pose en reposo, así el hover no
+        /// depende del orden de dibujo ni de la escala. Con `actual`, solo cambia si otra está más cerca por más de `histeresis`.
+        /// </summary>
+        public static int? CartaBajoPuntero(List<Pose> reposo, float x, int? actual, float histeresis)
+        {
+            if (reposo.Count == 0) return null;
+            int mejor = PosicionEnMano(reposo, x);
+            if (actual == null || actual >= reposo.Count || actual == mejor) return mejor;
+            return Math.Abs(reposo[actual.Value].X - x) - Math.Abs(reposo[mejor].X - x) > histeresis ? mejor : actual;
         }
     }
 }

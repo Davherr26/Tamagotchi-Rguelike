@@ -1,8 +1,7 @@
 // Pantalla de casa provisional (rectángulos y texto). Solo dibuja: las reglas están en Juego.Core (Casa, Cuidado).
-// Es la entrada del juego: nueva partida (elegir mascota), cuidados, mazo, cambiar mascota y salir de expedición.
-// shortcut: sin guardado todavía (U5): al cerrar el juego la partida se pierde.
+// La crea el menú con una ranura activa: nueva partida (elegir mascota), cuidados, mazo, cambiar mascota y salir
+// de expedición. Guarda la casa tras cada acción; al abrir, sigue la expedición guardada o cobra la ya terminada.
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UnityEngine;
 
@@ -12,8 +11,12 @@ namespace Juego
     {
         static readonly Dictionary<string, string> NOMBRE_NECESIDAD = new() { ["hambre"] = "Hambre", ["higiene"] = "Higiene", ["sueno"] = "Sueño", ["felicidad"] = "Felicidad" };
 
+        /// <summary>Puestos por el menú.</summary>
+        public GameData Data;
+        public System.Action AlSalirAlMenu;
+
         GameData data;
-        string idioma;
+        string idioma => Partida.Idioma(data);
         Lienzo lienzo;
         Vector2Int tamano;
         float redibujarEn;
@@ -23,14 +26,25 @@ namespace Juego
         /// <summary>Panel abierto: "mascotas", "mazo" o null.</summary>
         string panel;
 
-        static double Ahora => System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        static double Ahora => Partida.Ahora;
+        static Ranuras R => Partida.Ranuras;
 
         void Start()
         {
-            data = GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
-            idioma = data.Config.Idioma;
+            data = Data;
             lienzo = Lienzo.Crear(transform);
+            casa = R.LeerCasa(data);
+            var exp = casa == null ? null : R.LeerExpedicion(data);
+            // Terminada pero sin cobrar: el juego se cerró a mitad del cobro, que se repite sin duplicar.
+            if (exp?.Resultado != null) R.TerminarExpedicion(exp, casa, data);
+            else if (exp != null) AbrirMapa(exp);
             Dibujar();
+        }
+
+        void OnDestroy()
+        {
+            if (mapa != null) Destroy(mapa);
+            if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
         void Update()
@@ -44,6 +58,7 @@ namespace Juego
         void Hacer(System.Action accion)
         {
             accion();
+            if (casa != null) R.GuardarCasa(casa);
             Dibujar();
         }
 
@@ -58,18 +73,30 @@ namespace Juego
             while (semilla == casa.UltimaExpedicion) semilla = azar.Next();
             var (condiciones, vida) = casa.Salida(data, semilla, Ahora);
             var exp = Expedicion.Crear(data, ruta, casa.MascotaActiva, semilla, casa.MazoDe(data, casa.MascotaActiva), condiciones, vida);
+            // Se guarda enseguida: si el juego se cierra en el mapa, al abrir se sigue la expedición.
+            R.GuardarCasa(casa);
+            R.GuardarExpedicion(exp);
+            AbrirMapa(exp);
+        }
+
+        void AbrirMapa(Expedicion exp)
+        {
             lienzo.Raiz.gameObject.SetActive(false);
             mapa = gameObject.AddComponent<PantallaMapa>();
             mapa.Data = data;
             mapa.Expedicion = exp;
-            mapa.AlVolver = e =>
-            {
-                casa.CobrarExpedicion(data, e);
-                Destroy(mapa);
-                mapa = null;
-                lienzo.Raiz.gameObject.SetActive(true);
-                Dibujar();
-            };
+            mapa.AlSalirAlMenu = AlSalirAlMenu;
+            mapa.AlVolver = e => CerrarMapa(() => R.TerminarExpedicion(e, casa, data));
+            mapa.AlAbandonar = () => CerrarMapa(R.BorrarExpedicion);
+        }
+
+        void CerrarMapa(System.Action antes)
+        {
+            antes();
+            Destroy(mapa);
+            mapa = null;
+            lienzo.Raiz.gameObject.SetActive(true);
+            Dibujar();
         }
 
         // ---------- Dibujo ----------
@@ -85,15 +112,6 @@ namespace Juego
             DibujarCasa(m);
             if (panel == "mascotas") DibujarMascotas(m);
             else if (panel == "mazo") DibujarMazo(m);
-        }
-
-        /// <summary>Ventana centrada; devuelve su transform para dibujar dentro (coordenadas desde su esquina).</summary>
-        Transform Ventana(Medidas m, float w, float h, out float x, out float y)
-        {
-            x = (m.W - w) / 2;
-            y = Mathf.Max(m.Margen / 2, (m.H - h) / 2);
-            lienzo.Rect(0, 0, m.W, m.H, new Color(0, 0, 0, 0.6f), () => { });
-            return lienzo.Caja(x, y, w, h, Colores.Panel, Colores.Acento, 2, () => { }).transform;
         }
 
         /// <summary>Fila tocable con el color de la mascota y su resumen.</summary>
@@ -113,7 +131,7 @@ namespace Juego
         {
             float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 30), fila = f * 4.6f;
             var iniciales = Casa.MascotasIniciales(data);
-            var t = Ventana(m, w, f * 6 + iniciales.Count * (fila + f / 2), out _, out _);
+            var t = lienzo.Ventana(m, w, f * 6 + iniciales.Count * (fila + f / 2));
             lienzo.Texto(f, f, w - f * 2, f * 1.8f, "Nueva partida", f * 1.3f, Colores.Acento, true, TextAnchor.UpperLeft, t);
             lienzo.Texto(f, f * 3, w - f * 2, f * 2, "Elige tu mascota. Luego podrás cambiarla en casa.", f * 0.9f, Colores.Texto, false, TextAnchor.UpperLeft, t);
             float y = f * 5.2f;
@@ -131,6 +149,10 @@ namespace Juego
             var mascota = Def(casa.MascotaActiva);
             int vidaBase = mascota.Atributos.VidaMaxima;
             lienzo.Texto(M, M, m.W, f * 2, "Casa", f * 1.4f, Colores.Acento, true);
+            float wp = Lienzo.Ancho("Pausa", f * 0.8f, true) + f * 1.2f;
+            lienzo.Boton(m.W - M - wp, M, "Pausa", f * 0.8f, () => PantallaDialogo.Pausa(gameObject, () => R.GuardarCasa(casa), AlSalirAlMenu, Dibujar), true, null, wp);
+            float wd = Lienzo.Ancho("Datos", f * 0.8f, true) + f * 1.2f;
+            lienzo.Boton(m.W - M - wp - M / 2 - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd);
             lienzo.Texto(M, M + f * 2.2f, m.W, f * 1.5f, $"Dinero {casa.Dinero}", f, Colores.Texto);
 
             // La mascota: a la izquierda en horizontal, arriba en vertical.
@@ -197,7 +219,7 @@ namespace Juego
         void DibujarMascotas(Medidas m)
         {
             float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 30), fila = f * 4.6f;
-            var t = Ventana(m, w, f * 7 + casa.Desbloqueadas.Count * (fila + f / 2), out _, out _);
+            var t = lienzo.Ventana(m, w, f * 7 + casa.Desbloqueadas.Count * (fila + f / 2));
             lienzo.Texto(f, f, w - f * 2, f * 1.8f, "Cambiar mascota", f * 1.3f, Colores.Acento, true, TextAnchor.UpperLeft, t);
             float y = f * 3.4f;
             foreach (var id in casa.Desbloqueadas)
@@ -219,7 +241,7 @@ namespace Juego
             int filas = Mathf.CeilToInt(disponibles.Count / (float)columnas);
             float w = Mathf.Min(m.W - m.Margen, f * (columnas == 2 ? 40 : 24));
             float fila = Mathf.Min(f * 2.4f, (m.H - m.Margen - f * 9) / Mathf.Max(1, filas));
-            var t = Ventana(m, w, f * 9 + filas * fila, out _, out _);
+            var t = lienzo.Ventana(m, w, f * 9 + filas * fila);
             var b = data.Balance.Mazo;
             lienzo.Texto(f, f, w - f * 2, f * 1.8f, $"Mazo de {Def(id).Nombre.T(idioma)} ({Casa.TotalMazo(mazo)}/{b.Tamano})", f * 1.2f, Colores.Acento, true, TextAnchor.UpperLeft, t);
             lienzo.Texto(f, f * 2.8f, w - f * 2, f * 1.4f, $"Máximo {b.MaxCopias} copias por carta. Para salir debe tener {b.Tamano} cartas.", f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);

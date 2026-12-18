@@ -42,12 +42,14 @@ namespace Juego
         static Font fuente;
         static Font Fuente => fuente ??= Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        /// <summary>Crea el Canvas (y el EventSystem, para ratón y toque) dentro de `padre`.</summary>
-        public static Lienzo Crear(Transform padre)
+        /// <summary>Crea el Canvas (y el EventSystem, para ratón y toque) dentro de `padre`. Con más `orden`, se dibuja encima.</summary>
+        public static Lienzo Crear(Transform padre, int orden = 0)
         {
             var go = new GameObject("Lienzo", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(padre, false);
-            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = orden;
             if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(padre, false);
             return new Lienzo { Raiz = (RectTransform)go.transform };
@@ -140,14 +142,34 @@ namespace Juego
             return new TextGenerator().GetPreferredWidth(Simbolos(texto), ajustes);
         }
 
-        /// <summary>Botón provisional; devuelve su ancho. Apagado: se ve tenue y no responde.</summary>
-        public float Boton(float x, float y, string texto, float tamano, Action alTocar, bool activo = true, Transform padre = null, float? ancho = null, bool marcado = false)
+        /// <summary>Alto que ocupa un texto partido en líneas de `ancho`.</summary>
+        public static float Alto(string texto, float tamano, float ancho)
+        {
+            var ajustes = new TextGenerationSettings
+            {
+                font = Fuente, fontSize = Mathf.RoundToInt(tamano), scaleFactor = 1, lineSpacing = 1,
+                horizontalOverflow = HorizontalWrapMode.Wrap, verticalOverflow = VerticalWrapMode.Overflow,
+                generationExtents = new Vector2(ancho, 10000), richText = false,
+            };
+            return new TextGenerator().GetPreferredHeight(Simbolos(texto), ajustes);
+        }
+
+        /// <summary>Botón provisional; devuelve su ancho. Apagado: se ve tenue y no responde. `peligro`: texto en rojo (borrar…).</summary>
+        public float Boton(float x, float y, string texto, float tamano, Action alTocar, bool activo = true, Transform padre = null, float? ancho = null, bool marcado = false, bool peligro = false)
         {
             float w = ancho ?? Ancho(texto, tamano, true) + tamano * 1.4f;
             float h = tamano * 2.2f;
-            Caja(x, y, w, h, activo ? Colores.PanelClaro : Colores.Panel, marcado ? Colores.Acento : Colores.Borde, marcado ? 3 : 2, activo ? alTocar : null, padre);
-            Texto(x, y, w, h, texto, tamano, activo ? Colores.Texto : Colores.TextoTenue, true, TextAnchor.MiddleCenter, padre);
+            Caja(x, y, w, h, activo ? Colores.PanelClaro : Colores.Panel, marcado ? Colores.Acento : peligro ? Colores.Error : Colores.Borde, marcado ? 3 : 2, activo ? alTocar : null, padre);
+            Texto(x, y, w, h, texto, tamano, !activo ? Colores.TextoTenue : peligro ? Colores.Error : Colores.Texto, true, TextAnchor.MiddleCenter, padre);
             return w;
+        }
+
+        /// <summary>Ventana centrada sobre un fondo oscuro que tapa lo de detrás; devuelve su transform para dibujar dentro (coordenadas desde su esquina).</summary>
+        public Transform Ventana(Medidas m, float w, float h)
+        {
+            float y = Mathf.Max(m.Margen / 2, (m.H - h) / 2);
+            Rect(0, 0, m.W, m.H, new Color(0, 0, 0, 0.6f), () => { });
+            return Caja((m.W - w) / 2, y, w, h, Colores.Panel, Colores.Acento, 2, () => { }).transform;
         }
     }
 }

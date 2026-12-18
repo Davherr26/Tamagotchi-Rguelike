@@ -251,10 +251,31 @@ namespace Juego
     }
 
     /// <summary>Por ahora solo el tamaño de las cartas (data/animaciones.json → carta).</summary>
+    /// <summary>data/animaciones.json: tiempos en ms; subidas y caídas en fracciones del alto de la carta.</summary>
     public class Animaciones
     {
         public MedidaCarta Carta;
+        public Dictionary<string, Movimiento> Movimientos;
+        public float Rebote, EsperaEntreRobos, VelocidadRapida;
+        public AbanicoAnim Abanico;
+        public PosesAnim Poses;
+        public BalanceoAnim Balanceo;
+        public HoverAnim Hover;
+        public SacudidaAnim Sacudida;
+        public ArrastreAnim Arrastre;
+        public AvisoAnim Aviso;
+        public CartaEnemigaAnim CartaEnemiga;
     }
+
+    public class Movimiento { public float Duracion; public string Curva; }
+    public class AbanicoAnim { public float GiroPorCarta, GiroMaximo, Caida, SuperposicionMaxima; }
+    public class PosesAnim { public float HoverSubida, HoverEscala, VecinosSubida, VecinosApartar, SeleccionSubida, SeleccionEscala, ArrastreEscala; }
+    public class BalanceoAnim { public float Grados, Pixeles, Periodo, Detener, Retomar; }
+    public class HoverAnim { public float Histeresis; }
+    public class SacudidaAnim { public float Duracion, Distancia; public int Veces; }
+    public class ArrastreAnim { public float Umbral; }
+    public class AvisoAnim { public float Duracion; }
+    public class CartaEnemigaAnim { public float Entrar, Mostrar, Salir, Escala, Numeros; }
 
     public class MedidaCarta
     {
@@ -264,6 +285,12 @@ namespace Juego
     public class Config
     {
         public string Idioma = "es";
+    }
+
+    /// <summary>Frases de las mascotas, sin efecto en el juego.</summary>
+    public class Frases
+    {
+        public List<Texto> ReanudarCombate;
     }
 
     /// <summary>Todos los datos del juego, leídos de /data.</summary>
@@ -282,12 +309,13 @@ namespace Juego
         public List<EventoMapa> Eventos;
         public List<TipoNodo> Nodos;
         public List<Objeto> Objetos;
+        public Frases Frases;
 
         public Carta Carta(string id) => Cartas.First(c => c.Id == id);
         public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
 
         /// <summary>Archivos de /data que usa Unity por ahora (se irán sumando con cada hito).</summary>
-        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json" };
+        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json", "frases.json" };
 
         /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
         public static GameData Cargar(System.Func<string, string> leer)
@@ -308,6 +336,7 @@ namespace Juego
                 Eventos = L<List<EventoMapa>>("eventos.json"),
                 Nodos = L<List<TipoNodo>>("nodos.json"),
                 Objetos = L<List<Objeto>>("objetos.json"),
+                Frases = L<Frases>("frases.json"),
             };
         }
 
