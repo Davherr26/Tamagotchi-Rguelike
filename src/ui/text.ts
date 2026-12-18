@@ -36,4 +36,16 @@ export function addText(
   });
 }
 
+export const FUENTE_ICONOS = 'Material Symbols Rounded';
+
+/** Icono de Material Symbols: el texto es el nombre del icono (la fuente lo convierte en dibujo). */
+export function addIcono(scene: Phaser.Scene, x: number, y: number, nombre: string, size: number, color: string = COLORS.text): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, nombre, {
+    fontFamily: `"${FUENTE_ICONOS}"`,
+    fontSize: `${size}px`,
+    color,
+    resolution: Math.min(window.devicePixelRatio || 1, 3),
+  });
+}
+
 export const hexToNumber = (hex: string) => parseInt(hex.replace('#', ''), 16);

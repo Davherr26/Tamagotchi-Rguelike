@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { iniciarAlmacen } from '../core/guardado/almacen';
 import { migrarGuardadoAntiguo, sumarTiempo } from '../core/guardado/ranuras';
 import { loadGameData } from '../data/loader';
+import { FUENTE_ICONOS } from '../ui/text';
 import { readDataFiles } from '../data/sources';
 
 const TICK_TIEMPO = 10_000;
@@ -24,6 +25,8 @@ export class BootScene extends Phaser.Scene {
     }
     this.registry.set('gameData', result.data);
     await iniciarAlmacen();
+    // El lienzo no espera a las fuentes: sin esto, los iconos saldrían como texto la primera vez.
+    await document.fonts.load(`24px "${FUENTE_ICONOS}"`, 'home').catch(() => undefined);
     migrarGuardadoAntiguo();
     // Tiempo jugado de la ranura activa: solo cuenta con el juego a la vista.
     window.setInterval(() => { if (document.visibilityState === 'visible') sumarTiempo(TICK_TIEMPO); }, TICK_TIEMPO);

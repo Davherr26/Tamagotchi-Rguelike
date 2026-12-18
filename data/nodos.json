@@ -1,6 +1,6 @@
 [
   {
-    "_nota": "Tipos de nodo del mapa. El id lo usa el juego (no cambiarlo); nombre, descripción e icono provisional (letra y color) se pueden editar.",
+    "_nota": "Tipos de nodo del mapa. El id lo usa el juego (no cambiarlo); nombre, descripción e icono (simbolo: nombre de un icono de Material Symbols, https://fonts.google.com/icons, y color de fondo) se pueden editar.",
     "id": "casa",
     "nombre": {
       "es": "Casa",
@@ -11,7 +11,7 @@
       "en": "Start of the expedition"
     },
     "icono": {
-      "letra": "⌂",
+      "simbolo": "home",
       "color": "#6b5a3a"
     }
   },
@@ -26,7 +26,7 @@
       "en": "Battle against regular enemies"
     },
     "icono": {
-      "letra": "C",
+      "simbolo": "swords",
       "color": "#4a4e62"
     }
   },
@@ -41,7 +41,7 @@
       "en": "Battle against champion enemies"
     },
     "icono": {
-      "letra": "C+",
+      "simbolo": "skull",
       "color": "#8a3f3f"
     }
   },
@@ -56,7 +56,7 @@
       "en": "Battle against a miniboss"
     },
     "icono": {
-      "letra": "M",
+      "simbolo": "shield_person",
       "color": "#5a3f8a"
     }
   },
@@ -71,7 +71,7 @@
       "en": "Battle against the area boss"
     },
     "icono": {
-      "letra": "J",
+      "simbolo": "crown",
       "color": "#8a2f5a"
     }
   },
@@ -86,7 +86,7 @@
       "en": "Random event"
     },
     "icono": {
-      "letra": "?",
+      "simbolo": "question_mark",
       "color": "#2f5a78"
     }
   },
@@ -101,7 +101,7 @@
       "en": "Chest with an item"
     },
     "icono": {
-      "letra": "T",
+      "simbolo": "redeem",
       "color": "#7a6530"
     }
   },
@@ -116,7 +116,7 @@
       "en": "Chest with a rare item"
     },
     "icono": {
-      "letra": "T★",
+      "simbolo": "diamond",
       "color": "#a8862a"
     }
   },
@@ -131,7 +131,7 @@
       "en": "Special chest of the area"
     },
     "icono": {
-      "letra": "TZ",
+      "simbolo": "workspace_premium",
       "color": "#3a8a6a"
     }
   },
@@ -146,7 +146,7 @@
       "en": "Shop with items for sale"
     },
     "icono": {
-      "letra": "$",
+      "simbolo": "storefront",
       "color": "#3a7a3a"
     }
   },
@@ -161,7 +161,7 @@
       "en": "Go on to the next area or return home"
     },
     "icono": {
-      "letra": "»",
+      "simbolo": "flag",
       "color": "#6b5a3a"
     }
   }

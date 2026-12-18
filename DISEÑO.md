@@ -70,7 +70,7 @@ Condición que no depende de las necesidades:
 
 ### Animaciones
 Cada mascota tendrá varias animaciones: Idle, Modo ataque, Ataque 1, Ataque 2, Herido, Muerto, etc.
-El estilo gráfico aún no está decidido (por ahora, gráficos provisionales).
+El estilo gráfico aún no está decidido (por ahora, gráficos provisionales). Los iconos provisionales son de Material Symbols (Google Fonts, estilo Rounded) y van empaquetados con el juego: se eligen por nombre en data/nodos.json (nodos del mapa), data/estados.json (estados) y data/iconos.json (tipos y efectos de carta, botones y barras).
 
 ## Combate de cartas
 

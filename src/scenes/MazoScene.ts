@@ -44,7 +44,7 @@ export class MazoScene extends ScrollScene {
     const total = addText(this, m, titulo.y + titulo.height + 4,
       `${totalMazo(mazo)}/${d.balance.mazo.tamano} cartas · máximo ${d.balance.mazo.maxCopias} copias por carta${valido ? '' : ' · completa el mazo para salir de expedición'}`,
       { size: f * 0.85, color: valido ? COLORS.ok : COLORS.error, wrapWidth: W - m * 2 });
-    const volver = addButton(this, 0, m, 'Volver', f * 0.8, () => this.scene.start('Casa'));
+    const volver = addButton(this, 0, m, 'Volver', f * 0.8, () => this.scene.start('Casa'), true, this.gameData.iconos.interfaz.volver);
     volver.x = W - m - volver.width / 2;
     const restaurar = addButton(this, 0, m, 'Restaurar original', f * 0.8, () => {
       restaurarMazo(this.casa, this.mascota);

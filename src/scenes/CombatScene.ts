@@ -14,7 +14,7 @@ import { computeLayout, type Layout } from '../layout/layout';
 import { idiomaActual, leerAjustes, type Ajustes } from '../ui/ajustes';
 import { addButton } from '../ui/button';
 import { dialogo, mostrarPausa } from '../ui/menus';
-import { addText, COLORS, hexToNumber } from '../ui/text';
+import { addIcono, addText, COLORS, hexToNumber } from '../ui/text';
 
 type Container = Phaser.GameObjects.Container;
 type Text = Phaser.GameObjects.Text;
@@ -450,12 +450,24 @@ export class CombatScene extends Phaser.Scene {
     const bg = this.add.rectangle(0, 0, w, h, COLORS.panelLight).setStrokeStyle(3, COLOR_TIPO_CARTA[carta.tipo]);
     const nombre = addText(this, -w / 2 + pad, -h / 2 + pad, t(carta.nombre, this.idioma), { size: fs, bold: true, wrapWidth: w - pad * 2 - fs * 1.6 });
     const coste = addText(this, w / 2 - pad, -h / 2 + pad, String(carta.coste), { size: fs * 1.1, bold: true, color: COLORS.accent }).setOrigin(1, 0);
-    const tipo = addText(this, -w / 2 + pad, nombre.y + nombre.height + 2, carta.tipo === 'ataque' ? 'Ataque · fin de turno' : 'Magia',
-      { size: fs * 0.7, color: COLORS.textDim, wrapWidth: w - pad * 2 });
-    const efectos = addText(this, -w / 2 + pad, tipo.y + tipo.height + pad / 2,
-      carta.efectos.map((e) => describeEffect(e, this.gameData.estados, this.idioma)).join('\n'), { size: fs * 0.78, wrapWidth: w - pad * 2 });
-    const cont = this.add.container(0, 0, [bg, nombre, coste, tipo, efectos]).setSize(w, h);
-    return { cont, bg, textos: [nombre, coste, tipo, efectos] };
+    const iconos = this.gameData.iconos;
+    const tipoY = nombre.y + nombre.height + 2;
+    const iconoTipo = addIcono(this, -w / 2 + pad, tipoY, iconos.tiposCarta[carta.tipo], fs * 0.85, COLORS.textDim);
+    const tipo = addText(this, iconoTipo.x + iconoTipo.width + 2, tipoY, carta.tipo === 'ataque' ? 'Ataque · fin de turno' : 'Magia',
+      { size: fs * 0.7, color: COLORS.textDim, wrapWidth: w - pad * 2 - iconoTipo.width });
+    // Cada efecto en su fila, con su icono (aplicarEstado usa el del estado).
+    const textos: Phaser.GameObjects.Text[] = [nombre, coste, iconoTipo, tipo];
+    let y = tipo.y + tipo.height + pad / 2;
+    const anchoIcono = fs * 1.05;
+    for (const e of carta.efectos) {
+      const nombreIcono = e.tipo === 'aplicarEstado' ? this.estadoDef(e.estado)?.icono : iconos.efectos[e.tipo];
+      const linea = addText(this, -w / 2 + pad + anchoIcono, y, describeEffect(e, this.gameData.estados, this.idioma), { size: fs * 0.78, wrapWidth: w - pad * 2 - anchoIcono });
+      textos.push(linea);
+      if (nombreIcono) textos.push(addIcono(this, -w / 2 + pad, y, nombreIcono, fs * 0.95));
+      y += linea.height + 2;
+    }
+    const cont = this.add.container(0, 0, [bg, ...textos]).setSize(w, h);
+    return { cont, bg, textos };
   }
 
   /** Apaga las cartas que no se pueden jugar y resalta la seleccionada. */
@@ -823,6 +835,8 @@ export class CombatScene extends Phaser.Scene {
     ui.add(titulo);
     let bx = W - m;
     let barraAlto = titulo.height;
+    const ic = this.gameData.iconos.interfaz;
+    const ICONO_BARRA: Record<string, string> = { Datos: ic.datos, 'Depuración': ic.depuracion, Pausa: ic.pausa };
     for (const [label, fn] of [
       ['Datos', () => {
         this.registry.set('volver', { escena: 'Combate', datos: { expedicion: this.enExpedicion, seguir: true } });
@@ -835,7 +849,7 @@ export class CombatScene extends Phaser.Scene {
         this.reconstruir(false);
       })],
     ] as const) {
-      const b = addButton(this, 0, m, label, f * 0.8, fn);
+      const b = addButton(this, 0, m, label, f * 0.8, fn, true, ICONO_BARRA[label]);
       b.x = bx - b.width / 2;
       bx -= b.width + m / 2;
       barraAlto = Math.max(barraAlto, b.height);
@@ -944,13 +958,20 @@ export class CombatScene extends Phaser.Scene {
     ui.add(this.add.rectangle(x + f * 0.3, cy, w - f * 0.6, barraH, 0x2a3350).setOrigin(0));
     if (concMax > 0) ui.add(this.add.rectangle(x + f * 0.3, cy, (w - f * 0.6) * Math.min(1, cb.concentracion / concMax), barraH, 0x5b8def).setOrigin(0));
     cy += barraH;
-    ui.add(addText(this, x + w - f * 0.3, cy, `${cb.concentracion}/${concMax}`, { size: f * 0.6, color: '#8fb0f5' }).setOrigin(1, 0));
+    // Vida a la izquierda y concentración a la derecha, cada una con su icono.
+    const ic = this.gameData.iconos.interfaz;
+    const vidaTxt = addText(this, x + f * 1.1, cy, `${cb.salud}/${cb.vidaMaxima}`, { size: f * 0.6, color: '#8fd99a' });
+    const concTxt = addText(this, x + w - f * 0.3, cy, `${cb.concentracion}/${concMax}`, { size: f * 0.6, color: '#8fb0f5' }).setOrigin(1, 0);
+    ui.add([
+      addIcono(this, x + f * 0.3, cy - f * 0.05, ic.vida, f * 0.75, '#8fd99a'), vidaTxt, concTxt,
+      addIcono(this, concTxt.x - concTxt.width - f * 0.1, cy - f * 0.05, ic.concentracion, f * 0.75, '#8fb0f5').setOrigin(1, 0),
+    ]);
     cy += f * 0.9;
 
-    // Íconos de estado: dos letras y el número.
+    // Íconos de estado: icono del estado y su número; las inmunidades, apagadas y sin número.
     const iconos: [string, string, number][] = [
-      ...Object.entries(cb.estados).map(([id, n]) => [this.nombreEstado(id).slice(0, 2), COLOR_TIPO_ESTADO[this.estadoDef(id)?.tipo ?? 'especial'], n] as [string, string, number]),
-      ...Object.keys(cb.inmunidades).map((id) => [`🛡${this.nombreEstado(id).slice(0, 1)}`, COLORS.textDim, 0] as [string, string, number]),
+      ...Object.entries(cb.estados).map(([id, n]) => [this.estadoDef(id)?.icono ?? 'help', COLOR_TIPO_ESTADO[this.estadoDef(id)?.tipo ?? 'especial'], n] as [string, string, number]),
+      ...Object.keys(cb.inmunidades).map((id) => [this.estadoDef(id)?.icono ?? 'help', COLORS.textDim, 0] as [string, string, number]),
     ];
     const tam = f * 2.2;
     const porFila = Math.max(1, Math.floor(w / (f * 2.4)));
@@ -958,7 +979,9 @@ export class CombatScene extends Phaser.Scene {
       const ix = x + f * 0.3 + (k % porFila) * (tam + f * 0.2);
       const iy = cy + Math.floor(k / porFila) * f * 1.6;
       ui.add(this.add.rectangle(ix, iy, tam, f * 1.4, COLORS.panelLight).setOrigin(0).setStrokeStyle(1, hexToNumber(color)));
-      ui.add(addText(this, ix + tam / 2, iy + f * 0.7, n ? `${txt}${n}` : txt, { size: f * 0.65, bold: true, color }).setOrigin(0.5));
+      const icono = addIcono(this, ix + (n ? tam * 0.32 : tam / 2), iy + f * 0.7, txt, f * 1.05, color).setOrigin(0.5);
+      ui.add(n ? [icono, addText(this, ix + tam * 0.78, iy + f * 0.7, String(n), { size: f * 0.65, bold: true, color }).setOrigin(0.5)] : [icono]);
+      if (!n) ui.add(this.add.line(0, 0, ix + 3, iy + f * 1.4 - 3, ix + tam - 3, iy + 3, hexToNumber(color)).setOrigin(0));
     });
 
     if (!vivo) ui.setAlpha(0.3);
@@ -986,18 +1009,19 @@ export class CombatScene extends Phaser.Scene {
     const c = this.combate!;
     const ui = this.capaUI;
     const s = f * 0.85;
-    const ordenar = addButton(this, m, y, 'Ordenar', s, () => this.ordenar());
+    const ic = this.gameData.iconos.interfaz;
+    const ordenar = addButton(this, m, y, 'Ordenar', s, () => this.ordenar(), true, ic.ordenar);
     // Se apaga tras usarlo y vuelve a encenderse en el siguiente turno (refrescarUI se llama tras cada acción).
-    const cambiar = addButton(this, ordenar.x + ordenar.width / 2 + m / 3, y, 'Cambiar mano', s, () => this.cambiarMano(), !motivoCambioMano(c));
-    const fin = addButton(this, 0, y, 'Terminar turno', s, () => this.terminarTurno(), !c.resultado);
+    const cambiar = addButton(this, ordenar.x + ordenar.width / 2 + m / 3, y, 'Cambiar mano', s, () => this.cambiarMano(), !motivoCambioMano(c), ic.cambiarMano);
+    const fin = addButton(this, 0, y, 'Terminar turno', s, () => this.terminarTurno(), !c.resultado, ic.terminarTurno);
     fin.x = mazo.x - m / 2 - fin.width / 2;
     ui.add([ordenar, cambiar, fin]);
 
     const icono = this.add.rectangle(mazo.x, mazo.y, mazo.width, mazo.height, COLORS.panelLight).setOrigin(0).setStrokeStyle(1, 0x555a70)
       .setInteractive({ useHandCursor: true }).on('pointerup', () => this.verMazo());
-    const texto = addText(this, mazo.centerX, mazo.centerY, `Mazo ${c.mazo.robo.length}`,
+    const texto = addText(this, mazo.centerX, mazo.centerY + s * 0.55, `Mazo ${c.mazo.robo.length}`,
       { size: s * 0.8, bold: true, color: COLORS.text }).setOrigin(0.5);
-    ui.add([icono, texto]);
+    ui.add([icono, addIcono(this, mazo.centerX, mazo.centerY - s * 0.5, ic.mazo, s * 1.3).setOrigin(0.5), texto]);
   }
 
   /** Cartas por robar, agrupadas y en orden alfabético para no revelar el orden real. */

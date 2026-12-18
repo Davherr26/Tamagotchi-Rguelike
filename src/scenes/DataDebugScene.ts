@@ -41,7 +41,7 @@ export class DataDebugScene extends ScrollScene {
     const volver = addButton(this, 0, m, 'Volver', f * 0.8, () => {
       const v = this.registry.get('volver') as { escena: string; datos?: object } | undefined;
       this.scene.start(v?.escena ?? 'Casa', v?.datos);
-    });
+    }, true, this.gameData.iconos.interfaz.volver);
     volver.x = width - m - volver.width / 2;
     c.add(volver);
     const resumen = addText(this, m, title.y + title.height + m / 3,

@@ -1,0 +1,43 @@
+{
+  "_nota": "Iconos de Material Symbols (estilo Rounded): el valor es el nombre del icono en https://fonts.google.com/icons. Los de los nodos del mapa están en nodos.json y los de los estados en estados.json. aplicarEstado usa el icono del estado.",
+  "tiposCarta": {
+    "ataque": "swords",
+    "magia": "wand_stars"
+  },
+  "efectos": {
+    "daño": "swords",
+    "armadura": "shield",
+    "curar": "healing",
+    "quitarEstado": "cleaning_services",
+    "robar": "style",
+    "aumentarMano": "pan_tool",
+    "barajarMazo": "shuffle",
+    "buscarCarta": "search",
+    "invocar": "groups",
+    "quitarConcentracion": "psychology_alt"
+  },
+  "interfaz": {
+    "vida": "favorite",
+    "concentracion": "psychology",
+    "dinero": "paid",
+    "hambre": "restaurant",
+    "higiene": "shower",
+    "sueno": "bedtime",
+    "felicidad": "sentiment_satisfied",
+    "pausa": "pause",
+    "datos": "bar_chart",
+    "depuracion": "bug_report",
+    "leyenda": "info",
+    "mazo": "style",
+    "ordenar": "sort",
+    "cambiarMano": "autorenew",
+    "terminarTurno": "skip_next",
+    "volver": "arrow_back",
+    "configuracion": "settings",
+    "continuar": "play_arrow",
+    "nuevaPartida": "add_circle",
+    "cargarPartida": "folder_open",
+    "expedicion": "hiking",
+    "cambiarMascota": "swap_horiz"
+  }
+}

@@ -44,15 +44,16 @@ export class MenuScene extends Phaser.Scene {
     addText(this, W / 2, titulo.y + titulo.height / 2 + m / 2, '(nombre provisional)', { size: f * 0.8, color: COLORS.textDim }).setOrigin(0.5, 0);
     const ultima = ultimaRanura();
     const puedeContinuar = ultima !== null && resumenRanura(this.gameData, ultima).estado === 'ok';
-    const botones: [string, () => void][] = [
-      ...(puedeContinuar ? [['Continuar', () => this.jugar(ultima!)] as [string, () => void]] : []),
-      ['Nueva partida', () => this.scene.restart({ modo: 'nueva' })],
-      ['Cargar partida', () => this.scene.restart({ modo: 'cargar' })],
-      ['Configuración', () => mostrarConfiguracion(this, () => this.scene.restart())],
+    const ic = this.gameData.iconos.interfaz;
+    const botones: [string, () => void, string][] = [
+      ...(puedeContinuar ? [['Continuar', () => this.jugar(ultima!), ic.continuar] as [string, () => void, string]] : []),
+      ['Nueva partida', () => this.scene.restart({ modo: 'nueva' }), ic.nuevaPartida],
+      ['Cargar partida', () => this.scene.restart({ modo: 'cargar' }), ic.cargarPartida],
+      ['Configuración', () => mostrarConfiguracion(this, () => this.scene.restart()), ic.configuracion],
     ];
     let y = H * 0.38;
-    for (const [texto, accion] of botones) {
-      const b = addButton(this, 0, y, texto, f * 1.15, accion);
+    for (const [texto, accion, icono] of botones) {
+      const b = addButton(this, 0, y, texto, f * 1.15, accion, true, icono);
       b.x = W / 2;
       y += b.height + m;
     }
@@ -62,7 +63,7 @@ export class MenuScene extends Phaser.Scene {
   private dibujarRanuras(modo: 'nueva' | 'cargar') {
     const { margin: m, fontSize: f, width: W } = this.l;
     addText(this, m, m, modo === 'nueva' ? 'Nueva partida: elige ranura' : 'Cargar partida', { size: f * 1.3, bold: true, color: COLORS.accent });
-    const volver = addButton(this, 0, m, 'Volver', f * 0.85, () => this.scene.restart({ modo: 'inicio' }));
+    const volver = addButton(this, 0, m, 'Volver', f * 0.85, () => this.scene.restart({ modo: 'inicio' }), true, this.gameData.iconos.interfaz.volver);
     volver.x = W - m - volver.width / 2;
     const ancho = Math.min(W - m * 2, f * 30);
     const x = (W - ancho) / 2;

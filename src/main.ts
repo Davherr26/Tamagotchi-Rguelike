@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+// Fuente de iconos empaquetada con el juego (funciona sin internet, también en Android).
+import 'material-symbols/rounded.css';
 import { BootScene } from './scenes/BootScene';
 import { CombatScene } from './scenes/CombatScene';
 import { DataDebugScene } from './scenes/DataDebugScene';

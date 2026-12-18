@@ -11,6 +11,9 @@ z.config(z.locales.es());
 const nota = z.string().optional();
 const obj = <T extends z.ZodRawShape>(shape: T) => z.strictObject({ ...shape, _nota: nota });
 
+/** Nombre de un icono de Material Symbols (https://fonts.google.com/icons), por ejemplo "favorite". */
+const iconoSchema = z.string().regex(/^[a-z0-9_]+$/, 'el icono es el nombre de Material Symbols en minúsculas con _, por ejemplo "favorite"');
+
 export const idSchema = z
   .string()
   .regex(/^[a-z0-9_]+$/, 'el id solo puede tener minúsculas, números y _ (sin tildes, ñ ni espacios)');
@@ -64,6 +67,7 @@ export const estadoSchema = obj({
   /** Qué pasa si se aplica teniéndolo ya. */
   reaplicar: z.enum(['suma', 'sumaYReinicia', 'reinicia', 'nada']),
   descripcion: textoSchema,
+  icono: iconoSchema,
 });
 
 // ---------- Efectos (piezas que combinan las cartas y los enemigos) ----------
@@ -228,7 +232,7 @@ export const nodoTipoSchema = obj({
   nombre: textoSchema,
   descripcion: textoSchema,
   /** Icono provisional hasta que llegue el arte. */
-  icono: obj({ letra: z.string().min(1), color: colorSchema }),
+  icono: obj({ simbolo: iconoSchema, color: colorSchema }),
 });
 
 /** Un combate es contra un solo enemigo; "peso" es su probabilidad relativa frente a los demás del mismo tipo. */
@@ -319,6 +323,12 @@ export const animacionesSchema = obj({
 });
 export type Animaciones = z.infer<typeof animacionesSchema>;
 
+/** Iconos de la interfaz que usa el juego (data/iconos.json → interfaz). */
+export const ICONOS_INTERFAZ = [
+  'vida', 'concentracion', 'dinero', 'hambre', 'higiene', 'sueno', 'felicidad', 'pausa', 'datos', 'depuracion', 'leyenda', 'mazo',
+  'ordenar', 'cambiarMano', 'terminarTurno', 'volver', 'configuracion', 'continuar', 'nuevaPartida', 'cargarPartida', 'expedicion', 'cambiarMascota',
+] as const;
+
 /** Archivo de /data → esquema de su contenido. */
 export const NECESIDADES = ['hambre', 'higiene', 'sueno', 'felicidad'] as const;
 export type Necesidad = (typeof NECESIDADES)[number];
@@ -360,6 +370,12 @@ export const ARCHIVOS = {
   eventos: { archivo: 'eventos.json', schema: z.array(eventoSchema) },
   nodos: { archivo: 'nodos.json', schema: z.array(nodoTipoSchema) },
   cuidados: { archivo: 'cuidados.json', schema: cuidadosSchema },
+  iconos: { archivo: 'iconos.json', schema: obj({
+    tiposCarta: obj({ ataque: iconoSchema, magia: iconoSchema }),
+    /** Efecto de carta → icono (aplicarEstado usa el del estado). */
+    efectos: z.partialRecord(z.enum(TIPOS_EFECTO), iconoSchema),
+    interfaz: obj(Object.fromEntries(ICONOS_INTERFAZ.map((k) => [k, iconoSchema])) as Record<(typeof ICONOS_INTERFAZ)[number], typeof iconoSchema>),
+  }) },
   frases: { archivo: 'frases.json', schema: obj({ reanudarCombate: z.array(textoSchema).min(1) }) },
   desbloqueos: { archivo: 'desbloqueos.json', schema: z.array(desbloqueoSchema) },
   animaciones: { archivo: 'animaciones.json', schema: animacionesSchema },

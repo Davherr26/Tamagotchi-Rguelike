@@ -13,7 +13,7 @@ import { t, type Idioma } from '../i18n/texto';
 import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
 import { confirmar, mostrarPausa } from '../ui/menus';
-import { addText, COLORS, hexToNumber } from '../ui/text';
+import { addIcono, addText, COLORS, hexToNumber } from '../ui/text';
 
 const ACENTO = hexToNumber(COLORS.accent);
 // Capas: el mapa se desplaza; la barra superior y los paneles quedan fijos.
@@ -116,14 +116,15 @@ export class MapaScene extends Phaser.Scene {
     const ruta = this.gameData.recorridos.find((r) => r.id === exp.ruta)!;
     const barra = this.add.container(0, 0).setDepth(Z.barra);
     const titulo = addText(this, m, m, t(ruta.nombre, this.idioma), { size: f * 1.15, bold: true, color: COLORS.accent });
+    const ic = this.gameData.iconos.interfaz;
     const datos = addButton(this, 0, m, 'Datos', f * 0.8, () => {
       this.registry.set('volver', { escena: 'Mapa' });
       this.scene.start('DataDebug');
-    });
+    }, true, ic.datos);
     datos.x = W - m - datos.width / 2;
-    const leyenda = addButton(this, 0, m, 'Leyenda', f * 0.8, () => this.mostrarLeyenda());
+    const leyenda = addButton(this, 0, m, 'Leyenda', f * 0.8, () => this.mostrarLeyenda(), true, ic.leyenda);
     leyenda.x = datos.x - datos.width / 2 - m / 2 - leyenda.width / 2;
-    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => this.mostrarPausa());
+    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => this.mostrarPausa(), true, ic.pausa);
     pausa.x = leyenda.x - leyenda.width / 2 - m / 2 - pausa.width / 2;
     let linea = `Vida ${exp.salud}/${exp.vidaMaxima} · Dinero ${exp.dinero}`;
     if (exp.objetos.length) linea += ` · Objetos ${exp.objetos.length}`;
@@ -182,7 +183,7 @@ export class MapaScene extends Phaser.Scene {
       const circulo = this.add.circle(x, y, r, hexToNumber(estilo.color)).setDepth(Z.mapa + 1)
         .setStrokeStyle(puede || n === actual ? 3 : 1, puede || n === actual ? ACENTO : 0x8a8ea0)
         .setAlpha(recorrido.has(n.id) && n !== actual ? 0.5 : 1);
-      addText(this, x, y, estilo.letra, { size: r * (estilo.letra.length > 1 ? 0.7 : 0.95), bold: true }).setOrigin(0.5).setDepth(Z.mapa + 2);
+      addIcono(this, x, y, estilo.simbolo, r * 1.2).setOrigin(0.5).setDepth(Z.mapa + 2);
       if (n === actual) addText(this, x, y + r + 2, '▲', { size: f * 0.8, color: COLORS.accent }).setOrigin(0.5, 0).setDepth(Z.mapa + 2);
       if (puede) {
         this.tweens.add({ targets: circulo, scale: 1.12, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -328,7 +329,7 @@ export class MapaScene extends Phaser.Scene {
       const cy = y0 + (i % Math.ceil(tipos.length / columnas)) * filaAlto;
       const r = f * 0.9;
       capa.add(this.add.circle(cx + r, cy + filaAlto / 2, r, hexToNumber(tp.icono.color)).setStrokeStyle(1, 0x8a8ea0));
-      capa.add(addText(this, cx + r, cy + filaAlto / 2, tp.icono.letra, { size: r * (tp.icono.letra.length > 1 ? 0.7 : 0.95), bold: true }).setOrigin(0.5));
+      capa.add(addIcono(this, cx + r, cy + filaAlto / 2, tp.icono.simbolo, r * 1.2).setOrigin(0.5));
       capa.add(addText(this, cx + r * 2 + m / 2, cy + f * 0.2, t(tp.nombre, this.idioma), { size: f * 0.85, bold: true }));
       capa.add(addText(this, cx + r * 2 + m / 2, cy + f * 1.25, t(tp.descripcion, this.idioma), { size: f * 0.7, color: COLORS.textDim, wrapWidth: colAncho - r * 2 - m }));
     });

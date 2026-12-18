@@ -13,7 +13,7 @@ import { computeLayout, type Layout } from '../layout/layout';
 import { addButton } from '../ui/button';
 import { mostrarPausa } from '../ui/menus';
 import { ranuraActiva } from '../core/guardado/ranuras';
-import { addText, COLORS, hexToNumber } from '../ui/text';
+import { addIcono, addText, COLORS, hexToNumber } from '../ui/text';
 
 const NOMBRE_NECESIDAD: Record<Necesidad, string> = { hambre: 'Hambre', higiene: 'Higiene', sueno: 'Sueño', felicidad: 'Felicidad' };
 
@@ -80,14 +80,16 @@ export class CasaScene extends Phaser.Scene {
     const mascota = this.def(casa.mascotaActiva);
     const base = mascota.atributos.vidaMaxima;
     addText(this, m, m, 'Casa', { size: f * 1.4, bold: true, color: COLORS.accent });
+    const ic = d.iconos.interfaz;
     const datos = addButton(this, 0, m, 'Datos', f * 0.8, () => {
       this.registry.set('volver', { escena: 'Casa' });
       this.scene.start('DataDebug');
-    });
+    }, true, ic.datos);
     datos.x = W - m - datos.width / 2;
-    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => mostrarPausa(this, () => guardarCasa(casa), () => this.scene.restart()));
+    const pausa = addButton(this, 0, m, 'Pausa', f * 0.8, () => mostrarPausa(this, () => guardarCasa(casa), () => this.scene.restart()), true, ic.pausa);
     pausa.x = datos.x - datos.width / 2 - m / 2 - pausa.width / 2;
-    addText(this, m, m + f * 2.2, `Dinero ${casa.dinero}`, { size: f });
+    const iconoDinero = addIcono(this, m, m + f * 2.1, ic.dinero, f * 1.2, COLORS.accent);
+    addText(this, m + iconoDinero.width + 4, m + f * 2.2, `Dinero ${casa.dinero}`, { size: f });
 
     const horizontal = W > H;
     const lado = Math.min(W, H) * (horizontal ? 0.28 : 0.2);
@@ -107,8 +109,9 @@ export class CasaScene extends Phaser.Scene {
     const rojo = hexToNumber(COLORS.error);
     const verde = hexToNumber(COLORS.ok);
     const amarillo = hexToNumber(COLORS.accent);
-    const barra = (etiqueta: string, valor: number, max: number, color: number, nota: string, colorNota: string) => {
-      const txt = addText(this, x0, y, etiqueta, { size: f * 0.85 });
+    const barra = (icono: string, etiqueta: string, valor: number, max: number, color: number, nota: string, colorNota: string) => {
+      addIcono(this, x0, y - f * 0.05, icono, f * 1.05, COLORS.textDim);
+      const txt = addText(this, x0 + f * 1.3, y, etiqueta, { size: f * 0.85 });
       const bx = x0 + f * 6.5;
       const bw = colW - f * 6.5 - f * 6;
       const bh = f * 0.7;
@@ -117,12 +120,12 @@ export class CasaScene extends Phaser.Scene {
       addText(this, x0 + colW, y, nota, { size: f * 0.8, color: colorNota }).setOrigin(1, 0);
       y += txt.height + m / 3;
     };
-    barra(`Vida ${cuidado.vida}/${base}`, cuidado.vida, base, cuidado.vida ? verde : rojo, cuidado.herido ? `Herido ${cuidado.herido}` : '', COLORS.error);
+    barra(ic.vida, `Vida ${cuidado.vida}/${base}`, cuidado.vida, base, cuidado.vida ? verde : rojo, cuidado.herido ? `Herido ${cuidado.herido}` : '', COLORS.error);
     for (const n of NECESIDADES) {
       const v = cuidado.necesidades[n];
       const cond = condicionDeNecesidad(d, n, v);
       const nota = cond ? `${t(cond.nombre, this.idioma)}${cond.probabilidad < 100 ? ` ${cond.probabilidad} %` : ''}` : '';
-      barra(`${NOMBRE_NECESIDAD[n]} ${Math.floor(v)}`, v, 100, cond?.tipo === 'mala' ? rojo : cond ? verde : amarillo, nota, cond?.tipo === 'mala' ? COLORS.error : COLORS.ok);
+      barra(ic[n], `${NOMBRE_NECESIDAD[n]} ${Math.floor(v)}`, v, 100, cond?.tipo === 'mala' ? rojo : cond ? verde : amarillo, nota, cond?.tipo === 'mala' ? COLORS.error : COLORS.ok);
     }
 
     // Cuidados, en una fila.
@@ -135,7 +138,7 @@ export class CasaScene extends Phaser.Scene {
         cuidar(casa.cuidados[casa.mascotaActiva], d, casa.mascotaActiva, a.id, Date.now());
         guardarCasa(casa);
         this.scene.restart();
-      });
+      }, true, ic[a.necesidad]);
       b.x = x0 + anchoBoton * i + (m / 2) * i + anchoBoton / 2;
       alto = b.height;
     });
@@ -145,13 +148,13 @@ export class CasaScene extends Phaser.Scene {
     const valido = mazoValido(d, mazo);
     const puede = puedeSalir(casa, d, ahora);
     const rutas = d.recorridos.filter((r) => r.tipo === 'ruta' && r.desbloqueadaAlInicio && r.mapa);
-    const botones: [string, () => void, boolean][] = [
-      ...rutas.map((r): [string, () => void, boolean] => [`Expedición: ${t(r.nombre, this.idioma)}`, () => this.salir(r.id), puede]),
-      [`Mazo (${totalMazo(mazo)}/${d.balance.mazo.tamano})`, () => this.scene.start('Mazo'), true],
-      ['Cambiar mascota', () => this.mostrarCambiarMascota(), casa.desbloqueadas.length > 1],
+    const botones: [string, () => void, boolean, string][] = [
+      ...rutas.map((r): [string, () => void, boolean, string] => [`Expedición: ${t(r.nombre, this.idioma)}`, () => this.salir(r.id), puede, ic.expedicion]),
+      [`Mazo (${totalMazo(mazo)}/${d.balance.mazo.tamano})`, () => this.scene.start('Mazo'), true, ic.mazo],
+      ['Cambiar mascota', () => this.mostrarCambiarMascota(), casa.desbloqueadas.length > 1, ic.cambiarMascota],
     ];
-    for (const [texto, accion, activo] of botones) {
-      const b = addButton(this, 0, y, texto, f, accion, activo);
+    for (const [texto, accion, activo, icono] of botones) {
+      const b = addButton(this, 0, y, texto, f, accion, activo, icono);
       b.x = x0 + colW / 2;
       y += b.height + m / 2;
     }

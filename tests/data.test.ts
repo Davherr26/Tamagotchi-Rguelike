@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { loadGameData } from '../src/data/loader';
-import { realFiles } from './helpers';
+import { realData, realFiles } from './helpers';
 
 /** Copia de los datos reales con un archivo modificado. */
 function withFile(name: string, edit: (json: any) => any): Record<string, string> {
@@ -96,5 +98,17 @@ describe('validación de datos', () => {
       return cartas;
     });
     expectError(files, 'el id solo puede tener minúsculas');
+  });
+});
+
+describe('iconos', () => {
+  it('todos los iconos de /data existen en Material Symbols', () => {
+    const disponibles = new Set(readFileSync(join(process.cwd(), 'node_modules/material-symbols/index.d.ts'), 'utf8').match(/"[a-z0-9_]+"/g)!.map((x) => x.slice(1, -1)));
+    const d = realData();
+    const usados = [
+      ...d.nodos.map((n) => n.icono.simbolo), ...d.estados.map((e) => e.icono),
+      ...Object.values(d.iconos.tiposCarta), ...Object.values(d.iconos.efectos), ...Object.values(d.iconos.interfaz),
+    ];
+    expect(usados.filter((n) => !disponibles.has(n!))).toEqual([]);
   });
 });
