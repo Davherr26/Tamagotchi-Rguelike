@@ -12,3 +12,6 @@
 .vs/
 .idea/
 /Resultados*.xml
+# Copia de /data que hace el editor para incluirla en el juego (la fuente es /data).
+/Assets/Resources/
+/Assets/Resources.meta

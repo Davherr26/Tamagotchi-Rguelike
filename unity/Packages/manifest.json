@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.unity.ugui": "2.7.0",
     "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.0.0",
     "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.test-framework": "1.9.0",

@@ -164,9 +164,27 @@ namespace Juego
         public List<CondicionExpedicion> Condiciones = new();
     }
 
+    /// <summary>Por ahora solo el tamaño de las cartas (data/animaciones.json → carta).</summary>
+    public class Animaciones
+    {
+        public MedidaCarta Carta;
+    }
+
+    public class MedidaCarta
+    {
+        public float AltoMaxPantalla, AnchoMaxVertical, Proporcion;
+    }
+
+    public class Config
+    {
+        public string Idioma = "es";
+    }
+
     /// <summary>Todos los datos del juego, leídos de /data.</summary>
     public class GameData
     {
+        public Config Config;
+        public Animaciones Animaciones;
         public Balance Balance;
         public List<EstadoDef> Estados;
         public List<Carta> Cartas;
@@ -178,12 +196,17 @@ namespace Juego
         public Carta Carta(string id) => Cartas.First(c => c.Id == id);
         public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
 
+        /// <summary>Archivos de /data que usa Unity por ahora (se irán sumando con cada hito).</summary>
+        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json" };
+
         /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
         public static GameData Cargar(System.Func<string, string> leer)
         {
             T L<T>(string archivo) => JsonConvert.DeserializeObject<T>(leer(archivo));
             return new GameData
             {
+                Config = L<Config>("config.json"),
+                Animaciones = L<Animaciones>("animaciones.json"),
                 Balance = L<Balance>("balance.json"),
                 Estados = L<List<EstadoDef>>("estados.json"),
                 Cartas = L<List<Carta>>("cartas.json"),
