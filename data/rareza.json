@@ -1,12 +1,12 @@
 {
-  "_nota": "Rarezas de los objetos (y de sus cartas). probabilidad: % en cofres normales y tiendas. precio: lo que cuesta en la tienda (te pagan tienda.json → ventaPorcentaje). opcionesCofre: entre cuántos objetos se elige en un cofre de esa rareza. estrellas: borde provisional. probabilidadesTesoroRaro: tabla del Tesoro raro, que también tira su rareza (rara o mejor) y la de cada opción. malaSuerte: % que suma a malaSuerteRareza cada cofre que no la ofrece (ni una mejor); se reinicia cuando sí. Valores provisionales.",
+  "_nota": "Rarezas de los objetos (y de sus cartas). probabilidad: % en cofres normales y tiendas. precio: lo que cuesta en la tienda (te pagan tienda.json → ventaPorcentaje). opcionesCofre: entre cuántos objetos se elige en un cofre de esa rareza. estrellas: borde provisional. probabilidadesTesoroRaro: tabla del Tesoro raro (también puede dar las cuatro rarezas, pero las mejores son mucho más probables); se usa para la rareza del cofre y la de cada opción. malaSuerte: % que suma a malaSuerteRareza cada cofre que no la ofrece (ni una mejor); se reinicia cuando sí. Valores provisionales.",
   "niveles": [
     { "id": "comun", "nombre": { "es": "Común", "en": "Common" }, "estrellas": 1, "probabilidad": 60, "precio": 20, "opcionesCofre": 4 },
     { "id": "poco_comun", "nombre": { "es": "Poco común", "en": "Uncommon" }, "estrellas": 2, "probabilidad": 30, "precio": 40, "opcionesCofre": 3 },
     { "id": "rara", "nombre": { "es": "Rara", "en": "Rare" }, "estrellas": 3, "probabilidad": 9, "precio": 80, "opcionesCofre": 3 },
     { "id": "legendaria", "nombre": { "es": "Legendaria", "en": "Legendary" }, "estrellas": 4, "probabilidad": 1, "precio": 160, "opcionesCofre": 2 }
   ],
-  "probabilidadesTesoroRaro": { "comun": 0, "poco_comun": 0, "rara": 85, "legendaria": 15 },
+  "probabilidadesTesoroRaro": { "comun": 10, "poco_comun": 25, "rara": 50, "legendaria": 15 },
   "malaSuerte": 2,
   "malaSuerteRareza": "rara"
 }

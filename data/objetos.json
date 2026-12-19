@@ -48,6 +48,69 @@
     "cartas": [{ "carta": "bolsa_sin_fondo", "copias": 1 }]
   },
   {
+    "id": "venda",
+    "nombre": { "es": "Venda", "en": "Bandage" },
+    "descripcion": { "es": "Da 2 cartas Venda: cura 6 y quita 3 de Sangrado.", "en": "Gives 2 Bandage cards: heal 6 and remove 3 Bleeding." },
+    "rareza": "comun",
+    "cartas": [{ "carta": "venda", "copias": 2 }]
+  },
+  {
+    "id": "piedrita",
+    "nombre": { "es": "Bolsa de piedritas", "en": "Pebble pouch" },
+    "descripcion": { "es": "Da 2 cartas Piedrita: 5 de daño sin terminar el turno.", "en": "Gives 2 Pebble cards: 5 damage without ending the turn." },
+    "rareza": "comun",
+    "cartas": [{ "carta": "piedrita", "copias": 2 }]
+  },
+  {
+    "id": "tapa_olla",
+    "nombre": { "es": "Tapa de olla", "en": "Pot lid" },
+    "descripcion": { "es": "Da 2 cartas Tapa de olla: 8 de armadura.", "en": "Gives 2 Pot lid cards: 8 armor." },
+    "rareza": "poco_comun",
+    "cartas": [{ "carta": "tapa_olla", "copias": 2 }]
+  },
+  {
+    "id": "lupa",
+    "nombre": { "es": "Lupa", "en": "Magnifying glass" },
+    "descripcion": { "es": "Da 1 carta Lupa: robas 2 cartas.", "en": "Gives 1 Magnifying glass card: draw 2 cards." },
+    "rareza": "poco_comun",
+    "cartas": [{ "carta": "lupa", "copias": 1 }]
+  },
+  {
+    "id": "guante_boxeo",
+    "nombre": { "es": "Guante de boxeo", "en": "Boxing glove" },
+    "descripcion": { "es": "Da 2 cartas Guante de boxeo: 10 de daño y Aturdido 1 (con Agotar).", "en": "Gives 2 Boxing glove cards: 10 damage and Stunned 1 (with Exhaust)." },
+    "rareza": "rara",
+    "cartas": [{ "carta": "guante_boxeo", "copias": 2 }]
+  },
+  {
+    "id": "cascabel",
+    "nombre": { "es": "Cascabel", "en": "Little bell" },
+    "descripcion": { "es": "Empieza cada combate con 1 Esquiva y Energizado 2.", "en": "Start each battle with 1 Dodge and Energized 2." },
+    "rareza": "rara",
+    "alInicioCombate": [
+      { "tipo": "aplicarEstado", "estado": "esquiva", "cantidad": 1, "objetivo": "propio" },
+      { "tipo": "aplicarEstado", "estado": "energizado", "cantidad": 2, "objetivo": "propio" }
+    ]
+  },
+  {
+    "id": "trebol",
+    "nombre": { "es": "Trébol de cuatro hojas", "en": "Four-leaf clover" },
+    "descripcion": { "es": "Empieza cada combate Potenciado 3, Regenerando 3 y con 10 de armadura.", "en": "Start each battle Empowered 3, Regenerating 3 and with 10 armor." },
+    "rareza": "legendaria",
+    "alInicioCombate": [
+      { "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 3, "objetivo": "propio" },
+      { "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 3, "objetivo": "propio" },
+      { "tipo": "armadura", "cantidad": 10, "objetivo": "propio" }
+    ]
+  },
+  {
+    "id": "mochila_magica",
+    "nombre": { "es": "Mochila mágica", "en": "Magic backpack" },
+    "descripcion": { "es": "Da 1 carta Mochila mágica: +2 al tamaño de mano y robas 2 (con Agotar).", "en": "Gives 1 Magic backpack card: +2 hand size and draw 2 (with Exhaust)." },
+    "rareza": "legendaria",
+    "cartas": [{ "carta": "mochila_magica", "copias": 1 }]
+  },
+  {
     "id": "jarron_miel",
     "nombre": { "es": "Jarrón de miel", "en": "Honey pot" },
     "descripcion": { "es": "Recompensa de la Abeja reina. Da 2 cartas Jarrón de miel: cura 10.", "en": "Queen bee reward. Gives 2 Honey pot cards: heal 10." },

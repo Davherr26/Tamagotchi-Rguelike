@@ -35,6 +35,8 @@ namespace Juego
         /// <summary>Al salir de expedición: ruta elegida y posiciones en casa.Objetos de los que se llevan.</summary>
         string rutaSalida;
         readonly List<int> llevar = new();
+        /// <summary>Al volver con más objetos de los que caben: posiciones de los que se desechan.</summary>
+        readonly List<int> desechar = new();
         /// <summary>Animación del último cuidado; y cuántas necesidades estaban mal en el último dibujo (para avisar si sube).</summary>
         EstadoAnimacion animacion;
         int malas = -1;
@@ -131,10 +133,13 @@ namespace Juego
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo);
             if (casa == null) { DibujarNuevaPartida(m); return; }
             DibujarCasa(m);
+            // Volvió con más objetos de los que caben (o se cerró el juego antes de elegir): hay que elegir cuáles quedarse.
+            if (casa.Objetos.Count > data.Balance.Objetos.EspaciosCasa && panel != "sobran") { panel = "sobran"; desechar.Clear(); }
             if (panel == "mascotas") DibujarMascotas(m);
             else if (panel == "mazo") DibujarMazo(m);
             else if (panel == "objetos") DibujarObjetos(m, false);
             else if (panel == "salida") DibujarObjetos(m, true);
+            else if (panel == "sobran") DibujarSobrantes(m);
         }
 
         /// <summary>Fila tocable con el color de la mascota y su resumen.</summary>
@@ -322,6 +327,30 @@ namespace Juego
             if (!salida) { lienzo.Boton(f, yb, "Cerrar", f * 0.9f, () => Hacer(() => panel = null), true, t); return; }
             float ws = lienzo.Boton(f, yb, $"Salir a la expedición ({llevar.Count}/{max})", f * 0.9f, () => { panel = null; Salir(rutaSalida); }, true, t, null, false, false, ArteJuego.Iconos["expedicion"]);
             lienzo.Boton(f * 1.5f + ws, yb, "Cancelar", f * 0.9f, () => Hacer(() => { panel = null; llevar.Clear(); }), true, t);
+        }
+
+        /// <summary>Tras una expedición, con más objetos de los que caben en casa: marcar los que se desechan.</summary>
+        void DibujarSobrantes(Medidas m)
+        {
+            float f = m.Letra, w = Mathf.Min(m.W - m.Margen, f * 32);
+            int n = casa.Objetos.Count, cap = data.Balance.Objetos.EspaciosCasa, quedan = n - desechar.Count;
+            float fila = Mathf.Clamp((m.H - m.Margen - f * 9) / n, f * 1.8f, f * 3.2f);
+            var t = lienzo.Ventana(m, w, f * 9 + n * fila);
+            lienzo.Texto(f, f, w - f * 2, f * 1.8f, "No caben todos los objetos", f * 1.2f, Colores.Acento, true, TextAnchor.UpperLeft, t);
+            lienzo.Texto(f, f * 2.8f, w - f * 2, f * 1.4f, $"En casa caben {cap}. Marca los que desechas: te quedas con {quedan}/{cap}.",
+                f * 0.75f, quedan > cap ? Colores.Error : Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            float wb = Lienzo.AnchoBoton("Desechar", f * 0.8f);
+            for (int i = 0; i < n; i++)
+            {
+                int indice = i;
+                var o = data.Objeto(casa.Objetos[i]);
+                float y = f * 4.6f + i * fila;
+                bool marcado = desechar.Contains(i);
+                lienzo.Texto(f, y, w - f * 2.5f - wb, fila, $"<b>{Textos.Objeto(data, o.Id, idioma)}</b>: {o.Descripcion?.T(idioma)}", f * 0.75f, marcado ? Colores.TextoTenue : Colores.Texto, false, TextAnchor.MiddleLeft, t);
+                lienzo.Boton(w - f - wb, y + (fila - f * 1.8f) / 2, "Desechar", f * 0.8f, () => Hacer(() => { if (!desechar.Remove(indice)) desechar.Add(indice); }), true, t, wb, marcado, true);
+            }
+            lienzo.Boton(f, f * 5.2f + n * fila, quedan > cap ? $"Desecha {quedan - cap} más" : "Confirmar", f * 0.9f,
+                () => Hacer(() => { casa.TirarObjetos(desechar); desechar.Clear(); panel = null; }), quedan <= cap, t);
         }
 
         /// <summary>Editor del mazo: copias de cada carta disponible, con − y +.</summary>

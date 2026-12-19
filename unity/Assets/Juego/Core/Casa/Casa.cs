@@ -143,6 +143,12 @@ namespace Juego
             Objetos.RemoveAt(i);
         }
 
+        /// <summary>Tira varios a la vez (posiciones en Objetos), por ejemplo los que no caben al volver de una expedición.</summary>
+        public void TirarObjetos(IEnumerable<int> indices)
+        {
+            foreach (var i in indices.Distinct().OrderByDescending(i => i)) TirarObjeto(i);
+        }
+
         /// <summary>Condiciones y vida con las que sale la mascota activa; el azar sale de la semilla de la expedición.</summary>
         public (Dictionary<string, int> condiciones, int vida) Salida(GameData data, long semilla, double ahora)
         {

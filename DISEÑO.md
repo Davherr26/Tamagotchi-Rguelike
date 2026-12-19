@@ -261,7 +261,7 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - Las cartas de Objeto no necesitan compatibilidad (van en cualquier mascota), no terminan el turno, pagan su coste y las bloquea Enredado.
   Cuanto más rara, más puede romper el juego (ejemplo: una legendaria que pone todo el mazo en la mano).
 - **Espacios**: en la expedición se llevan como mucho **6** objetos; en casa se guardan hasta **10** (más adelante se desbloquean
-  18 y 24). Números en balance.json → objetos. Con más objetos de los que caben en casa hay que tirar alguno antes de salir.
+  18 y 24). Números en balance.json → objetos. Si al volver de una expedición no caben todos, un menú pide elegir cuáles se desechan.
 - Los objetos solo se consiguen en las expediciones. Al pulsar una expedición, un menú pregunta qué objetos llevar y luego se sale. El botón Objetos de casa solo los muestra (y deja tirarlos).
 - Solo se vuelve a casa venciendo al jefe. Si la derrotan (o abandona), **pierde todos los objetos**: los encontrados y los que llevaba.
 - Si se encuentra un objeto con los 6 espacios llenos, se elige cuál tirar o se deja el nuevo.
@@ -269,7 +269,7 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 ### Tesoros, jefes, tienda y Vet
 - **Tesoro**: se elige 1 objeto entre varios. El cofre tira su rareza; el número de opciones depende de ella (común 4, poco común 3,
   rara 3, legendaria 2; en data/rareza.json). Una opción es de la rareza del cofre y las demás se tiran sueltas, así que un cofre común
-  puede ofrecer 3 comunes y 1 rara. El **Tesoro raro** también tira su rareza, con su propia tabla: siempre rara o mejor (puede salir legendaria). Los cofres no dan dinero.
+  puede ofrecer 3 comunes y 1 rara. Solo hay dos tipos de cofre: el normal y el **Tesoro raro**. Los dos pueden dar las cuatro rarezas; el raro usa su propia tabla, con las mejores mucho más probables (provisional: 10 % común, 25 % poco común, 50 % rara, 15 % legendaria). Los cofres no dan dinero.
 - **Jefes** (y cualquier enemigo con `objetoRecompensa` en enemigos.json): al vencerlos dan ese objeto (por ejemplo, el que da Jarrón de miel).
   Esos objetos y los especiales de zona no salen en cofres ni tiendas.
 - **Tienda** (nodo del mapa): vende de 3 a 6 objetos con precio según su rareza, compra los tuyos (un % del precio) y vende productos

@@ -42,18 +42,40 @@ namespace Juego.Pruebas
             }
         }
 
-        [Test]
-        public void ElCofreRaroEsRaroOMejorYNingunCofreDaDinero()
+        /// <summary>Abre muchos cofres (el primero de cada expedición, sin mala suerte acumulada) y compara con data/rareza.json.
+        /// La rareza del cofre es la de su primera opción. Escribe la tabla en la salida de la prueba.</summary>
+        [TestCase("tesoro"), TestCase("tesoro_raro")]
+        public void ProbabilidadesDeLosCofres(string tipo)
         {
-            int rara = Data.Rareza.Orden("rara");
-            for (long s = 1; s <= 30; s++)
+            const int N = 4000;
+            var niveles = Data.Rareza.Niveles;
+            var cofre = new Dictionary<string, int>();
+            var opciones = new Dictionary<string, int>();
+            int conRara = 0, totalOpciones = 0, minimo = Data.Rareza.Orden(Data.Rareza.MalaSuerteRareza);
+            for (long s = 1; s <= N; s++)
             {
                 var exp = Nueva(s);
-                Ir(exp, "tesoro_raro");
+                Ir(exp, tipo);
                 exp.AbrirTesoro(Data);
-                Assert.GreaterOrEqual(Data.Rareza.Orden(Data.Objeto(exp.Oferta[0]).Rareza), rara);
-                Assert.AreEqual(0, exp.Dinero);
+                Assert.AreEqual(0, exp.Dinero, "Los cofres no dan dinero");
+                var r = Data.Objeto(exp.Oferta[0]).Rareza;
+                cofre[r] = cofre.GetValueOrDefault(r) + 1;
+                foreach (var id in exp.Oferta) { var ro = Data.Objeto(id).Rareza; opciones[ro] = opciones.GetValueOrDefault(ro) + 1; }
+                totalOpciones += exp.Oferta.Count;
+                if (exp.Oferta.Any(id => Data.Rareza.Orden(Data.Objeto(id).Rareza) >= minimo)) conRara++;
             }
+            TestContext.WriteLine($"{tipo}, {N} cofres:");
+            foreach (var n in niveles)
+            {
+                double esperado = tipo == "tesoro_raro" ? Data.Rareza.ProbabilidadesTesoroRaro.GetValueOrDefault(n.Id) : n.Probabilidad;
+                double visto = 100.0 * cofre.GetValueOrDefault(n.Id) / N;
+                TestContext.WriteLine($"  {n.Id}: cofre {visto:0.0} % (tabla {esperado} %), opciones {100.0 * opciones.GetValueOrDefault(n.Id) / totalOpciones:0.0} %");
+                Assert.Greater(cofre.GetValueOrDefault(n.Id), 0, $"En {tipo} deben poder salir las cuatro rarezas: falta {n.Id}");
+                // Margen de 4 desviaciones típicas: falla solo si la tabla no se está usando.
+                double margen = 4 * 100 * System.Math.Sqrt(esperado / 100 * (1 - esperado / 100) / N) + 0.3;
+                Assert.AreEqual(esperado, visto, margen, $"{tipo}: probabilidad de {n.Id}");
+            }
+            TestContext.WriteLine($"  Cofres con al menos una {Data.Rareza.MalaSuerteRareza} o mejor: {100.0 * conRara / N:0.0} %");
         }
 
         [Test]
@@ -259,6 +281,12 @@ namespace Juego.Pruebas
             Assert.IsFalse(casa.PuedeSalir(Data, 0));
             casa.TirarObjeto(0);
             Assert.IsTrue(casa.PuedeSalir(Data, 0));
+
+            // Al volver con más de los que caben se desechan varios a la vez (en cualquier orden).
+            casa.Objetos.Clear();
+            casa.Objetos.AddRange(new[] { "venda", "lupa", "trebol", "cascabel" });
+            casa.TirarObjetos(new[] { 0, 2, 2 });
+            CollectionAssert.AreEqual(new[] { "lupa", "cascabel" }, casa.Objetos);
         }
     }
 }

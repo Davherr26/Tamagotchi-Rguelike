@@ -237,6 +237,42 @@
     "efectos": [{ "tipo": "robar", "cantidad": 99 }]
   },
   {
+    "id": "venda", "nombre": { "es": "Venda", "en": "Bandage" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "curar", "cantidad": 6, "objetivo": "propio" }, { "tipo": "quitarEstado", "estados": ["sangrado"], "cantidad": 3, "objetivo": "propio" }]
+  },
+  {
+    "id": "piedrita", "nombre": { "es": "Piedrita", "en": "Pebble" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "enemigo",
+    "efectos": [{ "tipo": "daño", "cantidad": 5 }]
+  },
+  {
+    "id": "tapa_olla", "nombre": { "es": "Tapa de olla", "en": "Pot lid" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio",
+    "efectos": [{ "tipo": "armadura", "cantidad": 8, "objetivo": "propio" }]
+  },
+  {
+    "id": "lupa", "nombre": { "es": "Lupa", "en": "Magnifying glass" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio",
+    "efectos": [{ "tipo": "robar", "cantidad": 2 }]
+  },
+  {
+    "id": "guante_boxeo", "nombre": { "es": "Guante de boxeo", "en": "Boxing glove" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "enemigo", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "daño", "cantidad": 10 }, { "tipo": "aplicarEstado", "estado": "aturdido", "cantidad": 1 }]
+  },
+  {
+    "id": "mochila_magica", "nombre": { "es": "Mochila mágica", "en": "Magic backpack" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "aumentarMano", "cantidad": 2 }, { "tipo": "robar", "cantidad": 2 }]
+  },
+  {
     "id": "jarron_miel", "nombre": { "es": "Jarrón de miel", "en": "Honey pot" },
     "categorias": [],
     "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
