@@ -329,6 +329,19 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - Español, preparado para traducir al inglés.
 - Vertical (móvil) y horizontal (PC), con controles táctiles y ratón.
 
+## Estado actual
+Plan acordado el 18/12/2026. Los créditos de Claude Code se acaban el martes 22/12/2026; después solo se agregarán arte, sonido y datos,
+así que todo lo que necesite código tiene que quedar hecho antes, en este orden:
+1. **Hito 9**, con objetos y eventos hechos con **bloques de efectos** desde el principio (como las cartas). Incluye los efectos
+   de evento que faltan: dar dinero, dar o quitar cartas, dar objetos e iniciar un combate.
+2. **Sistemas de arte, animaciones y sonido** (el detalle llega en mensajes aparte), más música de combate y de jefe por ruta.
+3. **Hito 10**: desbloqueos de rutas, mascotas, cartas y objetos, leídos de data/desbloqueos.json.
+4. **MANUAL.md** (para el autor: cómo agregar contenido) y **AGENTS.md** (para otros agentes).
+5. **Gestor de contenido v1** genérico (ventana del editor de Unity), solo si quedan créditos.
+
+Queda para después (necesita código): pasivas de mascotas y enemigos, y el comportamiento de los estados, como bloques de datos.
+Mientras tanto, una pasiva o un estado nuevo requiere programar.
+
 ## Hitos hechos
 | Hito | Versión | Qué incluye |
 |---|---|---|
