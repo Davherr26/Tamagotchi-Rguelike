@@ -212,5 +212,40 @@
     "categorias": [],
     "tipo": "magia", "coste": 20, "objetivo": "propio",
     "efectos": [{ "tipo": "curar", "cantidad": 6, "objetivo": "propio" }, { "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 1 }]
+  },
+  {
+    "_nota": "Cartas de Objeto: las dan los objetos (data/objetos.json → cartas) mientras se llevan. No necesitan categorías. No terminan el turno y las bloquea Enredado. Provisionales.",
+    "id": "jarra_jalea_real", "nombre": { "es": "Jarra de jalea real", "en": "Royal jelly jar" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [
+      { "tipo": "curar", "cantidad": 8, "objetivo": "propio" },
+      { "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 1 },
+      { "tipo": "quitarEstado", "estados": ["envenenado", "sangrado", "confundido"], "cantidad": 1 }
+    ]
+  },
+  {
+    "id": "silbato", "nombre": { "es": "Silbato", "en": "Whistle" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio",
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "energizado", "cantidad": 2 }, { "tipo": "robar", "cantidad": 1 }]
+  },
+  {
+    "id": "bolsa_sin_fondo", "nombre": { "es": "Bolsa sin fondo", "en": "Bottomless bag" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "robar", "cantidad": 99 }]
+  },
+  {
+    "id": "jarron_miel", "nombre": { "es": "Jarrón de miel", "en": "Honey pot" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "curar", "cantidad": 10, "objetivo": "propio" }]
+  },
+  {
+    "id": "bolsa_basura", "nombre": { "es": "Bolsa de basura", "en": "Trash bag" },
+    "categorias": [],
+    "tipo": "objeto", "coste": 0, "objetivo": "propio", "etiquetas": ["agotar"],
+    "efectos": [{ "tipo": "aplicarEstado", "estado": "concentrado", "cantidad": 2 }]
   }
 ]

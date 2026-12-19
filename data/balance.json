@@ -13,6 +13,7 @@
     "aturdido": 1
   },
   "perdidaDineroDerrota": 75,
+  "objetos": { "_nota": "Objetos que se llevan a una expedición y que caben en casa (más adelante se desbloquean más espacios en casa).", "espaciosExpedicion": 6, "espaciosCasa": 10 },
   "campeon": {
     "vida": 50,
     "dano": 50

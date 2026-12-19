@@ -92,7 +92,7 @@ boss, victoria, derrota), `combate/`, `ui/`, `casa/` y `mascotas/<id>/` (ataque,
 - Variaciones `_01`, `_02`...: una al azar con un poco de cambio de tono. Ese azar es solo estético: no usa la semilla de la partida.
 - La música va en bucle con un fundido de 1 s al cambiar de pantalla. Del mismo efecto suenan como mucho 3 copias a la vez.
 - Configuración: volumen de música, volumen de efectos y silenciar todo (se guardan con las preferencias).
-- Reservados sin uso todavía: `golpe_critico` (no hay críticos), `comprar` (no hay tienda) y `desbloqueo`.
+- Reservados sin uso todavía: `golpe_critico` (no hay críticos), `comprar` y `desbloqueo`.
 
 ## Combate de cartas
 
@@ -255,13 +255,40 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - Solo mejoran las **cartas de objeto**, mediante sinergias.
 - Tipos de carta mencionados: **Ataque**, **Magia** y **Objeto**.
 
+## Objetos (hito 9)
+- Un objeto (data/objetos.json) puede **dar cartas de tipo Objeto** al mazo mientras se lleve (`cartas`: carta y copias) y/o
+  tener una **pasiva**: bloques de efectos, los mismos que las cartas, que se aplican al inicio de cada combate (`alInicioCombate`).
+- Las cartas de Objeto no necesitan compatibilidad (van en cualquier mascota), no terminan el turno, pagan su coste y las bloquea Enredado.
+  Cuanto más rara, más puede romper el juego (ejemplo: una legendaria que pone todo el mazo en la mano).
+- **Espacios**: en la expedición se llevan como mucho **6** objetos; en casa se guardan hasta **10** (más adelante se desbloquean
+  18 y 24). Números en balance.json → objetos. Con más objetos de los que caben en casa hay que tirar alguno antes de salir.
+- Los objetos solo se consiguen en las expediciones. Al salir se eligen los que se llevan.
+- Solo se vuelve a casa venciendo al jefe. Si la derrotan (o abandona), **pierde todos los objetos**: los encontrados y los que llevaba.
+- Si se encuentra un objeto con los 6 espacios llenos, se elige cuál tirar o se deja el nuevo.
+
+### Tesoros, jefes, tienda y Vet
+- **Tesoro**: se elige 1 objeto entre varios. El cofre tira su rareza; el número de opciones depende de ella (común 4, poco común 3,
+  rara 3, legendaria 2; en data/rareza.json). Una opción es de la rareza del cofre y las demás se tiran sueltas, así que un cofre común
+  puede ofrecer 3 comunes y 1 rara. El **Tesoro raro** usa su propia tabla de probabilidades. Siguen dando el dinero de recorridos.json.
+- **Jefes** (y cualquier enemigo con `objetoRecompensa` en enemigos.json): al vencerlos dan ese objeto (por ejemplo, el que da Jarrón de miel).
+  Esos objetos y los especiales de zona no salen en cofres ni tiendas.
+- **Tienda** (nodo del mapa): vende de 3 a 6 objetos con precio según su rareza, compra los tuyos (un % del precio) y vende productos
+  como **comida** (cura) o **medicina** (quita condiciones y estados alterados). Todo en data/tienda.json.
+- **Vet en casa**: gratis, cura toda la vida y las heridas. **Vet de evento**: cura por un precio y no al 100 % (es un evento más).
+- Los cuidados en casa siguen gratis.
+
+### Efectos de eventos y productos (bloques)
+`curar` (porcentaje), `perderVida`, `estado` (próximo combate), `dinero` (+ o −; sin dinero suficiente la opción no se puede elegir),
+`darCarta` / `quitarCarta` (al mazo de esta expedición; sin `carta`, quita una al azar), `darObjeto` (`objeto` o una `rareza` al azar),
+`combate` (`enemigo`, `campeones`; si gana: `dinero` y un objeto con `objeto` o `rareza`), `quitarCondiciones` (lista, o todas las malas) y `quitarEstadosPendientes` (los negativos).
+
 ## Rareza y recompensas
 - Niveles: **Común, Poco común, Rara, Legendaria**.
 - La rareza la tienen los objetos; las cartas que da un objeto muestran su rareza. Las cartas sueltas de recompensa usan el mismo sistema.
 - Cada objeto o carta en `/data` tiene **rareza** y **ruta mínima** donde puede aparecer.
 - Probabilidades base (en `/data`): 60 % común, 30 % poco común, 9 % rara, 1 % legendaria.
-  - Enemigos de élite: mejores probabilidades (tabla aparte en `/data`).
-  - Boss: garantiza al menos una recompensa Rara o superior.
+  - Tesoro raro: mejores probabilidades (tabla aparte en data/rareza.json).
+  - Jefe: da su objeto de recompensa (ver Objetos).
 - **Protección contra mala suerte**: cada recompensa sin Rara suma +2 % a la probabilidad de Rara; se reinicia al obtener una. El valor se guarda con la partida.
 - Precios de la tienda según la rareza (tabla en `/data`).
 - Balance: el script de valor permite que una Rara exceda el presupuesto en 20 % y una Legendaria en 40 %; marca las que se pasen de eso.
@@ -286,7 +313,6 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 - **Campeón**: el mismo enemigo con más vida y daño (+50 % provisional, en data/balance.json). Se marca con ★.
 - Los estados que dan los eventos se aplican a la mascota **al empezar el próximo combate**.
 - La vida de la mascota se conserva de un combate al siguiente.
-- Provisional hasta que existan los objetos: los combates y los tesoros dan **solo dinero**, y la Tienda aún no vende nada.
 - El mapa (nodos, posiciones y uniones), los enemigos de cada tipo de combate con su peso (probabilidad) y el dinero están en data/recorridos.json; los eventos en data/eventos.json.
 
 ## Progresión y economía
@@ -332,7 +358,7 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 ## Estado actual
 Plan acordado el 18/12/2026. Los créditos de Claude Code se acaban el martes 22/12/2026; después solo se agregarán arte, sonido y datos,
 así que todo lo que necesite código tiene que quedar hecho antes, en este orden:
-1. **Hito 9**, con objetos y eventos hechos con **bloques de efectos** desde el principio (como las cartas). Incluye los efectos
+1. ~~**Hito 9**~~ (hecho el 18/12/2026), con objetos y eventos hechos con **bloques de efectos** desde el principio (como las cartas). Incluye los efectos
    de evento que faltan: dar dinero, dar o quitar cartas, dar objetos e iniciar un combate.
 2. **Sistemas de arte, animaciones y sonido** (el detalle llega en mensajes aparte), más música de combate y de jefe por ruta.
 3. **Hito 10**: desbloqueos de rutas, mascotas, cartas y objetos, leídos de data/desbloqueos.json.
@@ -362,11 +388,11 @@ Mientras tanto, una pasiva o un estado nuevo requiere programar.
 | U6 | Unity | Combate animado como en la web, panel de depuración y pantalla Datos |
 | U7 | Unity | Iconos de Material Symbols en todas las pantallas |
 | U8 | Unity | Sistema de arte (/arte, PNG provisionales, galería), animaciones por cuadros y sonido (/sonidos, prueba de sonido) |
+| 9 | Unity | Objetos (cartas de Objeto y pasivas), rareza, cofres con elección, tienda, Vet, objeto de los jefes y efectos de eventos con bloques |
 
 Desde U7 la versión de Unity hace todo lo de la de Phaser. La de Phaser queda congelada (GitHub Pages publica la etiqueta `phaser-final`); lo nuevo se hace en Unity.
 
 ## Hitos pendientes
-- **Hito 9:** tienda, eventos, Vet, objetos y rareza.
 - **Hito 10:** desbloqueos (Paloma, Hormiga, Abeja), muerte por descuido y deuda.
 - **Hito 11:** tutorial en la Tienda de Mascotas.
 - **Hito 12:** build de Android desde Unity (antes con Capacitor). Necesita instalar el módulo de Android en Unity Hub.

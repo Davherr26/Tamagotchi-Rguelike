@@ -421,8 +421,8 @@ namespace Juego
         /// <summary>Una criatura juega una carta: anima "ataque" o "magia" y suena la carta (la suya propia de /data o la de su tipo).</summary>
         void AlJugar(string id, Carta carta)
         {
-            Animar(id, carta.Tipo == "magia" ? "magia" : "ataque");
-            Sonido.Efecto(carta.Sonido == null ? null : "combate/" + carta.Sonido, carta.Tipo == "magia" ? "combate/jugar_magia" : "combate/jugar_ataque");
+            Animar(id, carta.Tipo == "ataque" ? "ataque" : "magia");
+            Sonido.Efecto(carta.Sonido == null ? null : "combate/" + carta.Sonido, carta.Tipo == "ataque" ? "combate/jugar_ataque" : "combate/jugar_magia");
             SonidoEspecie(id, "ataque");
         }
 
@@ -625,7 +625,7 @@ namespace Juego
         {
             var carta = data.Carta(id);
             float w = cartaW, h = cartaH, pad = w * 0.07f, fs = Mathf.Max(9, w / 9);
-            var color = carta.Tipo == "ataque" ? Colores.Ataque : Colores.Magia;
+            var color = Colores.DeCarta(carta.Tipo);
             // Sin transparencia: las cartas se superponen y no debe verse la de detrás.
             lienzoCartas.Caja(0, 0, w, h, jugable ? Colores.PanelClaro : Colores.Panel, marcada ? Colores.Acento : color, marcada ? 4 : 3, null, t);
             var tinta = jugable ? Colores.Texto : Colores.TextoTenue;
@@ -633,7 +633,7 @@ namespace Juego
             var nombre = lienzoCartas.Texto(pad, pad, w - pad * 2 - fs * 1.6f, fs * 2.6f, carta.Nombre.T(idioma), fs, tinta, true, TextAnchor.UpperLeft, t);
             float cy = pad + Mathf.Min(fs * 2.6f, nombre.preferredHeight) + 2;
             lienzoCartas.Icono(pad, cy, fs * 0.9f, "iconos/" + carta.Tipo, Colores.TextoTenue, t);
-            lienzoCartas.Texto(pad + fs, cy, w - pad * 2 - fs, fs * 1.1f, carta.Tipo == "ataque" ? "Ataque · fin de turno" : "Magia", fs * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            lienzoCartas.Texto(pad + fs, cy, w - pad * 2 - fs, fs * 1.1f, Textos.TipoCarta(carta, data), fs * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
             cy += fs * 1.1f;
             // Cada efecto en su fila, con su icono (aplicarEstado usa el del estado).
             float anchoIcono = fs * 1.05f, anchoTexto = w - pad * 2 - anchoIcono;
@@ -1017,7 +1017,7 @@ namespace Juego
             var carta = data.Carta(combate.Mazo.Mano[i]);
             float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 20), dentro = w - f * 1.2f;
             var estados = carta.Efectos.SelectMany(e => e.Tipo == "aplicarEstado" ? new[] { e.Estado } : e.Tipo == "quitarEstado" ? e.Estados.ToArray() : new string[0]).Distinct();
-            var lineas = new List<string> { $"{(carta.Tipo == "ataque" ? "Ataque (termina el turno)" : "Magia")} · coste {carta.Coste}" };
+            var lineas = new List<string> { $"{Textos.TipoCarta(carta, data, true)} · coste {carta.Coste}" };
             lineas.AddRange(carta.Efectos.Select(e => $"• {Textos.Efecto(e, data, idioma)}{(e.Objetivo == "propio" ? " (a ti)" : "")}"));
             lineas.AddRange(estados.Select(id => $"{NombreEstado(id)}: {data.Estado(id).Descripcion.T(idioma)}"));
             string cuerpo = string.Join("\n", lineas), motivo = Interaccion.MotivoBloqueo(combate, data, i, idioma);

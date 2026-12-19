@@ -28,7 +28,7 @@ namespace Juego
             if (combate.Mascota.N(estado) != 0)
             {
                 var def = data.Estados.FirstOrDefault(s => s.Id == estado);
-                return $"{(def != null ? def.Nombre.T(idioma) : estado)}: no puedes jugar {(c.Tipo == "ataque" ? "Ataques" : "Magia")}";
+                return $"{(def != null ? def.Nombre.T(idioma) : estado)}: no puedes jugar {(c.Tipo == "ataque" ? "Ataques" : c.Tipo == "objeto" ? "Objetos" : "Magia")}";
             }
             int coste = combate.Coste(combate.Mascota, c);
             if (coste > combate.Mascota.Concentracion) return $"Falta concentración (cuesta {coste}, tienes {combate.Mascota.Concentracion})";
@@ -76,14 +76,14 @@ namespace Juego
         }
 
         /// <summary>
-        /// Nuevo orden de la mano (lista de índices antiguos): Ataque y luego Magia, después coste, después id,
+        /// Nuevo orden de la mano (lista de índices antiguos): Ataque, Magia y Objeto, después coste, después id,
         /// así las copias de una misma carta quedan juntas. Estable: las copias conservan su orden.
         /// </summary>
         public static List<int> OrdenarMano(List<string> mano, GameData data)
         {
             var info = mano.Select(id => data.Carta(id)).ToList();
             return Enumerable.Range(0, mano.Count)
-                .OrderBy(i => info[i].Tipo == "ataque" ? 0 : 1)
+                .OrderBy(i => info[i].Tipo == "ataque" ? 0 : info[i].Tipo == "magia" ? 1 : 2)
                 .ThenBy(i => info[i].Coste)
                 .ThenBy(i => mano[i], System.StringComparer.Ordinal)
                 .ToList(); // OrderBy de LINQ es estable: las copias quedan en su orden.

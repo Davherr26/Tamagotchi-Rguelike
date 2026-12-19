@@ -6,6 +6,46 @@ namespace Juego
 {
     public static class Textos
     {
+        /// <summary>Estrellas de la rareza (borde provisional hasta que llegue el arte).</summary>
+        public static string Estrellas(GameData data, string rareza) => new('★', data.Rareza.Nivel(rareza).Estrellas);
+
+        /// <summary>Objeto con sus estrellas: "★★ Silbato".</summary>
+        public static string Objeto(GameData data, string id, string idioma)
+        {
+            var o = data.Objeto(id);
+            return $"{Estrellas(data, o.Rareza)} {o.Nombre.T(idioma)}";
+        }
+
+        /// <summary>Tipo de la carta; las de Objeto muestran la rareza del objeto que las da.</summary>
+        public static string TipoCarta(Carta carta, GameData data, bool largo = false)
+        {
+            if (carta.Tipo == "ataque") return largo ? "Ataque (termina el turno)" : "Ataque · fin de turno";
+            if (carta.Tipo != "objeto") return "Magia";
+            var o = data.Objetos.FirstOrDefault(x => x.Cartas.Any(c => c.Carta == carta.Id));
+            return o == null ? "Objeto" : $"Objeto {Estrellas(data, o.Rareza)}";
+        }
+
+        /// <summary>Qué hizo un efecto de evento o de producto, para el resultado.</summary>
+        public static string EfectoEvento(EfectoEvento ef, GameData data, string idioma)
+        {
+            string Carta(string id) => data.Cartas.FirstOrDefault(c => c.Id == id)?.Nombre.T(idioma) ?? id;
+            return ef.Tipo switch
+            {
+                "curar" => $"Recuperas el {ef.Porcentaje} % de la vida.",
+                "perderVida" => $"Pierdes {ef.Cantidad} de vida.",
+                "estado" => $"{NombreEstado(data, ef.Estado, idioma)} {ef.Cantidad} en el próximo combate.",
+                "dinero" => ef.Cantidad >= 0 ? $"Ganas {ef.Cantidad} de dinero." : $"Pagas {-ef.Cantidad} de dinero.",
+                "darCarta" => $"+{System.Math.Max(1, ef.Cantidad)} {Carta(ef.Carta)} en el mazo de esta expedición.",
+                "quitarCarta" => ef.Carta != null ? $"Pierdes {Carta(ef.Carta)} del mazo de esta expedición." : "Pierdes una carta al azar del mazo de esta expedición.",
+                "darObjeto" => "Encuentras un objeto.",
+                "combate" => $"¡A pelear contra {data.Enemigos.FirstOrDefault(e => e.Id == ef.Enemigo)?.Nombre.T(idioma) ?? ef.Enemigo}!",
+                "quitarCondiciones" => ef.Condiciones == null ? "Se curan las condiciones malas."
+                    : "Se cura: " + string.Join(", ", ef.Condiciones.Select(id => data.Cuidados.Condiciones.FirstOrDefault(c => c.Id == id)?.Nombre.T(idioma) ?? id)) + ".",
+                "quitarEstadosPendientes" => "Se quitan los estados negativos del próximo combate.",
+                _ => ef.Tipo,
+            };
+        }
+
         /// <summary>Texto legible de un efecto, generado a partir de sus datos.</summary>
         public static string Efecto(Efecto ef, GameData data, string idioma)
         {
@@ -102,6 +142,7 @@ namespace Juego
                         var p = Def(data, combate.Combatiente(e.Id)).pasivas.FirstOrDefault(x => x.Efecto?.Tipo == e.Pasiva);
                         return $"{N(e.Id)} activa {(p != null ? p.Nombre.T(idioma) : e.Pasiva)}";
                     }
+                case "objeto": return $"{N(e.Id)} usa {data.Objeto(e.Carta).Nombre.T(idioma)}";
                 case "armadura": return $"{N(e.Id)} gana {e.Cantidad} de armadura";
                 case "curar": return $"{N(e.Id)} recupera {e.Cantidad} de vida";
                 case "estado": return e.Cantidad > 0 ? $"{N(e.Id)} recibe {NE(e.Estado)} {e.Cantidad}" : $"{N(e.Id)} pierde {-e.Cantidad} de {NE(e.Estado)}";

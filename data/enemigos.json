@@ -321,8 +321,9 @@
     ]
   },
   {
-    "_nota": "Jefe de El Parque (70 %). Invoca abejas con Mente colmena, una por turno.",
+    "_nota": "Jefe de El Parque (70 %). Invoca abejas con Mente colmena, una por turno. objetoRecompensa: objeto que da al vencerla (data/objetos.json).",
     "id": "abeja_reina",
+    "objetoRecompensa": "jarron_miel",
     "nombre": {
       "es": "Abeja reina",
       "en": "Queen bee"
@@ -388,6 +389,7 @@
   {
     "_nota": "Jefe de El Parque (30 %).",
     "id": "mapache",
+    "objetoRecompensa": "bolsa_basura",
     "nombre": {
       "es": "Mapache",
       "en": "Raccoon"

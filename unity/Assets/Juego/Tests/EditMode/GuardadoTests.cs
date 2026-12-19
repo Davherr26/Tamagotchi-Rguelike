@@ -37,7 +37,7 @@ namespace Juego.Pruebas
             var data = Repo.Datos;
             var r = Nueva(out _);
             var exp = Expedicion.Crear(data, "el_parque", "perro", 7);
-            exp.Entrar(exp.Disponibles().First(n => Nodo.EsCombate(n.Tipo)));
+            exp.Entrar(data, exp.Disponibles().First(n => Nodo.EsCombate(n.Tipo)));
             var (combate, _) = Combate.Iniciar(data, exp.EmpezarCombate());
             combate.TerminarTurno();
             exp.CombateEnCurso = combate.AGuardado();

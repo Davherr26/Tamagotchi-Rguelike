@@ -2,7 +2,8 @@
   "_nota": "Iconos de Material Symbols (estilo Rounded): el valor es el nombre del icono en https://fonts.google.com/icons. Los de los nodos del mapa están en nodos.json y los de los estados en estados.json. aplicarEstado usa el icono del estado.",
   "tiposCarta": {
     "ataque": "swords",
-    "magia": "wand_stars"
+    "magia": "wand_stars",
+    "objeto": "backpack"
   },
   "efectos": {
     "daño": "swords",
@@ -17,6 +18,8 @@
     "quitarConcentracion": "psychology_alt"
   },
   "interfaz": {
+    "objetos": "inventory_2",
+    "vet": "medical_services",
     "vida": "favorite",
     "concentracion": "psychology",
     "dinero": "paid",

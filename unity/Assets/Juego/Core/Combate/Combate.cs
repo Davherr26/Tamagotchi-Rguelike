@@ -73,6 +73,8 @@ namespace Juego
         public Dictionary<string, int> Condiciones = new();
         /// <summary>Estados con los que empieza la mascota (por ejemplo, de un evento del mapa).</summary>
         public Dictionary<string, int> EstadosMascota = new();
+        /// <summary>Objetos que lleva la mascota: suman sus cartas al mazo y aplican su pasiva al empezar.</summary>
+        public List<string> Objetos = new();
         public Rng Rng;
     }
 
@@ -93,7 +95,7 @@ namespace Juego
         public const int LIMITE_ACCIONES_TURNO = 30;
 
         /// <summary>Estado que impide jugar cada tipo de carta.</summary>
-        public static readonly Dictionary<string, string> BLOQUEO = new() { ["ataque"] = "intimidado", ["magia"] = "confundido" };
+        public static readonly Dictionary<string, string> BLOQUEO = new() { ["ataque"] = "intimidado", ["magia"] = "confundido", ["objeto"] = "enredado" };
         /// <summary>Estados que, al aplicarse, quitan otros y dan inmunidad a ellos mientras duran.</summary>
         static readonly (string activo, string[] anulados)[] ANULA = { ("mojado", new[] { "quemado" }), ("enfurecido", new[] { "asustado", "intimidado" }) };
         /// <summary>Estados que cambian N de vida al inicio de su turno (−1 quita, +1 cura).</summary>
@@ -166,8 +168,17 @@ namespace Juego
             foreach (var c in Combatientes)
                 foreach (var id in c.Estados.Keys)
                     if (DefEstado(id).Duracion == "fija") c.Duraciones[id] = data.Balance.Estados[id].Turnos.Value;
-            Mazo = Mazo.Crear((opts.Mazo ?? defMascota.Mazo).SelectMany(e => Enumerable.Repeat(e.Carta, e.Copias)), rng);
+            var objetos = (opts.Objetos ?? new()).Select(data.Objeto).ToList();
+            Mazo = Mazo.Crear((opts.Mazo ?? defMascota.Mazo).Concat(objetos.SelectMany(o => o.Cartas)).SelectMany(e => Enumerable.Repeat(e.Carta, e.Copias)), rng);
             TamanoMano = data.Balance.CartasEnMano;
+            // Pasiva de cada objeto: sus efectos, como una carta de Objeto que la mascota juega gratis al empezar.
+            foreach (var o in objetos.Where(o => o.AlInicioCombate.Count > 0))
+            {
+                var carta = new Carta { Id = o.Id, Tipo = "objeto", Objetivo = "propio", Efectos = o.AlInicioCombate };
+                eventos.Add(new Evento { Tipo = "objeto", Id = m.Id, Carta = o.Id });
+                foreach (var ef in o.AlInicioCombate)
+                    AplicarEfecto(m, carta, ef, ef.Objetivo == "enemigo" ? Combatientes.Where(c => c.Bando == "enemigo").ToList() : new List<Combatiente> { m });
+            }
         }
 
         static readonly JsonSerializerSettings jsonGuardado = new() { NullValueHandling = NullValueHandling.Ignore };

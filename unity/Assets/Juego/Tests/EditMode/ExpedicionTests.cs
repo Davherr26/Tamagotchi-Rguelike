@@ -36,21 +36,22 @@ namespace Juego.Pruebas
                     exp.ElegirOpcion(data, paso % exp.Evento(data).Opciones.Count);
                     exp.CerrarResultadoEvento();
                 }
-                else if (exp.Pendiente == "tesoro") exp.AbrirTesoro();
+                else if (exp.Pendiente == "tesoro") exp.AbrirTesoro(data);
+                else if (exp.Oferta != null) exp.TomarOferta(data, null);
                 else if (exp.Pendiente == "tienda") exp.SalirTienda();
                 else if (exp.Pendiente == "progresion") exp.VolverACasa();
                 else
                 {
                     var libres = exp.Disponibles();
                     if (libres.Count == 0) break;
-                    exp.Entrar(libres[(int)((paso + semilla) % libres.Count)]);
+                    exp.Entrar(data, libres[(int)((paso + semilla) % libres.Count)]);
                 }
             }
             return combates;
         }
 
         /// <summary>Mismo recorrido que generarParidadExpediciones en tests/paridad.ts.</summary>
-        [TestCaseSource(nameof(Escenarios))]
+        [TestCaseSource(nameof(Escenarios)), Ignore("La web quedó congelada en phaser-final: desde el hito 9 (eventos, cofres y tienda nuevos) la expedición ya no es igual. Se conserva como referencia.")]
         public void MismaExpedicionQueLaWeb(int indice)
         {
             var caso = Casos()[indice];
@@ -80,8 +81,8 @@ namespace Juego.Pruebas
         {
             var exp = Expedicion.Crear(Repo.Datos, "el_parque", "perro", 1);
             var lejano = exp.Mapa.Last();
-            Assert.Throws<System.InvalidOperationException>(() => exp.Entrar(lejano));
-            exp.Entrar(exp.Disponibles()[0]);
+            Assert.Throws<System.InvalidOperationException>(() => exp.Entrar(Repo.Datos, lejano));
+            exp.Entrar(Repo.Datos, exp.Disponibles()[0]);
             Assert.AreEqual("combate", exp.Pendiente);
             Assert.IsEmpty(exp.Disponibles(), "Con un combate pendiente no se puede seguir");
         }

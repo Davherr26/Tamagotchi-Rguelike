@@ -25,6 +25,9 @@ namespace Juego
         Expedicion exp;
         PantallaCombate combate;
         bool leyenda;
+        /// <summary>Ventanas abiertas: lista de objetos que lleva, parte de vender de la tienda, y objeto elegido de la oferta esperando a tirar otro.</summary>
+        bool verObjetos, vender;
+        int? tomar;
 
         void Start()
         {
@@ -50,7 +53,7 @@ namespace Juego
 
         void Elegir(Nodo n)
         {
-            exp.Entrar(n);
+            exp.Entrar(data, n);
             Guardar();
             if (exp.Pendiente == "evento" && exp.Evento(data).Sonido is string son) Sonido.Efecto("ui/" + son);
             if (exp.Pendiente == "combate") EmpezarCombate();
@@ -80,7 +83,9 @@ namespace Juego
         {
             accion();
             Guardar();
-            Dibujar();
+            // Un evento puede terminar en combate.
+            if (exp.Pendiente == "combate" && combate == null) EmpezarCombate();
+            else Dibujar();
         }
 
         void Guardar() => Partida.Ranuras.GuardarExpedicion(exp);
@@ -88,7 +93,8 @@ namespace Juego
         void Pausa()
         {
             var extra = exp.Resultado != null ? new (string, System.Action, bool)[0] : new[] { ("Abandonar la expedición", (System.Action)(() =>
-                PantallaDialogo.Confirmar(gameObject, "Abandonar la expedición", "Vuelves a casa sin nada de lo ganado en esta expedición.", "Abandonar", AlAbandonar)), true) };
+                PantallaDialogo.Confirmar(gameObject, "Abandonar la expedición",
+                    "Vuelves a casa sin el dinero ganado y pierdes todos los objetos que llevas, también los que sacaste de casa.", "Abandonar", AlAbandonar)), true) };
             PantallaDialogo.Pausa(gameObject, Guardar, AlSalirAlMenu, Dibujar, extra);
         }
 
@@ -105,13 +111,19 @@ namespace Juego
             if (combate == null) Sonido.Musica(ruta.Musica);
             DibujarMapa(m, DibujarBarra(m));
             if (leyenda) DibujarLeyenda(m);
+            else if (verObjetos) DibujarObjetos(m);
             else if (exp.Resultado != null) DibujarFin(m);
             else if (exp.ResultadoEvento != null) DibujarResultadoEvento(m);
+            else if (exp.Oferta != null) DibujarOferta(m);
             else if (exp.Pendiente == "evento") DibujarEvento(m);
             else if (exp.Pendiente == "tesoro") DibujarTesoro(m);
-            else if (exp.Pendiente == "tienda") Dialogo(m, NombreNodo(), "Próximamente: aquí podrás comprar objetos.", ("Seguir", () => Hacer(exp.SalirTienda)));
+            else if (exp.Pendiente == "tienda") DibujarTienda(m);
             else if (exp.Pendiente == "progresion") DibujarProgresion(m);
         }
+
+        string Obj(string id) => Textos.Objeto(data, id, idioma);
+        string ObjLargo(string id) => $"{Obj(id)}: {data.Objeto(id).Descripcion?.T(idioma)}";
+        string Espacios => $"{exp.Objetos.Count}/{data.Balance.Objetos.EspaciosExpedicion}";
 
         /// <summary>Ruta, vida, dinero y lo que espera en el próximo combate. Devuelve dónde empieza el mapa.</summary>
         float DibujarBarra(Medidas m)
@@ -125,8 +137,9 @@ namespace Juego
             lienzo.Boton(m.W - M - w - M / 2 - wp, M, "Pausa", f * 0.8f, Pausa, true, null, wp, false, false, ic["pausa"]);
             float wd = Lienzo.AnchoBoton("Datos", f * 0.8f, ic["datos"]);
             lienzo.Boton(m.W - M - w - wp - M - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd, false, false, ic["datos"]);
+            float wo = Lienzo.AnchoBoton($"Objetos {Espacios}", f * 0.8f, ic["objetos"]);
+            lienzo.Boton(m.W - M - w - wp - wd - M * 1.5f - wo, M, $"Objetos {Espacios}", f * 0.8f, () => { verObjetos = true; Dibujar(); }, true, null, wo, false, false, ic["objetos"]);
             var linea = $"Vida {exp.Salud}/{exp.VidaMaxima} · Dinero {exp.Dinero}";
-            if (exp.Objetos.Count > 0) linea += $" · Objetos {exp.Objetos.Count}";
             if (exp.EstadosPendientes.Count > 0)
                 linea += " · Próximo combate: " + string.Join(", ", exp.EstadosPendientes.Select(kv => $"{data.Estado(kv.Key).Nombre.T(idioma)} {kv.Value}"));
             lienzo.Texto(M, M + f * 2.2f, m.W - M * 2, f * 2.6f, linea, f * 0.9f, Colores.Texto);
@@ -184,7 +197,8 @@ namespace Juego
         {
             float f = m.Letra, w = Mathf.Min(m.W - m.Margen * 2, f * 28);
             float altoTexto = f * 0.95f * 1.3f * Mathf.Max(2, Lineas(texto, f * 0.95f, w - f * 2));
-            float altoOpcion = f * 3.4f;
+            // Con muchas opciones (tienda) se hacen más bajas para que quepan en la pantalla.
+            float altoOpcion = Mathf.Clamp((m.H - m.Margen * 2 - f * 4 - altoTexto) / Mathf.Max(1, opciones.Length) - f * 0.5f, f * 2.2f, f * 3.4f);
             float h = f * 3.4f + altoTexto + opciones.Length * (altoOpcion + f * 0.5f) + f * 0.6f;
             float x = (m.W - w) / 2, y = Mathf.Max(m.Margen, (m.H - h) / 2);
             lienzo.Rect(0, 0, m.W, m.H, new Color(0, 0, 0, 0.6f), () => { });
@@ -207,8 +221,10 @@ namespace Juego
         void DibujarEvento(Medidas m)
         {
             var evento = exp.Evento(data);
-            Dialogo(m, evento.Nombre.T(idioma), evento.Texto.T(idioma),
-                evento.Opciones.Select((o, i) => (o.Texto.T(idioma), (System.Action)(() => Hacer(() => exp.ElegirOpcion(data, i))))).ToArray());
+            Dialogo(m, evento.Nombre.T(idioma), evento.Texto.T(idioma) + $"\nDinero {exp.Dinero}",
+                evento.Opciones.Select((o, i) => exp.MotivoOpcion(o) is string motivo
+                    ? ($"{o.Texto.T(idioma)} ({motivo})", (System.Action)null)
+                    : (o.Texto.T(idioma), () => Hacer(() => exp.ElegirOpcion(data, i)))).ToArray());
         }
 
         /// <summary>Tras elegir: qué pasó (ya está aplicado).</summary>
@@ -216,21 +232,68 @@ namespace Juego
         {
             var evento = exp.Evento(data);
             var opcion = evento.Opciones[exp.ResultadoEvento.Value];
-            var lineas = opcion.Efectos.Select(ef => ef.Tipo == "curar" ? $"Recuperas el {ef.Porcentaje} % de la vida."
-                : ef.Tipo == "perderVida" ? $"Pierdes {ef.Cantidad} de vida." : $"{data.Estado(ef.Estado).Nombre.T(idioma)} {ef.Cantidad} en el próximo combate.").ToList();
+            var lineas = opcion.Efectos.Select(ef => Textos.EfectoEvento(ef, data, idioma)).ToList();
             Dialogo(m, evento.Nombre.T(idioma),
-                $"Elegiste: {opcion.Texto.T(idioma)}\n\n{(lineas.Count > 0 ? string.Join("\n", lineas) : "No pasa nada.")}\nVida {exp.Salud}/{exp.VidaMaxima}",
+                $"Elegiste: {opcion.Texto.T(idioma)}\n\n{(lineas.Count > 0 ? string.Join("\n", lineas) : "No pasa nada.")}\nVida {exp.Salud}/{exp.VidaMaxima} · Dinero {exp.Dinero}",
                 ("Seguir", () => Hacer(exp.CerrarResultadoEvento)));
         }
 
         void DibujarTesoro(Medidas m)
         {
             var n = exp.Actual;
-            var objeto = data.Objetos.FirstOrDefault(o => o.Id == n.Objeto);
-            var texto = objeto != null
-                ? $"Encuentras: {objeto.Nombre.T(idioma)} (especial de zona).\n{objeto.Descripcion.T(idioma)}"
-                : $"Encuentras {n.Dinero} de dinero.";
-            Dialogo(m, NombreNodo(), texto, ("Recoger", () => Hacer(exp.AbrirTesoro)));
+            var texto = (n.Objeto != null ? "Un cofre especial de esta zona." : "Un cofre con objetos para elegir.")
+                + (n.Dinero > 0 ? $"\nDentro hay {n.Dinero} de dinero." : "");
+            Dialogo(m, NombreNodo(), texto, ("Abrir", () => Hacer(() => exp.AbrirTesoro(data))));
+        }
+
+        /// <summary>Elegir un objeto (cofre, jefe o evento). Con los espacios llenos, después se elige cuál tirar.</summary>
+        void DibujarOferta(Medidas m)
+        {
+            if (tomar is int elegido)
+            {
+                Dialogo(m, "Espacios llenos", $"Para llevarte {Obj(exp.Oferta[elegido])} tienes que tirar uno de tus objetos ({Espacios}). El que tires se pierde.",
+                    exp.Objetos.Select((id, j) => ($"Tirar {Obj(id)}", (System.Action)(() => Hacer(() => { exp.TomarOferta(data, elegido, j); tomar = null; }))))
+                        .Append(("Cancelar", () => { tomar = null; Dibujar(); })).ToArray());
+                return;
+            }
+            Dialogo(m, exp.Oferta.Count > 1 ? "Elige un objeto" : "Encuentras un objeto", $"Llevas {Espacios} objetos.",
+                exp.Oferta.Select((id, i) => (ObjLargo(id), (System.Action)(() =>
+                    {
+                        if (exp.Lleno(data)) { tomar = i; Dibujar(); }
+                        else Hacer(() => exp.TomarOferta(data, i));
+                    })))
+                    .Append(("No llevarme nada", () => Hacer(() => exp.TomarOferta(data, null)))).ToArray());
+        }
+
+        void DibujarTienda(Medidas m)
+        {
+            if (vender)
+            {
+                Dialogo(m, "Vender objetos", $"Te pagan el {data.Tienda.VentaPorcentaje} % de su precio. Dinero {exp.Dinero}.",
+                    exp.Objetos.Select((id, i) => ($"Vender {Obj(id)} (+{Expedicion.PrecioVenta(data, id)})", (System.Action)(() => Hacer(() => exp.VenderObjeto(data, i)))))
+                        .Append(("Volver", () => { vender = false; Dibujar(); })).ToArray());
+                return;
+            }
+            var opciones = exp.Tienda.Select((id, i) =>
+                {
+                    var texto = $"{ObjLargo(id)} — {Expedicion.Precio(data, id)}";
+                    return exp.MotivoComprar(data, i) is string motivo ? ($"{texto} ({motivo})", (System.Action)null) : (texto, () => Hacer(() => { exp.ComprarObjeto(data, i); Sonido.Efecto("ui/comprar"); }));
+                })
+                .Concat(data.Tienda.Productos.Select(p =>
+                {
+                    var texto = $"{p.Nombre.T(idioma)} — {p.Precio}: {p.Descripcion?.T(idioma)}";
+                    return exp.MotivoProducto(p) is string motivo ? ($"{texto} ({motivo})", (System.Action)null) : (texto, () => Hacer(() => { exp.ComprarProducto(data, p.Id); Sonido.Efecto("ui/comprar"); }));
+                }))
+                .Append(($"Vender objetos ({Espacios})", exp.Objetos.Count > 0 ? (System.Action)(() => { vender = true; Dibujar(); }) : null))
+                .Append(("Seguir", () => Hacer(exp.SalirTienda)));
+            Dialogo(m, NombreNodo(), $"Dinero {exp.Dinero} · Vida {exp.Salud}/{exp.VidaMaxima}", opciones.ToArray());
+        }
+
+        /// <summary>Los objetos que lleva, con lo que hacen.</summary>
+        void DibujarObjetos(Medidas m)
+        {
+            var texto = exp.Objetos.Count == 0 ? "No llevas objetos." : string.Join("\n", exp.Objetos.Select(ObjLargo));
+            Dialogo(m, $"Objetos ({Espacios})", texto, ("Cerrar", () => { verObjetos = false; Dibujar(); }));
         }
 
         void DibujarProgresion(Medidas m)
@@ -245,10 +308,8 @@ namespace Juego
         {
             bool derrota = exp.Resultado == "derrota";
             var texto = derrota
-                ? $"Pierdes el {data.Balance.PerdidaDineroDerrota} % del dinero ganado y todos los objetos. Te quedan: {exp.Dinero}"
-                : $"Dinero conseguido: {exp.Dinero}" + (exp.Objetos.Count > 0
-                    ? "\nObjetos: " + string.Join(", ", exp.Objetos.Select(id => data.Objetos.First(o => o.Id == id).Nombre.T(idioma)))
-                    : "");
+                ? $"Pierdes el {data.Balance.PerdidaDineroDerrota} % del dinero ganado y todos los objetos, también los que sacaste de casa. Te quedan: {exp.Dinero}"
+                : $"Dinero conseguido: {exp.Dinero}" + (exp.Objetos.Count > 0 ? "\nObjetos: " + string.Join(", ", exp.Objetos.Select(Obj)) : "");
             Dialogo(m, derrota ? "Derrota en la expedición" : "¡De vuelta a casa!", texto, ("Volver a casa", () => AlVolver(exp)));
         }
 

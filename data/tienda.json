@@ -1,0 +1,22 @@
+{
+  "_nota": "Tienda del mapa. Vende entre objetosMin y objetosMax objetos al azar (rareza según data/rareza.json, precio según su rareza) y te compra los tuyos por ventaPorcentaje % del precio. productos: se pueden comprar las veces que quieras; efectos = los mismos bloques que los eventos (ver DISEÑO.md). Valores provisionales.",
+  "objetosMin": 3,
+  "objetosMax": 6,
+  "ventaPorcentaje": 50,
+  "productos": [
+    {
+      "id": "comida",
+      "nombre": { "es": "Comida", "en": "Food" },
+      "descripcion": { "es": "Recupera el 30 % de la vida.", "en": "Recover 30% health." },
+      "precio": 15,
+      "efectos": [{ "tipo": "curar", "porcentaje": 30 }]
+    },
+    {
+      "id": "medicina",
+      "nombre": { "es": "Medicina", "en": "Medicine" },
+      "descripcion": { "es": "Cura Enfermo y quita los estados negativos que esperan al próximo combate.", "en": "Cures Sick and removes negative states waiting for the next battle." },
+      "precio": 25,
+      "efectos": [{ "tipo": "quitarCondiciones", "condiciones": ["enfermo"] }, { "tipo": "quitarEstadosPendientes" }]
+    }
+  ]
+}

@@ -52,5 +52,35 @@
       { "texto": { "es": "Molestarlo (pierde 5 de vida, Enfurecido en el próximo combate)", "en": "Poke it (lose 5 health, Enraged next combat)" }, "efectos": [{ "tipo": "perderVida", "cantidad": 5 }, { "tipo": "estado", "estado": "enfurecido", "cantidad": 1 }] },
       { "texto": { "es": "Alejarse despacio (Asustado en el próximo combate)", "en": "Back away slowly (Scared next combat)" }, "efectos": [{ "tipo": "estado", "estado": "asustado", "cantidad": 1 }] }
     ]
+  },
+  {
+    "_nota": "Hito 9 (provisionales): ejemplos de los efectos dinero, darCarta, quitarCarta, darObjeto, combate, quitarCondiciones y quitarEstadosPendientes. Un dinero negativo es un pago: sin dinero suficiente la opción no se puede elegir.",
+    "id": "vet_ambulante", "rutas": ["el_parque"],
+    "nombre": { "es": "Veterinario ambulante", "en": "Traveling vet" },
+    "texto": { "es": "Una veterinaria con una furgoneta te ofrece una revisión rápida.", "en": "A vet with a van offers you a quick checkup." },
+    "opciones": [
+      { "texto": { "es": "Pagar 20 (recupera 50 % de vida y cura Herido y Enfermo)", "en": "Pay 20 (recover 50% health, cure Injured and Sick)" },
+        "efectos": [{ "tipo": "dinero", "cantidad": -20 }, { "tipo": "curar", "porcentaje": 50 }, { "tipo": "quitarCondiciones", "condiciones": ["herido", "enfermo"] }, { "tipo": "quitarEstadosPendientes" }] },
+      { "texto": { "es": "Seguir de largo", "en": "Move on" }, "efectos": [] }
+    ]
+  },
+  {
+    "id": "nido_ardilla", "rutas": ["el_parque"],
+    "nombre": { "es": "Nido de ardilla", "en": "Squirrel nest" },
+    "texto": { "es": "Algo brilla dentro de un nido. Una ardilla lo vigila.", "en": "Something shines inside a nest. A squirrel guards it." },
+    "opciones": [
+      { "texto": { "es": "Pelear por él (combate contra una ardilla; si ganas, 15 de dinero y un objeto común)", "en": "Fight for it (battle a squirrel; win 15 money and a common item)" },
+        "efectos": [{ "tipo": "combate", "enemigo": "ardilla", "dinero": 15, "rareza": "comun" }] },
+      { "texto": { "es": "Dejarlo (gana 5 de dinero del suelo)", "en": "Leave it (pick up 5 money from the ground)" }, "efectos": [{ "tipo": "dinero", "cantidad": 5 }] }
+    ]
+  },
+  {
+    "id": "callejon", "rutas": ["el_parque"],
+    "nombre": { "es": "Callejón", "en": "Alley" },
+    "texto": { "es": "Un perro viejo te enseña trucos a cambio de olvidar otros.", "en": "An old dog teaches you tricks in exchange for forgetting others." },
+    "opciones": [
+      { "texto": { "es": "Aprender (+1 Golpe en el mazo de esta expedición)", "en": "Learn (+1 Strike in this run's deck)" }, "efectos": [{ "tipo": "darCarta", "carta": "golpe", "cantidad": 1 }] },
+      { "texto": { "es": "Olvidar (quita 1 carta al azar del mazo de esta expedición, +10 de dinero)", "en": "Forget (remove 1 random card from this run's deck, +10 money)" }, "efectos": [{ "tipo": "quitarCarta" }, { "tipo": "dinero", "cantidad": 10 }] }
+    ]
   }
 ]

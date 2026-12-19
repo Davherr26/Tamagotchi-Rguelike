@@ -78,7 +78,11 @@ namespace Juego
         /// <summary>Solo los mazos editados; el resto usa el original de la mascota.</summary>
         public Dictionary<string, List<EntradaMazo>> Mazos = new();
         public int Dinero;
+        /// <summary>Objetos guardados (máximo balance → objetos → espaciosCasa; con más, hay que tirar antes de salir).
+        /// Los que se llevan a una expedición siguen aquí hasta cobrarla.</summary>
         public List<string> Objetos = new();
+        /// <summary>Protección contra mala suerte de los cofres: se guarda con la partida.</summary>
+        public double MalaSuerte;
         /// <summary>Expediciones terminadas (vuelta o derrota).</summary>
         public int Expediciones;
         /// <summary>Zona más avanzada a la que ha ido (orden de data/recorridos.json); null si nunca salió.</summary>
@@ -121,8 +125,23 @@ namespace Juego
             return c;
         }
 
-        /// <summary>Sin vida no puede salir: hay que darle de comer. Y el mazo debe estar completo.</summary>
-        public bool PuedeSalir(GameData data, double ahora) => CuidadoActivo(data, ahora).Vida > 0 && MazoValido(data, MazoDe(data, MascotaActiva));
+        /// <summary>Sin vida no puede salir: hay que darle de comer. El mazo debe estar completo y los objetos caber en casa.</summary>
+        public bool PuedeSalir(GameData data, double ahora) =>
+            CuidadoActivo(data, ahora).Vida > 0 && MazoValido(data, MazoDe(data, MascotaActiva)) && Objetos.Count <= data.Balance.Objetos.EspaciosCasa;
+
+        /// <summary>Vet de casa: gratis, cura toda la vida y las heridas de la mascota activa.</summary>
+        public void Vet(GameData data)
+        {
+            var c = Cuidados[MascotaActiva];
+            c.Vida = Def(data, MascotaActiva).Atributos.VidaMaxima;
+            c.Herido = 0;
+        }
+
+        public void TirarObjeto(int i)
+        {
+            if (i < 0 || i >= Objetos.Count) throw new InvalidOperationException("No hay ese objeto");
+            Objetos.RemoveAt(i);
+        }
 
         /// <summary>Condiciones y vida con las que sale la mascota activa; el azar sale de la semilla de la expedición.</summary>
         public (Dictionary<string, int> condiciones, int vida) Salida(GameData data, long semilla, double ahora)
@@ -182,14 +201,18 @@ namespace Juego
         {
             if (exp.Resultado == null) throw new InvalidOperationException("La expedición no ha terminado");
             if (UltimaExpedicion == exp.Semilla) return false;
+            UltimaExpedicion = exp.Semilla;
+            // Los objetos que se llevó salen de casa; vuelven los que aún tenga (ninguno si la derrotaron o abandonó).
+            foreach (var o in exp.Llevados) Objetos.Remove(o);
+            Objetos.AddRange(exp.Objetos);
+            MalaSuerte = exp.MalaSuerte;
+            if (exp.Resultado == "abandono") return true; // sin nada más: ni dinero, ni vida, ni cuenta como expedición
             Dinero += exp.Dinero;
             // La vida vuelve en proporción a la vida máxima base; Herido se queda hasta el Vet.
             var c = Cuidados[exp.Mascota];
             int vidaBase = Def(data, exp.Mascota).Atributos.VidaMaxima;
             c.Vida = Math.Max(0, Math.Min(vidaBase, Danio.Redondear((double)exp.Salud / exp.VidaMaxima * vidaBase)));
             c.Herido = exp.Condiciones.TryGetValue("herido", out var h) ? h : 0;
-            Objetos.AddRange(exp.Objetos);
-            UltimaExpedicion = exp.Semilla;
             Expediciones++;
             int Orden(string id) => data.Recorridos.FindIndex(r => r.Id == id);
             if (Orden(exp.Ruta) > Orden(ZonaMax)) ZonaMax = exp.Ruta;

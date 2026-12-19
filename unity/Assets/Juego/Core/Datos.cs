@@ -40,7 +40,11 @@ namespace Juego
         public CampeonBalance Campeon;
         public int MaxInvocaciones;
         public Dictionary<string, EstadoBalance> Estados = new();
+        public ObjetosBalance Objetos = new();
     }
+
+    /// <summary>Espacios de objetos: los que se llevan a una expedición y los que caben en casa.</summary>
+    public class ObjetosBalance { public int EspaciosExpedicion = 6, EspaciosCasa = 10; }
 
     public class MazoBalance { public int Tamano, MaxCopias; }
     public class CampeonBalance { public double Vida, Dano; }
@@ -144,6 +148,8 @@ namespace Juego
         public Dictionary<string, int> EstadosIniciales = new();
         public List<Pasiva> Pasivas = new();
         public List<Prioridad> Prioridades = new();
+        /// <summary>Objeto que da al vencerlo (por ejemplo, un jefe). No sale en cofres ni tiendas.</summary>
+        public string ObjetoRecompensa;
     }
 
     public class Invocacion
@@ -215,11 +221,15 @@ namespace Juego
         public MapaRuta Mapa;
     }
 
+    /// <summary>Un bloque de efecto de evento o de producto de tienda. Según "tipo" se usan unos campos u otros (ver DISEÑO.md).</summary>
     public class EfectoEvento
     {
-        public string Tipo, Estado;
+        public string Tipo, Estado, Carta, Objeto, Rareza, Enemigo;
         public double Porcentaje;
-        public int Cantidad;
+        public int Cantidad, Dinero;
+        public bool Campeones;
+        /// <summary>quitarCondiciones: cuáles; null = todas las malas.</summary>
+        public List<string> Condiciones;
     }
 
     public class OpcionEvento
@@ -266,8 +276,53 @@ namespace Juego
     {
         /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
         public string Icono;
+        public string Id, Rareza = "comun", RutaMinima;
+        public Texto Nombre, Descripcion;
+        /// <summary>Solo sale en el Tesoro de zona de su zona.</summary>
+        public bool EspecialDeZona;
+        /// <summary>Cartas de tipo Objeto que suma al mazo mientras se lleva.</summary>
+        public List<EntradaMazo> Cartas = new();
+        /// <summary>Pasiva: efectos (los mismos que los de las cartas) que aplica la mascota al inicio de cada combate.</summary>
+        public List<Efecto> AlInicioCombate = new();
+    }
+
+    public class NivelRareza
+    {
+        public string Id;
+        public Texto Nombre;
+        public int Estrellas, Precio, OpcionesCofre;
+        public double Probabilidad;
+    }
+
+    /// <summary>data/rareza.json: niveles, probabilidades de los cofres y protección contra mala suerte.</summary>
+    public class Rarezas
+    {
+        public List<NivelRareza> Niveles = new();
+        /// <summary>Rareza → probabilidad en el Tesoro raro.</summary>
+        public Dictionary<string, double> ProbabilidadesTesoroRaro = new();
+        /// <summary>% que suma a malaSuerteRareza cada cofre que no la ofrece (ni una mejor); se reinicia cuando sí.</summary>
+        public double MalaSuerte;
+        public string MalaSuerteRareza = "rara";
+
+        public NivelRareza Nivel(string id) => Niveles.First(n => n.Id == id);
+        public int Orden(string id) => Niveles.FindIndex(n => n.Id == id);
+    }
+
+    public class ProductoTienda
+    {
         public string Id;
         public Texto Nombre, Descripcion;
+        public int Precio;
+        public List<EfectoEvento> Efectos = new();
+    }
+
+    /// <summary>data/tienda.json: la tienda del mapa.</summary>
+    public class Tienda
+    {
+        public int ObjetosMin = 3, ObjetosMax = 6;
+        /// <summary>% del precio que pagan por un objeto tuyo.</summary>
+        public double VentaPorcentaje = 50;
+        public List<ProductoTienda> Productos = new();
     }
 
     /// <summary>Un cuidado de casa (comer, bañar…): sube una necesidad y puede curar vida.</summary>
@@ -344,15 +399,18 @@ namespace Juego
         public List<EventoMapa> Eventos;
         public List<TipoNodo> Nodos;
         public List<Objeto> Objetos;
+        public Rarezas Rareza;
+        public Tienda Tienda;
         public Frases Frases;
         public Iconos Iconos;
         public Dictionary<string, TipoArte> Arte;
 
         public Carta Carta(string id) => Cartas.First(c => c.Id == id);
         public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
+        public Objeto Objeto(string id) => Objetos.First(o => o.Id == id);
 
         /// <summary>Archivos de /data que usa Unity por ahora (se irán sumando con cada hito).</summary>
-        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json", "frases.json", "iconos.json", "arte.json" };
+        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json", "rareza.json", "tienda.json", "frases.json", "iconos.json", "arte.json" };
 
         /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
         public static GameData Cargar(System.Func<string, string> leer)
@@ -373,6 +431,8 @@ namespace Juego
                 Eventos = L<List<EventoMapa>>("eventos.json"),
                 Nodos = L<List<TipoNodo>>("nodos.json"),
                 Objetos = L<List<Objeto>>("objetos.json"),
+                Rareza = L<Rarezas>("rareza.json"),
+                Tienda = L<Tienda>("tienda.json"),
                 Frases = L<Frases>("frases.json"),
                 Iconos = L<Iconos>("iconos.json"),
                 // _nota es texto: se quita antes de leer los tipos.

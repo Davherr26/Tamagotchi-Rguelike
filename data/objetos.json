@@ -1,15 +1,64 @@
 [
   {
-    "_nota": "Objeto de prueba hasta que lleguen los objetos (hito 9). especialDeZona: solo sale en el Tesoro de zona de su zona (ver data/recorridos.json → mapa → tesoroZona).",
+    "_nota": "Objetos (ver DISEÑO.md → Objetos). rareza: comun, poco_comun, rara o legendaria (data/rareza.json). rutaMinima: primera ruta donde puede salir en cofres y tiendas (sin ella, en todas). cartas: cartas de tipo Objeto que suma al mazo mientras se lleva. alInicioCombate: pasiva, efectos (los de las cartas) que aplica la mascota al inicio de cada combate; con \"objetivo\": \"enemigo\" van al enemigo. especialDeZona: solo sale en el Tesoro de zona (data/recorridos.json → mapa → tesoroZona). Los que da un enemigo (enemigos.json → objetoRecompensa) tampoco salen en cofres ni tiendas. Todos son de ejemplo y provisionales.",
     "id": "recuerdo_parque",
-    "nombre": {
-      "es": "Recuerdo del Parque (prueba)",
-      "en": "Park keepsake (test)"
-    },
-    "descripcion": {
-      "es": "Objeto de prueba especial de El Parque. Todavía no hace nada.",
-      "en": "Test item special to The Park. Does nothing yet."
-    },
-    "especialDeZona": true
+    "nombre": { "es": "Recuerdo del Parque", "en": "Park keepsake" },
+    "descripcion": { "es": "Empieza cada combate con Regenerando 2.", "en": "Start each battle with Regenerating 2." },
+    "rareza": "rara",
+    "especialDeZona": true,
+    "alInicioCombate": [{ "tipo": "aplicarEstado", "estado": "regenerando", "cantidad": 2, "objetivo": "propio" }]
+  },
+  {
+    "id": "jarra_jalea_real",
+    "nombre": { "es": "Jarra de jalea real", "en": "Royal jelly jar" },
+    "descripcion": { "es": "Da 2 cartas Jarra de jalea real (como Jalea real, gratis y con Agotar).", "en": "Gives 2 Royal jelly jar cards (like Royal jelly, free and with Exhaust)." },
+    "rareza": "comun",
+    "rutaMinima": "el_parque",
+    "cartas": [{ "carta": "jarra_jalea_real", "copias": 2 }]
+  },
+  {
+    "id": "chaleco_acolchado",
+    "nombre": { "es": "Chaleco acolchado", "en": "Padded vest" },
+    "descripcion": { "es": "Empieza cada combate con 6 de armadura.", "en": "Start each battle with 6 armor." },
+    "rareza": "comun",
+    "alInicioCombate": [{ "tipo": "armadura", "cantidad": 6, "objetivo": "propio" }]
+  },
+  {
+    "id": "silbato",
+    "nombre": { "es": "Silbato", "en": "Whistle" },
+    "descripcion": { "es": "Da 2 cartas Silbato: Energizado 2 y robas 1 carta.", "en": "Gives 2 Whistle cards: Energized 2 and draw 1 card." },
+    "rareza": "poco_comun",
+    "cartas": [{ "carta": "silbato", "copias": 2 }]
+  },
+  {
+    "id": "piedra_afilada",
+    "nombre": { "es": "Piedra afilada", "en": "Sharp stone" },
+    "descripcion": { "es": "Empieza cada combate Potenciado 2 y el enemigo Vulnerable 1.", "en": "Start each battle Empowered 2 and the enemy Vulnerable 1." },
+    "rareza": "rara",
+    "alInicioCombate": [
+      { "tipo": "aplicarEstado", "estado": "potenciado", "cantidad": 2, "objetivo": "propio" },
+      { "tipo": "aplicarEstado", "estado": "vulnerable", "cantidad": 1, "objetivo": "enemigo" }
+    ]
+  },
+  {
+    "id": "bolsa_sin_fondo",
+    "nombre": { "es": "Bolsa sin fondo", "en": "Bottomless bag" },
+    "descripcion": { "es": "Da 1 carta Bolsa sin fondo: pone todo el mazo en tu mano.", "en": "Gives 1 Bottomless bag card: puts your whole deck in your hand." },
+    "rareza": "legendaria",
+    "cartas": [{ "carta": "bolsa_sin_fondo", "copias": 1 }]
+  },
+  {
+    "id": "jarron_miel",
+    "nombre": { "es": "Jarrón de miel", "en": "Honey pot" },
+    "descripcion": { "es": "Recompensa de la Abeja reina. Da 2 cartas Jarrón de miel: cura 10.", "en": "Queen bee reward. Gives 2 Honey pot cards: heal 10." },
+    "rareza": "rara",
+    "cartas": [{ "carta": "jarron_miel", "copias": 2 }]
+  },
+  {
+    "id": "bolsa_basura",
+    "nombre": { "es": "Bolsa de basura", "en": "Trash bag" },
+    "descripcion": { "es": "Recompensa del Mapache. Da 1 carta Bolsa de basura: Concentrado 2 (tus 2 próximas Magias cuestan 0).", "en": "Raccoon reward. Gives 1 Trash bag card: Focused 2 (your next 2 Magic cards cost 0)." },
+    "rareza": "rara",
+    "cartas": [{ "carta": "bolsa_basura", "copias": 1 }]
   }
 ]

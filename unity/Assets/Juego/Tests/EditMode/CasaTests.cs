@@ -18,7 +18,7 @@ namespace Juego.Pruebas
             Casos().Select((c, i) => new TestCaseData(i).SetName($"Casa {c["mascota"]} semilla {c["semilla"]}"));
 
         /// <summary>Mismos pasos que generarParidadCasa en tests/paridad.ts.</summary>
-        [TestCaseSource(nameof(Escenarios))]
+        [TestCaseSource(nameof(Escenarios)), Ignore("La web quedó congelada en phaser-final: desde el hito 9 (objetos y mala suerte en casa) la casa ya no es igual. Se conserva como referencia.")]
         public void MismaCasaQueLaWeb(int indice)
         {
             var caso = Casos()[indice];

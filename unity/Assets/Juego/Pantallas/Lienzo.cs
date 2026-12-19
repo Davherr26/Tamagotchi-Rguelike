@@ -12,11 +12,13 @@ namespace Juego
     {
         public static readonly Color Fondo = Hex("#1d1f27"), Panel = Hex("#2a2d3a"), PanelClaro = Hex("#3a3e50"), Borde = Hex("#555a70");
         public static readonly Color Texto = Hex("#e8e8f0"), TextoTenue = Hex("#9a9cb0"), Acento = Hex("#f5c451"), Bien = Hex("#7fd88a"), Error = Hex("#ff7a7a");
-        public static readonly Color Ataque = Hex("#d86a5a"), Magia = Hex("#6a8ad8"), Vida = Hex("#5fbf6a"), Concentracion = Hex("#5b8def"), Barra = Hex("#2a3350");
+        public static readonly Color Ataque = Hex("#d86a5a"), Magia = Hex("#6a8ad8"), Objeto = Hex("#5fb08a"), Vida = Hex("#5fbf6a"), Concentracion = Hex("#5b8def"), Barra = Hex("#2a3350");
 
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
         public static Color Estado(string tipo) => tipo == "negativo" ? Error : tipo == "positivo" ? Bien : Acento;
+
+        public static Color DeCarta(string tipo) => tipo == "ataque" ? Ataque : tipo == "objeto" ? Objeto : Magia;
     }
 
     /// <summary>Medidas según la pantalla, igual que computeLayout de la versión web.</summary>

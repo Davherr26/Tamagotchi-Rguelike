@@ -187,7 +187,10 @@ namespace Juego
             var ids = new HashSet<string>(exp.Mapa.Select(n => n.Id));
             bool CartaExiste(string id) => data.Cartas.Any(c => c.Id == id);
             if (!ids.Contains(exp.Posicion) || !exp.Camino.All(ids.Contains)) return null;
-            if (!exp.Mazo.All(e => CartaExiste(e.Carta)) || !exp.Objetos.All(id => data.Objetos.Any(o => o.Id == id))) return null;
+            bool ObjetosExisten(List<string> l) => l == null || l.All(id => data.Objetos.Any(o => o.Id == id));
+            exp.Llevados ??= new List<string>(); // guardados de antes del hito 9
+            if (!exp.Mazo.All(e => CartaExiste(e.Carta)) || !ObjetosExisten(exp.Objetos) || !ObjetosExisten(exp.Llevados)
+                || !ObjetosExisten(exp.Oferta) || !ObjetosExisten(exp.Tienda)) return null;
             if (!exp.Condiciones.Keys.All(id => data.Cuidados.Condiciones.Any(c => c.Id == id))) return null;
             var c = exp.CombateEnCurso;
             if (c != null)
