@@ -32,7 +32,8 @@ namespace Juego
         PantallaMapa mapa;
         /// <summary>Panel abierto: "mascotas", "mazo", "objetos" o null.</summary>
         string panel;
-        /// <summary>Posiciones en casa.Objetos de los que se llevará a la próxima expedición.</summary>
+        /// <summary>Al salir de expedición: ruta elegida y posiciones en casa.Objetos de los que se llevan.</summary>
+        string rutaSalida;
         readonly List<int> llevar = new();
         /// <summary>Animación del último cuidado; y cuántas necesidades estaban mal en el último dibujo (para avisar si sube).</summary>
         EstadoAnimacion animacion;
@@ -132,7 +133,8 @@ namespace Juego
             DibujarCasa(m);
             if (panel == "mascotas") DibujarMascotas(m);
             else if (panel == "mazo") DibujarMazo(m);
-            else if (panel == "objetos") DibujarObjetos(m);
+            else if (panel == "objetos") DibujarObjetos(m, false);
+            else if (panel == "salida") DibujarObjetos(m, true);
         }
 
         /// <summary>Fila tocable con el color de la mascota y su resumen.</summary>
@@ -215,8 +217,7 @@ namespace Juego
             Animador.Poner(img, "mascotas", mascota.Id, Animo(cuidado), () => animacion);
             lienzo.Texto(cx - m.W / 2, cy + lado / 2 + M / 2, m.W, f * 1.8f, mascota.Nombre.T(idioma), f * 1.2f, Colores.Texto, true, TextAnchor.UpperCenter);
             float anchoObjetos = h ? m.W * 0.45f : m.W - M * 2;
-            var llevando = llevar.Count > 0 ? $" · llevas {llevar.Count}" : "";
-            lienzo.Texto(cx - anchoObjetos / 2, cy + lado / 2 + M / 2 + f * 1.8f, anchoObjetos, f * 2.4f, $"Objetos en casa: {casa.Objetos.Count}/{data.Balance.Objetos.EspaciosCasa}{llevando}", f * 0.8f, Colores.TextoTenue, false, TextAnchor.UpperCenter);
+            lienzo.Texto(cx - anchoObjetos / 2, cy + lado / 2 + M / 2 + f * 1.8f, anchoObjetos, f * 2.4f, $"Objetos en casa: {casa.Objetos.Count}/{data.Balance.Objetos.EspaciosCasa}", f * 0.8f, Colores.TextoTenue, false, TextAnchor.UpperCenter);
 
             // Barras, cuidados y acciones: a la derecha en horizontal, debajo en vertical.
             float colW = Mathf.Min(h ? m.W * 0.44f : m.W - M * 2, f * 26);
@@ -258,7 +259,7 @@ namespace Juego
             bool puede = casa.PuedeSalir(data, Ahora);
             foreach (var r in data.Recorridos.Where(r => r.Tipo == "ruta" && r.Mapa != null))
             {
-                lienzo.Boton(x0, y, $"Expedición: {r.Nombre.T(idioma)}", f, () => Salir(r.Id), puede, null, colW, false, false, ic["expedicion"]);
+                lienzo.Boton(x0, y, $"Expedición: {r.Nombre.T(idioma)}", f, () => { if (casa.Objetos.Count == 0) Salir(r.Id); else Hacer(() => { rutaSalida = r.Id; llevar.Clear(); panel = "salida"; }); }, puede, null, colW, false, false, ic["expedicion"]);
                 y += f * 2.2f + M / 2;
             }
             // Mazo y objetos en una fila; Vet y cambiar mascota en otra.
@@ -290,30 +291,37 @@ namespace Juego
             lienzo.Boton(f, y + f / 2, "Cerrar", f, () => Hacer(() => panel = null), true, t);
         }
 
-        /// <summary>Objetos de casa: marcar los que se llevan a la próxima expedición o tirarlos.</summary>
-        void DibujarObjetos(Medidas m)
+        /// <summary>Objetos de casa. Sin salida: verlos y tirarlos. Con salida (al pulsar una expedición): marcar cuáles llevar y salir.</summary>
+        void DibujarObjetos(Medidas m, bool salida)
         {
             float f = m.Letra, w = Mathf.Min(m.W - m.Margen, f * 32);
             int n = casa.Objetos.Count, max = data.Balance.Objetos.EspaciosExpedicion;
             float fila = Mathf.Clamp((m.H - m.Margen - f * 9) / Mathf.Max(1, n), f * 2, f * 3.2f);
             var t = lienzo.Ventana(m, w, f * 9 + Mathf.Max(1, n) * fila);
-            lienzo.Texto(f, f, w - f * 2, f * 1.8f, $"Objetos ({n}/{data.Balance.Objetos.EspaciosCasa})", f * 1.2f, Colores.Acento, true, TextAnchor.UpperLeft, t);
-            lienzo.Texto(f, f * 2.8f, w - f * 2, f * 1.4f, $"Marca los que llevarás a la próxima expedición ({llevar.Count}/{max}). Si te derrotan, se pierden.", f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
-            if (n == 0) lienzo.Texto(f, f * 4.6f, w - f * 2, fila, "Todavía no tienes objetos: se consiguen en las expediciones.", f * 0.85f, Colores.Texto, false, TextAnchor.MiddleLeft, t);
+            var ruta = salida ? data.Recorridos.First(r => r.Id == rutaSalida).Nombre.T(idioma) : null;
+            lienzo.Texto(f, f, w - f * 2, f * 1.8f, salida ? $"¿Qué objetos llevas a {ruta}?" : $"Objetos ({n}/{data.Balance.Objetos.EspaciosCasa})", f * 1.2f, Colores.Acento, true, TextAnchor.UpperLeft, t);
+            lienzo.Texto(f, f * 2.8f, w - f * 2, f * 1.4f, salida ? $"Elige hasta {max} ({llevar.Count}/{max}). Si te derrotan o abandonas, se pierden." : "Los objetos se consiguen en las expediciones.",
+                f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            if (n == 0) lienzo.Texto(f, f * 4.6f, w - f * 2, fila, "Todavía no tienes objetos.", f * 0.85f, Colores.Texto, false, TextAnchor.MiddleLeft, t);
+            string accion = salida ? "Llevar" : "Tirar";
+            float wb = Lienzo.AnchoBoton(accion, f * 0.8f);
             for (int i = 0; i < n; i++)
             {
                 int indice = i;
                 var o = data.Objeto(casa.Objetos[i]);
-                float y = f * 4.6f + i * fila;
+                float y = f * 4.6f + i * fila, by = y + (fila - f * 1.8f) / 2;
                 bool marcado = llevar.Contains(i);
-                float wl = Lienzo.AnchoBoton("Llevar", f * 0.8f), wt = Lienzo.AnchoBoton("Tirar", f * 0.8f);
-                lienzo.Texto(f, y, w - f * 3 - wl - wt, fila, $"<b>{Textos.Objeto(data, o.Id, idioma)}</b>: {o.Descripcion?.T(idioma)}", f * 0.75f, Colores.Texto, false, TextAnchor.MiddleLeft, t);
-                lienzo.Boton(w - f * 1.5f - wl - wt, y + (fila - f * 1.8f) / 2, "Llevar", f * 0.8f,
-                    () => Hacer(() => { if (!llevar.Remove(indice)) llevar.Add(indice); }), marcado || llevar.Count < max, t, wl, marcado);
-                lienzo.Boton(w - f - wt, y + (fila - f * 1.8f) / 2, "Tirar", f * 0.8f, () => PantallaDialogo.Confirmar(gameObject, "Tirar objeto",
-                    $"{o.Nombre.T(idioma)} se pierde para siempre.", "Tirar", () => Hacer(() => { casa.TirarObjeto(indice); llevar.Clear(); })), true, t, wt, false, true);
+                lienzo.Texto(f, y, w - f * 2.5f - wb, fila, $"<b>{Textos.Objeto(data, o.Id, idioma)}</b>: {o.Descripcion?.T(idioma)}", f * 0.75f, Colores.Texto, false, TextAnchor.MiddleLeft, t);
+                if (salida)
+                    lienzo.Boton(w - f - wb, by, accion, f * 0.8f, () => Hacer(() => { if (!llevar.Remove(indice)) llevar.Add(indice); }), marcado || llevar.Count < max, t, wb, marcado);
+                else
+                    lienzo.Boton(w - f - wb, by, accion, f * 0.8f, () => PantallaDialogo.Confirmar(gameObject, "Tirar objeto",
+                        $"{o.Nombre.T(idioma)} se pierde para siempre.", "Tirar", () => Hacer(() => casa.TirarObjeto(indice))), true, t, wb, false, true);
             }
-            lienzo.Boton(f, f * 5.2f + Mathf.Max(1, n) * fila, "Cerrar", f * 0.9f, () => Hacer(() => panel = null), true, t);
+            float yb = f * 5.2f + Mathf.Max(1, n) * fila;
+            if (!salida) { lienzo.Boton(f, yb, "Cerrar", f * 0.9f, () => Hacer(() => panel = null), true, t); return; }
+            float ws = lienzo.Boton(f, yb, $"Salir a la expedición ({llevar.Count}/{max})", f * 0.9f, () => { panel = null; Salir(rutaSalida); }, true, t, null, false, false, ArteJuego.Iconos["expedicion"]);
+            lienzo.Boton(f * 1.5f + ws, yb, "Cancelar", f * 0.9f, () => Hacer(() => { panel = null; llevar.Clear(); }), true, t);
         }
 
         /// <summary>Editor del mazo: copias de cada carta disponible, con − y +.</summary>

@@ -241,8 +241,7 @@ namespace Juego
         void DibujarTesoro(Medidas m)
         {
             var n = exp.Actual;
-            var texto = (n.Objeto != null ? "Un cofre especial de esta zona." : "Un cofre con objetos para elegir.")
-                + (n.Dinero > 0 ? $"\nDentro hay {n.Dinero} de dinero." : "");
+            var texto = n.Objeto != null ? "Un cofre especial de esta zona." : "Un cofre con objetos para elegir.";
             Dialogo(m, NombreNodo(), texto, ("Abrir", () => Hacer(() => exp.AbrirTesoro(data))));
         }
 

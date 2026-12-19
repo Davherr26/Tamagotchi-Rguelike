@@ -31,7 +31,7 @@
       "mapache"
     ],
     "mapa": {
-      "_nota": "Mapa fijo: siempre el mismo. x = columna (de izquierda a derecha), y = franja (0 arriba). siguientes = ids de los nodos a los que lleva (siempre más a la derecha). Lo que sale al azar con la semilla es el contenido: qué grupo de enemigos lleva cada combate, qué evento cada ?, y cuánto dinero da cada tesoro. Valores provisionales: no hay objetos todavía, así que los tesoros dan dinero.",
+      "_nota": "Mapa fijo: siempre el mismo. x = columna (de izquierda a derecha), y = franja (0 arriba). siguientes = ids de los nodos a los que lleva (siempre más a la derecha). Lo que sale al azar con la semilla es el contenido: qué grupo de enemigos lleva cada combate y qué evento cada ?. Los cofres no dan dinero: ofrecen objetos (data/rareza.json).",
       "nodos": [
         {
           "id": "casa",
@@ -288,19 +288,8 @@
           }
         ]
       },
-      "tesoros": {
-        "_nota": "Dinero entre min y max (ambos incluidos), elegido al azar por nodo. Provisional hasta que existan los objetos.",
-        "tesoro": {
-          "min": 10,
-          "max": 20
-        },
-        "tesoro_raro": {
-          "min": 30,
-          "max": 45
-        }
-      },
       "tesoroZona": {
-        "_nota": "Lo que da el Tesoro de zona de esta zona (uno por zona, en la ruta difícil). Provisional: un objeto de prueba.",
+        "_nota": "Lo que da el Tesoro de zona de esta zona (uno por zona, en la ruta difícil). Los demás cofres ofrecen objetos al azar (data/rareza.json).",
         "objeto": "recuerdo_parque"
       }
     }

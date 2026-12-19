@@ -199,14 +199,13 @@ namespace Juego
         public bool Campeones;
     }
 
-    public class Rango { public int Min, Max; }
     public class TesoroZona { public string Objeto; }
 
     public class MapaRuta
     {
         public List<NodoRuta> Nodos = new();
         // JToken: llevan una clave "_nota" de texto entre las demás; se convierten al usarlas.
-        public Newtonsoft.Json.Linq.JObject Combates, Tesoros;
+        public Newtonsoft.Json.Linq.JObject Combates;
         public TesoroZona TesoroZona;
     }
 

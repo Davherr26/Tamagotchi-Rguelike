@@ -54,11 +54,6 @@ namespace Juego
                     nodo.Dinero = g.Dinero;
                 }
                 else if (n.Tipo == "tesoro_zona") nodo.Objeto = cfg.TesoroZona.Objeto;
-                else if (EsTesoro(n.Tipo))
-                {
-                    var r = cfg.Tesoros[n.Tipo].ToObject<Rango>();
-                    nodo.Dinero = rng.Int(r.Min, r.Max);
-                }
                 else if (n.Tipo == "evento") nodo.Evento = SacarEvento();
                 return nodo;
             }).ToList();
@@ -348,13 +343,12 @@ namespace Juego
             return r.Niveles[pesos.FindLastIndex(p => p > 0)].Id;
         }
 
-        /// <summary>Abre el tesoro: da su dinero y ofrece objetos para elegir uno (el de zona, solo el suyo).
+        /// <summary>Abre el tesoro: ofrece objetos (no da dinero) para elegir uno (el de zona, solo el suyo).
         /// El cofre tira su rareza, que decide cuántas opciones hay; la primera es de esa rareza y las demás se tiran sueltas.</summary>
         public void AbrirTesoro(GameData data)
         {
             if (Pendiente != "tesoro") throw new InvalidOperationException("El nodo actual no es un tesoro");
             Pendiente = null;
-            Dinero += Actual.Dinero;
             if (Actual.Objeto != null) { Oferta = new List<string> { Actual.Objeto }; return; }
             bool raro = Actual.Tipo == "tesoro_raro";
             var nivel = TirarRareza(data, raro, true);

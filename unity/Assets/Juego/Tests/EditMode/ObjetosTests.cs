@@ -43,6 +43,20 @@ namespace Juego.Pruebas
         }
 
         [Test]
+        public void ElCofreRaroEsRaroOMejorYNingunCofreDaDinero()
+        {
+            int rara = Data.Rareza.Orden("rara");
+            for (long s = 1; s <= 30; s++)
+            {
+                var exp = Nueva(s);
+                Ir(exp, "tesoro_raro");
+                exp.AbrirTesoro(Data);
+                Assert.GreaterOrEqual(Data.Rareza.Orden(Data.Objeto(exp.Oferta[0]).Rareza), rara);
+                Assert.AreEqual(0, exp.Dinero);
+            }
+        }
+
+        [Test]
         public void LaMalaSuerteSubeSinRaraYSeReiniciaConElla()
         {
             int minimo = Data.Rareza.Orden(Data.Rareza.MalaSuerteRareza);
