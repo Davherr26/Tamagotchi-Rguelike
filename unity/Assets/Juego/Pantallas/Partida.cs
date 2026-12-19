@@ -18,6 +18,10 @@ namespace Juego
 
         public static readonly Ranuras Ranuras = new(new AlmacenPrefs());
 
+        static GameData datos;
+        /// <summary>Datos leídos una vez, para lo que no recibe los suyos (arte, sonido).</summary>
+        public static GameData Datos => datos ??= CargarDatos();
+
         public static GameData CargarDatos() =>
             GameData.Cargar(a => Resources.Load<TextAsset>("Datos/" + Path.GetFileNameWithoutExtension(a)).text);
 
@@ -33,6 +37,8 @@ namespace Juego
             /// <summary>Animaciones del combate a doble velocidad, también las del enemigo.</summary>
             public bool Rapida;
             public bool ReducirAnimaciones;
+            /// <summary>Silencia música y efectos sin perder los volúmenes.</summary>
+            public bool Silenciar;
         }
 
         static Ajustes ajustes;

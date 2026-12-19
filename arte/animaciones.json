@@ -1,0 +1,21 @@
+{
+  "_nota": "Velocidad (cps: cuadros por segundo) y si se repite (bucle) de cada animación. porDefecto vale para todas; una sección \"mascotas/perro\" o \"enemigos/paloma\" cambia solo las de ese personaje. Lo que no esté aquí usa: reposo y las de la casa en bucle a 8 cps, las de combate una vez a 12 cps. Ver /arte/LEEME.md.",
+  "porDefecto": {
+    "reposo": { "cps": 8, "bucle": true },
+    "ataque": { "cps": 12, "bucle": false },
+    "magia": { "cps": 12, "bucle": false },
+    "golpeado": { "cps": 12, "bucle": false },
+    "esquiva": { "cps": 12, "bucle": false },
+    "derrota": { "cps": 12, "bucle": false },
+    "feliz": { "cps": 8, "bucle": true },
+    "triste": { "cps": 8, "bucle": true },
+    "comiendo": { "cps": 8, "bucle": true },
+    "durmiendo": { "cps": 8, "bucle": true },
+    "bañándose": { "cps": 8, "bucle": true },
+    "jugando": { "cps": 8, "bucle": true },
+    "enfermo": { "cps": 8, "bucle": true }
+  },
+  "mascotas/perro": {
+    "reposo": { "cps": 6 }
+  }
+}

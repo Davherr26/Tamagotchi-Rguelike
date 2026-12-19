@@ -11,8 +11,9 @@
     "enemigos": []
   },
   {
-    "_nota": "Ruta principal.",
+    "_nota": "Ruta principal. musica: nombre del archivo de /sonidos/musica que suena en su mapa (sin extensión).",
     "id": "el_parque",
+    "musica": "parque",
     "nombre": {
       "es": "El Parque",
       "en": "The Park"

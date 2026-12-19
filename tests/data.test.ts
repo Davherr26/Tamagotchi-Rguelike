@@ -110,7 +110,8 @@ describe('iconos', () => {
       ...d.nodos.map((n) => n.icono.simbolo), ...d.estados.map((e) => e.icono),
       ...Object.values(d.iconos.tiposCarta), ...Object.values(d.iconos.efectos), ...Object.values(d.iconos.interfaz),
     ];
-    expect(usados.filter((n) => !disponibles.has(n!))).toEqual([]);
+    // Los .png son imágenes de /arte (solo Unity).
+    expect(usados.filter((n) => !n!.endsWith('.png') && !disponibles.has(n!))).toEqual([]);
   });
 });
 

@@ -16,6 +16,7 @@ namespace Juego
 
         void Start()
         {
+            Sonido.Efecto("ui/abrir_panel");
             lienzo = Lienzo.Crear(transform, PantallaDialogo.ORDEN);
             Dibujar();
         }
@@ -27,6 +28,7 @@ namespace Juego
 
         void OnDestroy()
         {
+            Sonido.Efecto("ui/cerrar_panel");
             if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
@@ -50,15 +52,14 @@ namespace Juego
             {
                 ("Música", $"{a.VolumenMusica} %", () => a.VolumenMusica = Vol(a.VolumenMusica, 10), () => a.VolumenMusica = Vol(a.VolumenMusica, -10)),
                 ("Efectos", $"{a.VolumenEfectos} %", () => a.VolumenEfectos = Vol(a.VolumenEfectos, 10), () => a.VolumenEfectos = Vol(a.VolumenEfectos, -10)),
+                ("Silenciar todo", a.Silenciar ? "Sí" : "No", () => a.Silenciar = !a.Silenciar, null),
                 ("Idioma", a.Idioma == "en" ? "English" : "Español", () => a.Idioma = a.Idioma == "en" ? "es" : "en", null),
                 ("Velocidad de animación", a.Rapida ? "Rápida" : "Normal", () => a.Rapida = !a.Rapida, null),
                 ("Reducir animaciones", a.ReducirAnimaciones ? "Sí" : "No", () => a.ReducirAnimaciones = !a.ReducirAnimaciones, null),
             };
             if (!Application.isMobilePlatform) filas.Add(("Pantalla completa", Screen.fullScreen ? "Sí" : "No", () => Screen.fullScreen = !Screen.fullScreen, null));
 
-            string nota = "El sonido llegará más adelante; el volumen ya se guarda.";
-            float altoNota = Lienzo.Alto(nota, f * 0.75f, dentro);
-            var t = lienzo.Ventana(m, w, f * 3.4f + filas.Count * (alto + f / 2) + altoNota + f + alto + f);
+            var t = lienzo.Ventana(m, w, f * 3.4f + filas.Count * (alto + f / 2) + f / 2 + alto + f);
             lienzo.Texto(f, f, dentro, f * 2, "Configuración", f * 1.3f, Colores.Acento, true, TextAnchor.UpperLeft, t);
             float y = f * 3.4f;
             foreach (var (etiqueta, valor, mas, menos) in filas)
@@ -78,8 +79,7 @@ namespace Juego
                 }
                 y += alto + f / 2;
             }
-            lienzo.Texto(f, y, dentro, altoNota, nota, f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
-            y += altoNota + f;
+            y += f / 2;
             float wc = Lienzo.Ancho("Cerrar", s, true) + s * 1.4f;
             lienzo.Boton(f + (dentro - wc) / 2, y, "Cerrar", s, () => { Destroy(this); alCerrar?.Invoke(); }, true, t);
         }

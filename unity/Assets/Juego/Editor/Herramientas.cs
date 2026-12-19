@@ -1,4 +1,4 @@
-// Herramientas del editor: copia /data dentro del juego y crea la escena de combate.
+// Herramientas del editor: copia /data, /arte y /sonidos dentro del juego y crea las escenas.
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -10,13 +10,15 @@ using UnityEngine;
 namespace Juego.Editor
 {
     /// <summary>
-    /// El juego lee los JSON desde Resources/Datos; la fuente sigue siendo /data (compartida con la versión web).
+    /// El juego lee los JSON desde Resources/Datos, el arte desde Resources/Arte y los sonidos desde Resources/Sonidos;
+    /// la fuente sigue siendo /data, /arte y /sonidos en la raíz del repositorio.
     /// Se copian al abrir el proyecto, al pulsar Play y antes de compilar el juego.
     /// </summary>
     [InitializeOnLoad]
     public class SincronizarDatos : IPreprocessBuildWithReport
     {
-        static readonly string Origen = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data"));
+        static readonly string Raiz = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+        static readonly string Origen = Path.Combine(Raiz, "data");
         const string Destino = "Assets/Resources/Datos";
 
         static SincronizarDatos()
@@ -28,7 +30,7 @@ namespace Juego.Editor
         public int callbackOrder => 0;
         public void OnPreprocessBuild(BuildReport report) => Copiar();
 
-        [MenuItem("Juego/Copiar datos de /data")]
+        [MenuItem("Juego/Copiar datos, arte y sonidos")]
         public static void Copiar()
         {
             Directory.CreateDirectory(Destino);
@@ -41,7 +43,64 @@ namespace Juego.Editor
                 File.WriteAllText(ruta, texto);
                 cambio = true;
             }
+            cambio |= Espejo(Path.Combine(Raiz, "arte"), "Assets/Resources/Arte", ".png", ".json");
+            cambio |= Espejo(Path.Combine(Raiz, "sonidos"), "Assets/Resources/Sonidos", CatalogoSonidos.Formatos);
             if (cambio) AssetDatabase.Refresh();
+        }
+
+        /// <summary>
+        /// Deja `destino` igual que `origen` (solo esas extensiones, con subcarpetas) y escribe indice.txt con la lista de
+        /// archivos: en el juego Resources no deja ver qué hay en una carpeta. Devuelve si cambió algo.
+        /// </summary>
+        static bool Espejo(string origen, string destino, params string[] extensiones)
+        {
+            var archivos = Directory.Exists(origen)
+                ? Directory.GetFiles(origen, "*", SearchOption.AllDirectories)
+                    .Where(a => extensiones.Contains(Path.GetExtension(a).ToLowerInvariant()))
+                    .Select(a => Path.GetRelativePath(origen, a).Replace('\\', '/')).OrderBy(a => a, System.StringComparer.Ordinal).ToList()
+                : new System.Collections.Generic.List<string>();
+            bool cambio = false;
+            Directory.CreateDirectory(destino);
+            foreach (var rel in archivos)
+            {
+                var de = Path.Combine(origen, rel);
+                var a = Path.Combine(destino, rel);
+                if (File.Exists(a) && File.ReadAllBytes(a).SequenceEqual(File.ReadAllBytes(de))) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(a));
+                File.Copy(de, a, true);
+                cambio = true;
+            }
+            // Lo que ya no está en el origen se borra (con su .meta).
+            foreach (var a in Directory.GetFiles(destino, "*", SearchOption.AllDirectories))
+            {
+                var rel = Path.GetRelativePath(destino, a).Replace('\\', '/');
+                if (rel == "indice.txt" || rel.EndsWith(".meta") || archivos.Contains(rel)) continue;
+                File.Delete(a);
+                if (File.Exists(a + ".meta")) File.Delete(a + ".meta");
+                cambio = true;
+            }
+            var indice = Path.Combine(destino, "indice.txt");
+            var texto = string.Join("\n", archivos);
+            if (!File.Exists(indice) || File.ReadAllText(indice) != texto)
+            {
+                File.WriteAllText(indice, texto);
+                cambio = true;
+            }
+            return cambio;
+        }
+    }
+
+    /// <summary>Las imágenes de /arte se importan como en 2D: sin reescalar a potencias de 2 ni mipmaps, con transparencia.</summary>
+    public class ImportarArte : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/Resources/Arte/")) return;
+            var t = (TextureImporter)assetImporter;
+            t.textureType = TextureImporterType.Sprite;
+            t.mipmapEnabled = false;
+            t.alphaIsTransparency = true;
+            t.maxTextureSize = 2048;
         }
     }
 

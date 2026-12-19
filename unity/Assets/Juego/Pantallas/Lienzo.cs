@@ -1,6 +1,7 @@
 // Ayudas para dibujar la interfaz provisional (rectángulos y texto) por código, con coordenadas
 // desde la esquina superior izquierda en píxeles lógicos (como en la versión web).
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -41,6 +42,77 @@ namespace Juego
         public RectTransform Raiz;
         static Font fuente;
         static Font Fuente => fuente ??= Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        // Material Symbols Rounded, como en la web: los datos eligen el icono por nombre.
+        static Font fuenteIconos;
+        static Dictionary<string, int> tablaIconos;
+        static Font FuenteIconos => fuenteIconos ??= Resources.Load<Font>("IconosMaterial");
+
+        /// <summary>Carácter del icono con ese nombre de Material Symbols ("?" si no existe).</summary>
+        public static string Simbolo(string nombre)
+        {
+            tablaIconos ??= Iconos.Tabla(Resources.Load<TextAsset>("IconosMaterial").text);
+            return nombre != null && tablaIconos.TryGetValue(nombre, out var c) ? char.ConvertFromUtf32(c) : "?";
+        }
+
+        /// <summary>
+        /// Icono cuadrado de lado `tam`, centrado en su caja; `relleno`: parte del lado que ocupa el dibujo.
+        /// `icono` es "tipo/id" de /arte (por ejemplo "iconos/vida", "estados/veneno"): su PNG si existe y, si no,
+        /// su icono de Material Symbols. También vale un nombre de Material Symbols suelto.
+        /// </summary>
+        public Graphic Icono(float x, float y, float tam, string icono, Color color, Transform padre = null, float relleno = 1)
+        {
+            var e = icono != null && icono.Contains('/') ? ArteJuego.Elemento(icono.Split('/')[0], icono.Split('/')[1]) : null;
+            if (e != null && ArteJuego.Textura(e.Ruta) is Texture2D tex)
+            {
+                float lado = tam * relleno * 0.9f;
+                var img = Imagen(x + (tam - lado) / 2, y + (tam - lado) / 2, lado, lado, tex, padre);
+                if (ArteJuego.Tipo(e.Tipo)?.Tenir != false) img.color = color;
+                return img;
+            }
+            var t = Texto(x, y, tam, tam, "", tam * relleno, color, false, TextAnchor.MiddleCenter, padre);
+            t.font = FuenteIconos;
+            t.text = Simbolo(e != null ? e.Material : icono);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        /// <summary>Imagen estirada a la caja. No recibe toques.</summary>
+        public RawImage Imagen(float x, float y, float w, float h, Texture textura, Transform padre = null)
+        {
+            var img = Nuevo("Imagen", padre ?? Raiz, x, y, w, h, typeof(RawImage)).GetComponent<RawImage>();
+            img.texture = textura;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>
+        /// Imagen de /arte de una cosa de /data (tipo "mascotas", "enemigos", "objetos"...), lo más grande que quepa en la caja
+        /// y apoyada según su tipo (los personajes, abajo en el centro). Sin imagen: un cuadrado de `respaldo`.
+        /// </summary>
+        public RawImage Retrato(float x, float y, float w, float h, string tipo, string id, Color respaldo, Transform padre = null)
+        {
+            var tex = ArteJuego.De(tipo, id);
+            float k = tex == null ? 1 : Mathf.Min(w / tex.width, h / tex.height);
+            float iw = tex == null ? Mathf.Min(w, h) : tex.width * k, ih = tex == null ? iw : tex.height * k;
+            bool abajo = ArteJuego.Tipo(tipo)?.Apoyo == "abajo-centro";
+            var img = Imagen(x + (w - iw) / 2, y + (abajo ? h - ih : (h - ih) / 2), iw, ih, tex, padre);
+            img.color = tex == null ? respaldo : Color.white;
+            // El pivote en el punto de apoyo: así el movimiento (girar al caer, encoger) sale desde ahí.
+            if (abajo) { img.rectTransform.pivot = new Vector2(0.5f, 0); img.rectTransform.anchoredPosition += new Vector2(iw / 2, -ih); }
+            return img;
+        }
+
+        /// <summary>Fondo de /arte que cubre la caja entera (recortando lo que sobra por los lados), o null si no hay.</summary>
+        public RawImage Fondo(float x, float y, float w, float h, string id, Transform padre = null)
+        {
+            var tex = ArteJuego.De("fondos", id);
+            if (tex == null) return null;
+            var img = Imagen(x, y, w, h, tex, padre);
+            float k = Mathf.Max(w / tex.width, h / tex.height), uw = w / (tex.width * k), uh = h / (tex.height * k);
+            img.uvRect = new Rect((1 - uw) / 2, (1 - uh) / 2, uw, uh);
+            return img;
+        }
 
         /// <summary>Crea el Canvas (y el EventSystem, para ratón y toque) dentro de `padre`. Con más `orden`, se dibuja encima.</summary>
         public static Lienzo Crear(Transform padre, int orden = 0)
@@ -155,13 +227,35 @@ namespace Juego
         }
 
         /// <summary>Botón provisional; devuelve su ancho. Apagado: se ve tenue y no responde. `peligro`: texto en rojo (borrar…).</summary>
-        public float Boton(float x, float y, string texto, float tamano, Action alTocar, bool activo = true, Transform padre = null, float? ancho = null, bool marcado = false, bool peligro = false)
+        public float Boton(float x, float y, string texto, float tamano, Action alTocar, bool activo = true, Transform padre = null, float? ancho = null, bool marcado = false, bool peligro = false, string icono = null)
         {
-            float w = ancho ?? Ancho(texto, tamano, true) + tamano * 1.4f;
+            float w = ancho ?? AnchoBoton(texto, tamano, icono);
             float h = tamano * 2.2f;
-            Caja(x, y, w, h, activo ? Colores.PanelClaro : Colores.Panel, marcado ? Colores.Acento : peligro ? Colores.Error : Colores.Borde, marcado ? 3 : 2, activo ? alTocar : null, padre);
-            Texto(x, y, w, h, texto, tamano, !activo ? Colores.TextoTenue : peligro ? Colores.Error : Colores.Texto, true, TextAnchor.MiddleCenter, padre);
+            var caja = Caja(x, y, w, h, activo ? Colores.PanelClaro : Colores.Panel, marcado ? Colores.Acento : peligro ? Colores.Error : Colores.Borde, marcado ? 3 : 2,
+                activo ? () => { Sonido.Efecto("ui/clic"); alTocar(); } : null, padre);
+            if (activo) caja.gameObject.AddComponent<AlPasar>();
+            var tinta = !activo ? Colores.TextoTenue : peligro ? Colores.Error : Colores.Texto;
+            if (icono == null)
+            {
+                Texto(x, y, w, h, texto, tamano, tinta, true, TextAnchor.MiddleCenter, padre);
+                return w;
+            }
+            // Icono y texto juntos, centrados en el botón.
+            float tam = tamano * 1.3f, hueco = texto == "" ? 0 : tamano * 0.35f, anchoTexto = texto == "" ? 0 : Ancho(texto, tamano, true) + 2;
+            float x0 = x + (w - tam - hueco - anchoTexto) / 2;
+            Icono(x0, y + (h - tam) / 2, tam, icono, tinta, padre);
+            if (texto != "") Texto(x0 + tam + hueco, y, anchoTexto, h, texto, tamano, tinta, true, TextAnchor.MiddleLeft, padre);
             return w;
+        }
+
+        /// <summary>Ancho de un botón con su texto y, si tiene, su icono.</summary>
+        public static float AnchoBoton(string texto, float tamano, string icono = null) =>
+            (texto == "" ? 0 : Ancho(texto, tamano, true)) + tamano * 1.4f + (icono == null ? 0 : tamano * (texto == "" ? 1.3f : 1.65f));
+
+        /// <summary>Suena "ui/hover" al pasar el ratón por encima.</summary>
+        class AlPasar : MonoBehaviour, IPointerEnterHandler
+        {
+            public void OnPointerEnter(PointerEventData e) => Sonido.Efecto("ui/hover");
         }
 
         /// <summary>Ventana centrada sobre un fondo oscuro que tapa lo de detrás; devuelve su transform para dibujar dentro (coordenadas desde su esquina).</summary>

@@ -18,6 +18,7 @@ namespace Juego
 
         void Start()
         {
+            Sonido.Efecto("ui/abrir_panel");
             data = Partida.CargarDatos();
             lienzo = Lienzo.Crear(transform, PantallaDialogo.ORDEN);
             Dibujar();
@@ -30,6 +31,7 @@ namespace Juego
 
         void OnDestroy()
         {
+            Sonido.Efecto("ui/cerrar_panel");
             if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 
@@ -41,8 +43,9 @@ namespace Juego
             float f = m.Letra, M = m.Margen;
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo, () => { });
             lienzo.Texto(M, M, m.W / 2, f * 1.8f, "Datos del juego", f * 1.2f, Colores.Acento, true);
-            float wVolver = Lienzo.Ancho("Volver", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - wVolver, M, "Volver", f * 0.8f, () => Destroy(this));
+            string iv = "iconos/volver";
+            float wVolver = Lienzo.AnchoBoton("Volver", f * 0.8f, iv);
+            lienzo.Boton(m.W - M - wVolver, M, "Volver", f * 0.8f, () => Destroy(this), true, null, wVolver, false, false, iv);
 
             // Vista con máscara y contenido alto; ScrollRect da la rueda del ratón y el arrastre con el dedo.
             float arriba = M * 2 + f * 2, w = Mathf.Min(m.W - M * 2, f * 42), x = (m.W - w) / 2;

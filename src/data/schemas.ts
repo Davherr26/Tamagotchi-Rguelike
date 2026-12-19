@@ -12,7 +12,11 @@ const nota = z.string().optional();
 const obj = <T extends z.ZodRawShape>(shape: T) => z.strictObject({ ...shape, _nota: nota });
 
 /** Nombre de un icono de Material Symbols (https://fonts.google.com/icons), por ejemplo "favorite". */
-const iconoSchema = z.string().regex(/^[a-z0-9_]+$/, 'el icono es el nombre de Material Symbols en minúsculas con _, por ejemplo "favorite"');
+const iconoSchema = z.string().regex(/^([a-z0-9_]+|[^/\\]+\.png)$/, 'el icono es el nombre de Material Symbols en minúsculas con _ (por ejemplo "favorite") o un archivo de /arte (por ejemplo "espada.png")');
+/** Imagen propia en /arte/<tipo>/ en vez de la de convención (<id>.png). Solo la usa la versión de Unity. */
+const imagenSchema = z.string().regex(/^[^/\\]+\.png$/, 'la imagen es un archivo .png de /arte, por ejemplo "perro_rojo.png"').optional();
+/** Sonido propio en /sonidos en vez del de convención. Solo lo usa la versión de Unity. */
+const sonidoSchema = z.string().regex(/^[^/\\]+\.(wav|ogg|mp3)$/, 'el sonido es un archivo .wav, .ogg o .mp3 de /sonidos').optional();
 
 export const idSchema = z
   .string()
@@ -105,6 +109,7 @@ const objetivoSchema = z.enum(['enemigo', 'todosLosEnemigos', 'propio']);
 // ---------- Cartas ----------
 export const cartaSchema = obj({
   id: idSchema,
+  icono: imagenSchema, sonido: sonidoSchema,
   nombre: textoSchema,
   /** Ataque: termina el turno al jugarla. Magia: gasta concentración. */
   tipo: z.enum(['ataque', 'magia']),
@@ -155,6 +160,7 @@ const pasivaSchema = obj({ nombre: textoSchema, descripcion: textoSchema, efecto
 
 export const mascotaSchema = obj({
   id: idSchema,
+  icono: imagenSchema,
   nombre: textoSchema,
   desbloqueadaAlInicio: z.boolean(),
   /** Solo para desarrollo: qué cartas son compatibles (las que compartan alguna categoría). */
@@ -185,6 +191,7 @@ export const condicionSchema = z.discriminatedUnion('tipo', [
 
 export const enemigoSchema = obj({
   id: idSchema,
+  icono: imagenSchema, sonido: sonidoSchema,
   nombre: textoSchema,
   color: colorSchema,
   atributos: atributosSchema,
@@ -201,6 +208,7 @@ export const enemigoSchema = obj({
 /** Criatura que pone una carta "invocar". Solo juega su carta; su velocidad es la de sus atributos. */
 export const invocacionSchema = obj({
   id: idSchema,
+  icono: imagenSchema,
   nombre: textoSchema,
   color: colorSchema,
   atributos: atributosSchema,
@@ -210,6 +218,7 @@ export const invocacionSchema = obj({
 // ---------- Objetos ----------
 export const objetoSchema = obj({
   id: idSchema,
+  icono: imagenSchema,
   nombre: textoSchema,
   descripcion: textoSchema,
   /** Solo sale en el Tesoro de zona de su zona. */
@@ -249,6 +258,7 @@ export const mapaRutaSchema = obj({
 
 export const recorridoSchema = obj({
   id: idSchema,
+  icono: imagenSchema, musica: z.string().optional(),
   nombre: textoSchema,
   tipo: z.enum(['ruta', 'ubicacion']),
   desbloqueadaAlInicio: z.boolean(),
@@ -266,6 +276,7 @@ export const efectoEventoSchema = z.discriminatedUnion('tipo', [
 
 export const eventoSchema = obj({
   id: idSchema,
+  sonido: sonidoSchema,
   nombre: textoSchema,
   texto: textoSchema,
   /** Rutas donde puede aparecer. */

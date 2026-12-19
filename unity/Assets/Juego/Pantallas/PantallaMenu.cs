@@ -76,6 +76,7 @@ namespace Juego
             lienzo.Limpiar();
             var m = Medidas.De(Screen.width / Lienzo.Escala, Screen.height / Lienzo.Escala);
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo);
+            Sonido.Musica("menu");
             if (modo == "inicio") DibujarInicio(m);
             else DibujarRanuras(m);
         }
@@ -85,15 +86,16 @@ namespace Juego
             float f = m.Letra;
             lienzo.Texto(0, m.H * 0.18f - f * 1.5f, m.W, f * 3, "Tamagotchi Roguelike", f * 2, Colores.Acento, true, TextAnchor.MiddleCenter);
             lienzo.Texto(0, m.H * 0.18f + f * 1.6f, m.W, f * 1.5f, "(nombre provisional)", f * 0.8f, Colores.TextoTenue, false, TextAnchor.UpperCenter);
-            var botones = new List<(string, Action)>();
-            if (R.Ultima() is int ultima && R.Resumen(data, ultima).Estado == "ok") botones.Add(("Continuar", () => Jugar(ultima, false)));
-            botones.Add(("Nueva partida", () => Modo("nueva")));
-            botones.Add(("Cargar partida", () => Modo("cargar")));
-            botones.Add(("Configuración", () => PantallaConfig.Mostrar(gameObject, Dibujar)));
+            var ic = ArteJuego.Iconos;
+            var botones = new List<(string, Action, string)>();
+            if (R.Ultima() is int ultima && R.Resumen(data, ultima).Estado == "ok") botones.Add(("Continuar", () => Jugar(ultima, false), ic["continuar"]));
+            botones.Add(("Nueva partida", () => Modo("nueva"), ic["nuevaPartida"]));
+            botones.Add(("Cargar partida", () => Modo("cargar"), ic["cargarPartida"]));
+            botones.Add(("Configuración", () => PantallaConfig.Mostrar(gameObject, Dibujar), ic["configuracion"]));
             float s = f * 1.15f, w = Mathf.Min(m.W - m.Margen * 2, f * 16), y = m.H * 0.38f;
-            foreach (var (texto, accion) in botones)
+            foreach (var (texto, accion, icono) in botones)
             {
-                lienzo.Boton((m.W - w) / 2, y, texto, s, accion, true, null, w);
+                lienzo.Boton((m.W - w) / 2, y, texto, s, accion, true, null, w, false, false, icono);
                 y += s * 2.2f + m.Margen;
             }
         }
@@ -103,8 +105,9 @@ namespace Juego
         {
             float f = m.Letra, M = m.Margen;
             lienzo.Texto(M, M, m.W, f * 2, modo == "nueva" ? "Nueva partida: elige ranura" : "Cargar partida", f * 1.3f, Colores.Acento, true);
-            float wv = Lienzo.Ancho("Volver", f * 0.85f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - wv, M, "Volver", f * 0.85f, () => Modo("inicio"), true, null, wv);
+            string iv = "iconos/volver";
+            float wv = Lienzo.AnchoBoton("Volver", f * 0.85f, iv);
+            lienzo.Boton(m.W - M - wv, M, "Volver", f * 0.85f, () => Modo("inicio"), true, null, wv, false, false, iv);
             float ancho = Mathf.Min(m.W - M * 2, f * 30), x = (m.W - ancho) / 2, y = M * 2 + f * 2.5f;
             for (int n = 1; n <= Ranuras.NUM; n++) y += DibujarRanura(m, n, R.Resumen(data, n), x, y, ancho) + M / 2;
         }
@@ -145,7 +148,8 @@ namespace Juego
             float alto = Mathf.Max(lado + M * 1.4f, altoTexto + M * 1.4f + (debajo ? s * 2.2f + M / 2 : 0));
             lienzo.Caja(x, y, ancho, alto, Colores.PanelClaro, r.Estado == "danada" ? Colores.Error : Colores.Borde, 2);
             // Icono provisional: el color de la mascota activa.
-            lienzo.Rect(x + M, y + (alto - lado) / 2, lado, lado, r.Estado == "ok" ? Colores.Hex(data.Mascotas.First(p => p.Id == r.Mascota).Color) : Colores.Panel);
+            if (r.Estado == "ok") lienzo.Retrato(x + M, y + (alto - lado) / 2, lado, lado, "mascotas", r.Mascota, Colores.Hex(data.Mascotas.First(p => p.Id == r.Mascota).Color));
+            else lienzo.Rect(x + M, y + (alto - lado) / 2, lado, lado, Colores.Panel);
             lienzo.Texto(izq, y + M * 0.7f, anchoTexto, f * 1.5f, titulo, f, Colores.Texto, true);
             lienzo.Texto(izq, y + M * 0.7f + f * 1.5f, anchoTexto, altoDetalle, detalle, f * 0.8f, r.Estado == "danada" ? Colores.Error : Colores.TextoTenue);
             float bx = x + ancho - M, by = debajo ? y + M * 0.7f + altoTexto + M / 2 : y + (alto - s * 2.2f) / 2;

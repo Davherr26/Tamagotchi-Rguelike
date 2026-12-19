@@ -1,4 +1,5 @@
-# Compila el juego y lo publica en GitHub Pages cada vez que se sube a main.
+# Publica en GitHub Pages la versión de Phaser congelada (etiqueta phaser-final) cada vez que se sube a main.
+# Así los cambios de /data para Unity (iconos .png, sonidos...) no cambian la web publicada.
 name: Publicar en GitHub Pages
 
 on:
@@ -20,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: phaser-final
       - uses: actions/setup-node@v4
         with:
           node-version: 22

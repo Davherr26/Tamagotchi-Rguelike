@@ -64,6 +64,10 @@ namespace Juego
 
     public class Carta
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
+        /// <summary>Sonido propio de /sonidos/combate en vez de jugar_ataque o jugar_magia.</summary>
+        public string Sonido;
         public string Id, Tipo, Objetivo;
         public Texto Nombre;
         public int Coste;
@@ -101,6 +105,8 @@ namespace Juego
 
     public class Mascota
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
         public string Id, Color;
         public Texto Nombre;
         public bool DesbloqueadaAlInicio;
@@ -128,6 +134,10 @@ namespace Juego
 
     public class Enemigo
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
+        /// <summary>Sonido propio de /sonidos/mascotas/Id en vez de su "ataque".</summary>
+        public string Sonido;
         public string Id, Color;
         public Texto Nombre;
         public Atributos Atributos;
@@ -138,6 +148,8 @@ namespace Juego
 
     public class Invocacion
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
         public string Id, Color, Carta;
         public Texto Nombre;
         public Atributos Atributos;
@@ -194,6 +206,10 @@ namespace Juego
 
     public class Recorrido
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
+        /// <summary>Música de /sonidos/musica de su mapa (sin extensión).</summary>
+        public string Musica;
         public string Id, Tipo;
         public Texto Nombre;
         public MapaRuta Mapa;
@@ -214,10 +230,27 @@ namespace Juego
 
     public class EventoMapa
     {
+        /// <summary>Sonido propio de /sonidos/ui al abrir el evento.</summary>
+        public string Sonido;
         public string Id;
         public Texto Nombre, Texto;
         public List<string> Rutas = new();
         public List<OpcionEvento> Opciones = new();
+    }
+
+    /// <summary>Nombres de iconos de Material Symbols para tipos de carta, efectos e interfaz (los de estados y nodos van en sus archivos).</summary>
+    public class Iconos
+    {
+        public Dictionary<string, string> TiposCarta = new(), Efectos = new(), Interfaz = new();
+
+        /// <summary>Tabla nombre -> código de la fuente (Iconos/Resources/IconosMaterial.json, generada de material-symbols).</summary>
+        public static Dictionary<string, int> Tabla(string json) => JsonConvert.DeserializeObject<Dictionary<string, int>>(json);
+
+        /// <summary>Todos los nombres de icono que usan los datos.</summary>
+        public static IEnumerable<string> Usados(GameData data) =>
+            data.Iconos.TiposCarta.Values.Concat(data.Iconos.Efectos.Values).Concat(data.Iconos.Interfaz.Values)
+                .Concat(data.Estados.Select(e => e.Icono)).Concat(data.Nodos.Select(n => n.Icono.Simbolo))
+                .Where(n => !n.EndsWith(".png")); // los .png son imágenes de /arte
     }
 
     public class IconoNodo { public string Simbolo, Color; }
@@ -231,6 +264,8 @@ namespace Juego
 
     public class Objeto
     {
+        /// <summary>Imagen propia de /arte en vez de la de convención (Id.png).</summary>
+        public string Icono;
         public string Id;
         public Texto Nombre, Descripcion;
     }
@@ -310,12 +345,14 @@ namespace Juego
         public List<TipoNodo> Nodos;
         public List<Objeto> Objetos;
         public Frases Frases;
+        public Iconos Iconos;
+        public Dictionary<string, TipoArte> Arte;
 
         public Carta Carta(string id) => Cartas.First(c => c.Id == id);
         public EstadoDef Estado(string id) => Estados.First(e => e.Id == id);
 
         /// <summary>Archivos de /data que usa Unity por ahora (se irán sumando con cada hito).</summary>
-        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json", "frases.json" };
+        public static readonly string[] Archivos = { "config.json", "balance.json", "estados.json", "cartas.json", "mascotas.json", "enemigos.json", "invocaciones.json", "cuidados.json", "animaciones.json", "recorridos.json", "eventos.json", "nodos.json", "objetos.json", "frases.json", "iconos.json", "arte.json" };
 
         /// <summary>Lee los JSON: leer(nombreDeArchivo) devuelve su texto.</summary>
         public static GameData Cargar(System.Func<string, string> leer)
@@ -337,6 +374,9 @@ namespace Juego
                 Nodos = L<List<TipoNodo>>("nodos.json"),
                 Objetos = L<List<Objeto>>("objetos.json"),
                 Frases = L<Frases>("frases.json"),
+                Iconos = L<Iconos>("iconos.json"),
+                // _nota es texto: se quita antes de leer los tipos.
+                Arte = L<Newtonsoft.Json.Linq.JObject>("arte.json").Properties().Where(p => p.Name != "_nota").ToDictionary(p => p.Name, p => p.Value.ToObject<TipoArte>()),
             };
         }
 

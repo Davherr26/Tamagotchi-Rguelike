@@ -34,12 +34,13 @@ namespace Juego
         public static void Pausa(GameObject host, Action guardar, Action alSalir, Action alCerrarConfig, params (string, Action, bool)[] extra)
         {
             var lista = new[] { ("Seguir jugando", (Action)null, false), ("Configuración", () => PantallaConfig.Mostrar(host, alCerrarConfig), false) }.Concat(extra);
-            if (alSalir != null) lista = lista.Append(("Guardar y salir al menú", () => { guardar?.Invoke(); alSalir(); }, false));
+            if (alSalir != null) lista = lista.Append(("Guardar y salir al menú", () => { guardar?.Invoke(); Sonido.Efecto("ui/guardar"); alSalir(); }, false));
             Mostrar(host, "Pausa", "", lista.ToArray());
         }
 
         void Start()
         {
+            Sonido.Efecto("ui/abrir_panel");
             lienzo = Lienzo.Crear(transform, ORDEN);
             Dibujar();
         }
@@ -51,6 +52,7 @@ namespace Juego
 
         void OnDestroy()
         {
+            Sonido.Efecto("ui/cerrar_panel");
             if (lienzo != null) Destroy(lienzo.Raiz.gameObject);
         }
 

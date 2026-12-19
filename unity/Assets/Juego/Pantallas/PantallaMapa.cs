@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Juego
 {
@@ -51,6 +52,7 @@ namespace Juego
         {
             exp.Entrar(n);
             Guardar();
+            if (exp.Pendiente == "evento" && exp.Evento(data).Sonido is string son) Sonido.Efecto("ui/" + son);
             if (exp.Pendiente == "combate") EmpezarCombate();
             else Dibujar();
         }
@@ -98,6 +100,9 @@ namespace Juego
             lienzo.Limpiar();
             var m = Medidas.De(Screen.width / Lienzo.Escala, Screen.height / Lienzo.Escala);
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo);
+            var ruta = data.Recorridos.First(r => r.Id == exp.Ruta);
+            if (lienzo.Fondo(0, 0, m.W, m.H, ruta.Id) is RawImage fondo) fondo.color = new Color(1, 1, 1, 0.5f);
+            if (combate == null) Sonido.Musica(ruta.Musica);
             DibujarMapa(m, DibujarBarra(m));
             if (leyenda) DibujarLeyenda(m);
             else if (exp.Resultado != null) DibujarFin(m);
@@ -113,12 +118,13 @@ namespace Juego
         {
             float f = m.Letra, M = m.Margen;
             lienzo.Texto(M, M, m.W / 2, f * 1.8f, data.Recorridos.First(r => r.Id == exp.Ruta).Nombre.T(idioma), f * 1.15f, Colores.Acento, true);
-            float w = Lienzo.Ancho("Leyenda", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - w, M, "Leyenda", f * 0.8f, () => { leyenda = true; Dibujar(); }, true, null, w);
-            float wp = Lienzo.Ancho("Pausa", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - w - M / 2 - wp, M, "Pausa", f * 0.8f, Pausa, true, null, wp);
-            float wd = Lienzo.Ancho("Datos", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - w - wp - M - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd);
+            var ic = ArteJuego.Iconos;
+            float w = Lienzo.AnchoBoton("Leyenda", f * 0.8f, ic["leyenda"]);
+            lienzo.Boton(m.W - M - w, M, "Leyenda", f * 0.8f, () => { leyenda = true; Dibujar(); }, true, null, w, false, false, ic["leyenda"]);
+            float wp = Lienzo.AnchoBoton("Pausa", f * 0.8f, ic["pausa"]);
+            lienzo.Boton(m.W - M - w - M / 2 - wp, M, "Pausa", f * 0.8f, Pausa, true, null, wp, false, false, ic["pausa"]);
+            float wd = Lienzo.AnchoBoton("Datos", f * 0.8f, ic["datos"]);
+            lienzo.Boton(m.W - M - w - wp - M - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd, false, false, ic["datos"]);
             var linea = $"Vida {exp.Salud}/{exp.VidaMaxima} · Dinero {exp.Dinero}";
             if (exp.Objetos.Count > 0) linea += $" · Objetos {exp.Objetos.Count}";
             if (exp.EstadosPendientes.Count > 0)
@@ -167,8 +173,7 @@ namespace Juego
                 if (exp.Camino.Contains(n.Id) && !esActual) color = Color.Lerp(color, Colores.Fondo, 0.55f);
                 var borde = esActual ? Colores.Texto : puede ? Colores.Acento : Colores.Borde;
                 lienzo.Caja(p.x - s / 2, p.y - s / 2, s, s, color, borde, esActual || puede ? 4 : 1, puede ? () => Elegir(n) : null);
-                // shortcut: sin iconos en Unity todavía; la inicial del tipo y su color (ver Leyenda).
-                lienzo.Texto(p.x - s / 2, p.y - s / 2, s, s, tipo.Nombre.T(idioma).Substring(0, 1), s * 0.5f, Colores.Texto, true, TextAnchor.MiddleCenter);
+                lienzo.Icono(p.x - s / 2, p.y - s / 2, s, "ui/" + tipo.Id, Colores.Texto, null, 0.6f);
             }
         }
 
@@ -247,7 +252,7 @@ namespace Juego
             Dialogo(m, derrota ? "Derrota en la expedición" : "¡De vuelta a casa!", texto, ("Volver a casa", () => AlVolver(exp)));
         }
 
-        /// <summary>Cada tipo de nodo con su color e inicial, como en el mapa.</summary>
+        /// <summary>Cada tipo de nodo con su color e icono, como en el mapa.</summary>
         void DibujarLeyenda(Medidas m)
         {
             float f = m.Letra, fila = f * 2.1f, w = Mathf.Min(m.W - m.Margen * 2, f * 28);
@@ -260,7 +265,7 @@ namespace Juego
             foreach (var tp in data.Nodos)
             {
                 lienzo.Caja(f, fy, s, s, Colores.Hex(tp.Icono.Color), Colores.Borde, 1, null, t);
-                lienzo.Texto(f, fy, s, s, tp.Nombre.T(idioma).Substring(0, 1), f * 0.8f, Colores.Texto, true, TextAnchor.MiddleCenter, t);
+                lienzo.Icono(f, fy, s, "ui/" + tp.Id, Colores.Texto, t, 0.7f);
                 lienzo.Texto(f * 1.6f + s, fy, w - s - f * 2.6f, fila, $"<b>{tp.Nombre.T(idioma)}</b>: {tp.Descripcion.T(idioma)}", f * 0.8f, Colores.Texto, false, TextAnchor.UpperLeft, t);
                 fy += fila;
             }

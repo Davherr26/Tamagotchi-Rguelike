@@ -10,6 +10,13 @@ namespace Juego
     public class PantallaCasa : MonoBehaviour
     {
         static readonly Dictionary<string, string> NOMBRE_NECESIDAD = new() { ["hambre"] = "Hambre", ["higiene"] = "Higiene", ["sueno"] = "Sueño", ["felicidad"] = "Felicidad" };
+        /// <summary>Cada cuidado (data/cuidados.json): su animación de /arte y su sonido de /sonidos/casa.</summary>
+        static readonly Dictionary<string, (string animacion, string sonido)> CUIDADO = new()
+        {
+            ["comer"] = ("comiendo", "comer"), ["banar"] = ("bañándose", "banarse"), ["dormir"] = ("durmiendo", "dormir"), ["jugar"] = ("jugando", "jugar"),
+        };
+        /// <summary>Segundos que dura la animación de un cuidado antes de volver a la del ánimo.</summary>
+        const float DURA_CUIDADO = 2.5f;
 
         /// <summary>Puestos por el menú.</summary>
         public GameData Data;
@@ -25,6 +32,9 @@ namespace Juego
         PantallaMapa mapa;
         /// <summary>Panel abierto: "mascotas", "mazo" o null.</summary>
         string panel;
+        /// <summary>Animación del último cuidado; y cuántas necesidades estaban mal en el último dibujo (para avisar si sube).</summary>
+        EstadoAnimacion animacion;
+        int malas = -1;
 
         static double Ahora => Partida.Ahora;
         static Ranuras R => Partida.Ranuras;
@@ -86,7 +96,11 @@ namespace Juego
             mapa.Data = data;
             mapa.Expedicion = exp;
             mapa.AlSalirAlMenu = AlSalirAlMenu;
-            mapa.AlVolver = e => CerrarMapa(() => R.TerminarExpedicion(e, casa, data));
+            mapa.AlVolver = e => CerrarMapa(() =>
+            {
+                if (e.Dinero > 0) Sonido.Efecto("ui/monedas");
+                R.TerminarExpedicion(e, casa, data);
+            });
             mapa.AlAbandonar = () => CerrarMapa(R.BorrarExpedicion);
         }
 
@@ -121,7 +135,7 @@ namespace Juego
             var a = d.Atributos;
             var fila = lienzo.Caja(x, y, w, h, marcada ? Colores.PanelClaro : Colores.Panel, marcada ? Colores.Acento : Colores.Borde, 2, accion, t).transform;
             float lado = h - f;
-            lienzo.Rect(f / 2, f / 2, lado, lado, Colores.Hex(d.Color), null, fila);
+            lienzo.Retrato(f / 2, f / 2, lado, lado, "mascotas", id, Colores.Hex(d.Color), fila);
             lienzo.Texto(lado + f, f * 0.4f, w - lado - f * 1.5f, f * 1.5f, d.Nombre.T(idioma) + (marcada ? "  (activa)" : ""), f, Colores.Texto, true, TextAnchor.UpperLeft, fila);
             lienzo.Texto(lado + f, f * 1.8f, w - lado - f * 1.5f, h - f * 2, $"Vida {a.VidaMaxima} · Concentración {a.Concentracion} · Velocidad {a.Velocidad} · Armadura {a.Armadura}\n" +
                 string.Join(", ", d.Pasivas.Select(p => p.Nombre.T(idioma))), f * 0.75f, Colores.TextoTenue, false, TextAnchor.UpperLeft, fila);
@@ -142,24 +156,56 @@ namespace Juego
             }
         }
 
+        void Cuidar(string accion)
+        {
+            casa.Cuidados[casa.MascotaActiva].Cuidar(data, casa.MascotaActiva, accion, Ahora);
+            if (!CUIDADO.TryGetValue(accion, out var c)) return;
+            animacion = new EstadoAnimacion { Nombre = c.animacion, Inicio = Time.time, Hasta = Time.time + DURA_CUIDADO };
+            Sonido.Efecto("casa/" + c.sonido);
+            Sonido.Efecto($"mascotas/{casa.MascotaActiva}/feliz");
+        }
+
+        /// <summary>Condiciones malas de las necesidades ahora (hambriento, enfermo...).</summary>
+        List<string> Malas(Cuidado cuidado) => Cuidado.NECESIDADES.Select(n => Cuidado.CondicionDeNecesidad(data, n, cuidado.Necesidades[n]))
+            .Where(c => c?.Tipo == "mala").Select(c => c.Id).ToList();
+
+        /// <summary>Animación de la mascota en casa sin cuidados: enfermo, triste (alguna necesidad mal o sin vida) o feliz.</summary>
+        string Animo(Cuidado cuidado)
+        {
+            var malas = Malas(cuidado);
+            return malas.Contains("enfermo") ? "enfermo" : malas.Count > 0 || cuidado.Vida <= 0 ? "triste" : "feliz";
+        }
+
         void DibujarCasa(Medidas m)
         {
             float f = m.Letra, M = m.Margen;
             var cuidado = casa.CuidadoActivo(data, Ahora);
+            Sonido.Musica("casa");
+            // Una necesidad acaba de ponerse mal: aviso.
+            int ahora = Malas(cuidado).Count;
+            if (malas >= 0 && ahora > malas)
+            {
+                Sonido.Efecto("casa/necesidad_baja");
+                Sonido.Efecto($"mascotas/{casa.MascotaActiva}/triste");
+            }
+            malas = ahora;
             var mascota = Def(casa.MascotaActiva);
             int vidaBase = mascota.Atributos.VidaMaxima;
             lienzo.Texto(M, M, m.W, f * 2, "Casa", f * 1.4f, Colores.Acento, true);
-            float wp = Lienzo.Ancho("Pausa", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - wp, M, "Pausa", f * 0.8f, () => PantallaDialogo.Pausa(gameObject, () => R.GuardarCasa(casa), AlSalirAlMenu, Dibujar), true, null, wp);
-            float wd = Lienzo.Ancho("Datos", f * 0.8f, true) + f * 1.2f;
-            lienzo.Boton(m.W - M - wp - M / 2 - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd);
-            lienzo.Texto(M, M + f * 2.2f, m.W, f * 1.5f, $"Dinero {casa.Dinero}", f, Colores.Texto);
+            var ic = ArteJuego.Iconos;
+            float wp = Lienzo.AnchoBoton("Pausa", f * 0.8f, ic["pausa"]);
+            lienzo.Boton(m.W - M - wp, M, "Pausa", f * 0.8f, () => PantallaDialogo.Pausa(gameObject, () => R.GuardarCasa(casa), AlSalirAlMenu, Dibujar), true, null, wp, false, false, ic["pausa"]);
+            float wd = Lienzo.AnchoBoton("Datos", f * 0.8f, ic["datos"]);
+            lienzo.Boton(m.W - M - wp - M / 2 - wd, M, "Datos", f * 0.8f, () => PantallaDatos.Mostrar(gameObject), true, null, wd, false, false, ic["datos"]);
+            lienzo.Icono(M, M + f * 2.1f, f * 1.3f, ic["dinero"], Colores.Acento);
+            lienzo.Texto(M + f * 1.5f, M + f * 2.2f, m.W, f * 1.5f, $"Dinero {casa.Dinero}", f, Colores.Texto);
 
             // La mascota: a la izquierda en horizontal, arriba en vertical.
             bool h = !m.Vertical;
             float lado = Mathf.Min(m.W, m.H) * (h ? 0.28f : 0.2f);
             float cx = h ? m.W * 0.27f : m.W / 2, cy = h ? m.H / 2 - f * 2 : M + f * 4 + lado / 2;
-            lienzo.Caja(cx - lado / 2, cy - lado / 2, lado, lado, Colores.Hex(mascota.Color), new Color(1, 1, 1, 0.3f), 3);
+            var img = lienzo.Retrato(cx - lado / 2, cy - lado / 2, lado, lado, "mascotas", mascota.Id, Colores.Hex(mascota.Color));
+            Animador.Poner(img, "mascotas", mascota.Id, Animo(cuidado), () => animacion);
             lienzo.Texto(cx - m.W / 2, cy + lado / 2 + M / 2, m.W, f * 1.8f, mascota.Nombre.T(idioma), f * 1.2f, Colores.Texto, true, TextAnchor.UpperCenter);
             var objetos = casa.Objetos.Count > 0 ? string.Join(", ", casa.Objetos.Select(id => data.Objetos.First(o => o.Id == id).Nombre.T(idioma))) : "ninguno";
             float anchoObjetos = h ? m.W * 0.45f : m.W - M * 2;
@@ -169,23 +215,24 @@ namespace Juego
             float colW = Mathf.Min(h ? m.W * 0.44f : m.W - M * 2, f * 26);
             float x0 = (h ? m.W * 0.72f : m.W / 2) - colW / 2;
             float y = h ? M * 2 + f * 2 : cy + lado / 2 + M + f * 4.2f;
-            void Barra(string etiqueta, double valor, double max, Color color, string nota, Color colorNota)
+            void Barra(string icono, string etiqueta, double valor, double max, Color color, string nota, Color colorNota)
             {
-                lienzo.Texto(x0, y, f * 7, f * 1.4f, etiqueta, f * 0.85f, Colores.Texto);
-                float bx = x0 + f * 6.5f, bw = colW - f * 6.5f - f * 6, bh = f * 0.7f;
+                lienzo.Icono(x0, y, f * 1.2f, icono, Colores.TextoTenue);
+                lienzo.Texto(x0 + f * 1.4f, y, f * 6.5f, f * 1.4f, etiqueta, f * 0.85f, Colores.Texto);
+                float bx = x0 + f * 7.8f, bw = colW - f * 7.8f - f * 6, bh = f * 0.7f;
                 lienzo.Rect(bx, y + f * 0.3f, bw, bh, Colores.Panel);
                 lienzo.Rect(bx, y + f * 0.3f, Mathf.Max(0, (float)(bw * valor / max)), bh, color);
                 lienzo.Texto(x0 + colW - f * 5.8f, y, f * 5.8f, f * 1.4f, nota, f * 0.8f, colorNota, false, TextAnchor.UpperRight);
                 y += f * 1.5f;
             }
-            Barra($"Vida {cuidado.Vida}/{vidaBase}", cuidado.Vida, vidaBase, cuidado.Vida > 0 ? Colores.Bien : Colores.Error, cuidado.Herido > 0 ? $"Herido {cuidado.Herido}" : "", Colores.Error);
+            Barra(ic["vida"], $"Vida {cuidado.Vida}/{vidaBase}", cuidado.Vida, vidaBase, cuidado.Vida > 0 ? Colores.Bien : Colores.Error, cuidado.Herido > 0 ? $"Herido {cuidado.Herido}" : "", Colores.Error);
             foreach (var n in Cuidado.NECESIDADES)
             {
                 double v = cuidado.Necesidades[n];
                 var cond = Cuidado.CondicionDeNecesidad(data, n, v);
                 bool mala = cond?.Tipo == "mala";
                 var nota = cond == null ? "" : cond.Nombre.T(idioma) + (cond.Probabilidad < 100 ? $" {cond.Probabilidad} %" : "");
-                Barra($"{NOMBRE_NECESIDAD[n]} {Mathf.FloorToInt((float)v)}", v, 100, mala ? Colores.Error : cond != null ? Colores.Bien : Colores.Acento, nota, mala ? Colores.Error : Colores.Bien);
+                Barra(ic[n], $"{NOMBRE_NECESIDAD[n]} {Mathf.FloorToInt((float)v)}", v, 100, mala ? Colores.Error : cond != null ? Colores.Bien : Colores.Acento, nota, mala ? Colores.Error : Colores.Bien);
             }
 
             // Cuidados, en una fila.
@@ -196,7 +243,7 @@ namespace Juego
             {
                 var a = acciones[i];
                 lienzo.Boton(x0 + (anchoBoton + M / 2) * i, y, a.Nombre.T(idioma), f * 0.85f,
-                    () => Hacer(() => casa.Cuidados[casa.MascotaActiva].Cuidar(data, casa.MascotaActiva, a.Id, Ahora)), true, null, anchoBoton);
+                    () => Hacer(() => Cuidar(a.Id)), true, null, anchoBoton, false, false, ic[a.Necesidad]);
             }
             y += f * 0.85f * 2.2f + M;
 
@@ -204,12 +251,12 @@ namespace Juego
             bool puede = casa.PuedeSalir(data, Ahora);
             foreach (var r in data.Recorridos.Where(r => r.Tipo == "ruta" && r.Mapa != null))
             {
-                lienzo.Boton(x0, y, $"Expedición: {r.Nombre.T(idioma)}", f, () => Salir(r.Id), puede, null, colW);
+                lienzo.Boton(x0, y, $"Expedición: {r.Nombre.T(idioma)}", f, () => Salir(r.Id), puede, null, colW, false, false, ic["expedicion"]);
                 y += f * 2.2f + M / 2;
             }
-            lienzo.Boton(x0, y, $"Mazo ({Casa.TotalMazo(mazo)}/{data.Balance.Mazo.Tamano})", f, () => Hacer(() => panel = "mazo"), true, null, colW);
+            lienzo.Boton(x0, y, $"Mazo ({Casa.TotalMazo(mazo)}/{data.Balance.Mazo.Tamano})", f, () => Hacer(() => panel = "mazo"), true, null, colW, false, false, ic["mazo"]);
             y += f * 2.2f + M / 2;
-            lienzo.Boton(x0, y, "Cambiar mascota", f, () => Hacer(() => panel = "mascotas"), casa.Desbloqueadas.Count > 1, null, colW);
+            lienzo.Boton(x0, y, "Cambiar mascota", f, () => Hacer(() => panel = "mascotas"), casa.Desbloqueadas.Count > 1, null, colW, false, false, ic["cambiarMascota"]);
             y += f * 2.2f + M / 2;
             var aviso = cuidado.Vida <= 0 ? "Sin vida: dale de comer para poder salir."
                 : !Casa.MazoValido(data, mazo) ? $"El mazo debe tener {data.Balance.Mazo.Tamano} cartas para salir." : "";
@@ -224,7 +271,7 @@ namespace Juego
             float y = f * 3.4f;
             foreach (var id in casa.Desbloqueadas)
             {
-                FilaMascota(t, f, y, w - f * 2, fila, f, id, id == casa.MascotaActiva, () => Hacer(() => { casa.CambiarMascota(data, id, Ahora); panel = null; }));
+                FilaMascota(t, f, y, w - f * 2, fila, f, id, id == casa.MascotaActiva, () => Hacer(() => { casa.CambiarMascota(data, id, Ahora); panel = null; animacion = default; malas = -1; }));
                 y += fila + f / 2;
             }
             lienzo.Boton(f, y + f / 2, "Cerrar", f, () => Hacer(() => panel = null), true, t);

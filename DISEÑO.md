@@ -68,9 +68,31 @@ Condición que no depende de las necesidades:
 - No hay evolución: se puede completar el juego con la mascota base.
 - El aspecto se cambia con **skins** compradas en la tienda.
 
-### Animaciones
-Cada mascota tendrá varias animaciones: Idle, Modo ataque, Ataque 1, Ataque 2, Herido, Muerto, etc.
-El estilo gráfico aún no está decidido (por ahora, gráficos provisionales). Los iconos provisionales son de Material Symbols (Google Fonts, estilo Rounded) y van empaquetados con el juego: se eligen por nombre en data/nodos.json (nodos del mapa), data/estados.json (estados) y data/iconos.json (tipos y efectos de carta, botones y barras).
+### Arte y animaciones
+El estilo gráfico aún no está decidido: por ahora todo usa imágenes provisionales. El arte se cambia **sin programar**,
+poniendo archivos en `/arte` (detalle en `/arte/LEEME.md` y en MANUAL.md):
+- Cada cosa de /data busca su imagen por nombre: `/arte/<tipo>/<id>.png` (mascotas, enemigos e invocaciones, cartas, objetos,
+  iconos, estados, fondos de cada recorrido y marcadores del mapa en `ui/`). Con `"icono": "algo.png"` en /data se usa otro archivo.
+- Tamaños, punto de apoyo y si se tiñe con el color de la interfaz: `data/arte.json`. Se dibuja al doble del tamaño en pantalla.
+- Si falta una imagen se usa el respaldo: el icono de Material Symbols (Google Fonts, estilo Rounded, empaquetado con el juego)
+  o un cuadrado de color. Los iconos de Material se siguen eligiendo por nombre en data/nodos.json, data/estados.json y data/iconos.json.
+- `npm run arte` crea los PNG provisionales que falten (los iconos, con su dibujo de Material en blanco).
+- Animaciones en cuadros sueltos: `/arte/<tipo>/<id>/<animación>_01.png`... Combate: reposo, ataque (carta de Ataque), magia
+  (carta de Magia), golpeado (recibe daño), esquiva, derrota. Casa (solo mascotas): feliz, triste (alguna necesidad mal o sin vida),
+  enfermo (higiene mal), comiendo, durmiendo, bañándose y jugando (2,5 s tras cada cuidado).
+- Velocidad y bucle en `/arte/animaciones.json`; por defecto, reposo y las de casa en bucle a 8 cps y las de combate una vez a 12 cps.
+- Sin cuadros, la imagen fija se mueve por código (rebote, sacudida, girar al caer...). Solo el perro trae un ejemplo (reposo y ataque).
+- La ilustración de las cartas aún no se dibuja dentro de la carta (llegará con el diseño de las cartas).
+
+### Sonido
+Igual que el arte, por nombre en `/sonidos` (lista completa en `/sonidos/LEEME.md`): `musica/` (menu, casa, parque, combate,
+boss, victoria, derrota), `combate/`, `ui/`, `casa/` y `mascotas/<id>/` (ataque, golpeado, feliz, triste, derrota; también enemigos).
+- WAV, OGG o MP3. Si falta un archivo no suena nada. No hay sonidos provisionales.
+- Una carta, un enemigo o un evento pueden tener `"sonido": "archivo.wav"`; cada recorrido dice su música con `"musica"`.
+- Variaciones `_01`, `_02`...: una al azar con un poco de cambio de tono. Ese azar es solo estético: no usa la semilla de la partida.
+- La música va en bucle con un fundido de 1 s al cambiar de pantalla. Del mismo efecto suenan como mucho 3 copias a la vez.
+- Configuración: volumen de música, volumen de efectos y silenciar todo (se guardan con las preferencias).
+- Reservados sin uso todavía: `golpe_critico` (no hay críticos), `comprar` (no hay tienda) y `desbloqueo`.
 
 ## Combate de cartas
 
@@ -325,8 +347,10 @@ Combates normales (y difíciles, con campeones), 25 % cada uno: **Paloma**, **Ho
 | U4 | Unity | Casa, cuidados y mazo |
 | U5 | Unity | Guardado en 3 ranuras, menú, pausa, configuración y combate reanudable |
 | U6 | Unity | Combate animado como en la web, panel de depuración y pantalla Datos |
+| U7 | Unity | Iconos de Material Symbols en todas las pantallas |
+| U8 | Unity | Sistema de arte (/arte, PNG provisionales, galería), animaciones por cuadros y sonido (/sonidos, prueba de sonido) |
 
-Desde U6 la versión de Unity hace lo mismo que la de Phaser, salvo los iconos (Unity aún usa letras y colores). La de Phaser queda congelada; lo nuevo se hace en Unity.
+Desde U7 la versión de Unity hace todo lo de la de Phaser. La de Phaser queda congelada (GitHub Pages publica la etiqueta `phaser-final`); lo nuevo se hace en Unity.
 
 ## Hitos pendientes
 - **Hito 9:** tienda, eventos, Vet, objetos y rareza.

@@ -54,6 +54,8 @@ namespace Juego
         float cartaW, cartaH, baseY, manoArriba, anchoVistas;
         Rect rectMazo;
         readonly Dictionary<string, Rect> criaturas = new();
+        /// <summary>Animación pedida para cada criatura (por su id en el combate); sin entrada, reposo.</summary>
+        readonly Dictionary<string, EstadoAnimacion> animando = new();
 
         /// <summary>Una carta de la mano: su pose base (que se anima), el balanceo y la sacudida van aparte.</summary>
         class Vista
@@ -114,6 +116,7 @@ namespace Juego
 
         void Empezar()
         {
+            animando.Clear();
             OpcionesCombate opts;
             if (Expedicion != null)
             {
@@ -142,6 +145,7 @@ namespace Juego
         /// <summary>Sigue el combate guardado de la expedición con su azar.</summary>
         void Reanudar()
         {
+            animando.Clear();
             combate = Combate.Restaurar(data, Expedicion.CombateEnCurso, Expedicion.RngCombate);
             semilla = $"Semilla de la expedición: {Expedicion.Semilla}";
             if (Expedicion.GuinoMostrado) return;
@@ -191,6 +195,7 @@ namespace Juego
                 case "rechazar":
                     Recolocar("volver");
                     if (a.Indice is int r && r < vistas.Count) vistas[r].Sacudida = Time.time;
+                    Sonido.Efecto("ui/error");
                     Avisar(a.Motivo);
                     break;
                 case "panel": panel = a.Id; Dibujar(); break;
@@ -200,6 +205,7 @@ namespace Juego
 
         void Seleccionar(int? i)
         {
+            if (i != null && i != seleccion) Sonido.Efecto("combate/seleccionar_carta");
             seleccion = i;
             Recolocar("seleccionar");
             Dibujar();
@@ -224,6 +230,7 @@ namespace Juego
                 return;
             }
             Registrar(eventos);
+            AlJugar(combate.Mascota.Id, carta);
             var v = vistas[i];
             vistas.RemoveAt(i);
             seleccion = hover = null;
@@ -332,6 +339,8 @@ namespace Juego
                 var origen = criaturas.TryGetValue(carta.Id, out var r) ? r.center : new Vector2(m.W / 2, m.Margen);
                 var destino = new Vector2(m.W / 2, Mathf.Max(cartaH * ce.Escala / 2 + m.Margen, manoArriba * 0.5f));
                 cartaEnemiga = CrearCartaSuelta(carta.Carta, carta.Tipo == "cartaPerdida" ? carta.Estado : null);
+                if (carta.Tipo == "carta") AlJugar(carta.Id, data.Carta(carta.Carta));
+                else Sonido.Efecto("combate/carta_bloqueada");
                 var g = cartaEnemiga.GetComponent<CanvasGroup>();
                 yield return Animar(cartaEnemiga, g, origen, destino, 0, 0, 0.3f, ce.Escala, 0, 1, Duracion(ce.Entrar), "Back.easeOut");
                 Flotar(efectos);
@@ -363,6 +372,7 @@ namespace Juego
         /// <summary>Números y estados que suben y se desvanecen sobre cada criatura afectada.</summary>
         void Flotar(List<Evento> eventos)
         {
+            Reaccionar(eventos);
             float dur = Duracion(anim.CartaEnemiga.Numeros);
             if (dur == 0) return;
             float f = m.Letra;
@@ -392,6 +402,55 @@ namespace Juego
                 borde.effectDistance = new Vector2(2, -2);
                 StartCoroutine(Subir(txt, dur, f * 2));
             }
+        }
+
+        // ---------- Animaciones de las criaturas y sonidos ----------
+
+        static string TipoArte(Combatiente c) => c.Bando == "mascota" && c.Invocador == null ? "mascotas" : "enemigos";
+
+        void Animar(string id, string nombre) => animando[id] = new EstadoAnimacion { Nombre = nombre, Inicio = Time.time };
+
+        /// <summary>Sonido de la especie de una criatura (/sonidos/mascotas/Id/), o el propio de su enemigo para "ataque".</summary>
+        void SonidoEspecie(string id, string nombre)
+        {
+            if (combate.Combatiente(id) is not Combatiente c) return;
+            var propio = nombre == "ataque" && c.Bando != "mascota" && c.Invocador == null ? data.Enemigos.FirstOrDefault(e => e.Id == c.DefId)?.Sonido : null;
+            Sonido.Efecto($"mascotas/{c.DefId}/{propio ?? nombre}");
+        }
+
+        /// <summary>Una criatura juega una carta: anima "ataque" o "magia" y suena la carta (la suya propia de /data o la de su tipo).</summary>
+        void AlJugar(string id, Carta carta)
+        {
+            Animar(id, carta.Tipo == "magia" ? "magia" : "ataque");
+            Sonido.Efecto(carta.Sonido == null ? null : "combate/" + carta.Sonido, carta.Tipo == "magia" ? "combate/jugar_magia" : "combate/jugar_ataque");
+            SonidoEspecie(id, "ataque");
+        }
+
+        /// <summary>Animaciones y sonidos de lo que acaba de pasar (las cartas jugadas, aparte, en AlJugar).</summary>
+        void Reaccionar(List<Evento> eventos)
+        {
+            foreach (var e in eventos)
+                switch (e.Tipo)
+                {
+                    case "dano":
+                        Animar(e.Objetivo, "golpeado");
+                        Sonido.Efecto(e.Estado != null ? "combate/estado_dano" : "combate/golpe");
+                        SonidoEspecie(e.Objetivo, "golpeado");
+                        break;
+                    case "esquiva": Animar(e.Id, "esquiva"); Sonido.Efecto("combate/esquiva"); break;
+                    case "armadura": Sonido.Efecto("combate/armadura"); break;
+                    case "curar": Sonido.Efecto("combate/curacion"); break;
+                    case "estado" when e.Cantidad > 0: Sonido.Efecto("combate/aplicar_estado"); break;
+                    case "cartaPerdida": Sonido.Efecto("combate/carta_bloqueada"); break;
+                    case "muerte":
+                        Animar(e.Id, "derrota");
+                        if (combate.Combatiente(e.Id)?.Bando != "mascota") Sonido.Efecto("combate/derrota_enemigo");
+                        SonidoEspecie(e.Id, "derrota");
+                        break;
+                    case "turno": Sonido.Efecto(e.Id == combate.Mascota.Id ? "combate/turno_jugador" : "combate/turno_enemigo"); break;
+                    case "robo" when e.Cartas.Count > 0: Sonido.Efecto("combate/robar_carta"); break;
+                    case "fin": Sonido.Musica(e.Resultado); break; // "victoria" o "derrota"
+                }
         }
 
         static IEnumerator Subir(Text txt, float dur, float distancia)
@@ -573,10 +632,21 @@ namespace Juego
             lienzoCartas.Texto(w - pad - fs * 1.5f, pad, fs * 1.5f, fs * 1.4f, coste.ToString(), fs * 1.1f, jugable ? Colores.Acento : Colores.TextoTenue, true, TextAnchor.UpperRight, t);
             var nombre = lienzoCartas.Texto(pad, pad, w - pad * 2 - fs * 1.6f, fs * 2.6f, carta.Nombre.T(idioma), fs, tinta, true, TextAnchor.UpperLeft, t);
             float cy = pad + Mathf.Min(fs * 2.6f, nombre.preferredHeight) + 2;
-            lienzoCartas.Texto(pad, cy, w - pad * 2, fs * 1.1f, carta.Tipo == "ataque" ? "Ataque · fin de turno" : "Magia", fs * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            lienzoCartas.Icono(pad, cy, fs * 0.9f, "iconos/" + carta.Tipo, Colores.TextoTenue, t);
+            lienzoCartas.Texto(pad + fs, cy, w - pad * 2 - fs, fs * 1.1f, carta.Tipo == "ataque" ? "Ataque · fin de turno" : "Magia", fs * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
             cy += fs * 1.1f;
-            var efectos = string.Join("\n", carta.Efectos.Select(e => Textos.Efecto(e, data, idioma)));
-            lienzoCartas.Texto(pad, cy, w - pad * 2, h - cy - pad, efectos, fs * 0.78f, tinta, false, TextAnchor.UpperLeft, t);
+            // Cada efecto en su fila, con su icono (aplicarEstado usa el del estado).
+            float anchoIcono = fs * 1.05f, anchoTexto = w - pad * 2 - anchoIcono;
+            foreach (var e in carta.Efectos)
+            {
+                if (cy >= h - pad) break;
+                var texto = Textos.Efecto(e, data, idioma);
+                float alto = Mathf.Min(Lienzo.Alto(texto, fs * 0.78f, anchoTexto), h - pad - cy);
+                var icono = e.Tipo == "aplicarEstado" ? "estados/" + e.Estado : data.Iconos.Efectos.ContainsKey(e.Tipo) ? "iconos/" + e.Tipo : null;
+                if (icono != null) lienzoCartas.Icono(pad, cy, fs * 0.95f, icono, tinta, t);
+                lienzoCartas.Texto(pad + anchoIcono, cy, anchoTexto, alto, texto, fs * 0.78f, tinta, false, TextAnchor.UpperLeft, t);
+                cy += alto + fs * 0.15f;
+            }
         }
 
         /// <summary>Carta del enemigo, fuera de la mano. Con `perdida`, un aviso de por qué no tuvo efecto.</summary>
@@ -729,6 +799,7 @@ namespace Juego
             lienzoArriba.Limpiar();
             lienzoCartas.Raiz.GetComponent<CanvasScaler>().scaleFactor = Lienzo.Escala;
             lienzo.Rect(0, 0, m.W, m.H, Colores.Fondo, TocarVacio);
+            if (Expedicion != null && lienzo.Fondo(0, 0, m.W, m.H, Expedicion.Ruta) is RawImage fondo) fondo.color = new Color(1, 1, 1, 0.35f);
             if (combate == null) { BorrarVistas(); DibujarEleccion(); return; }
             DibujarCombate();
         }
@@ -762,21 +833,23 @@ namespace Juego
         void DibujarCombate()
         {
             float f = m.Letra, M = m.Margen;
+            if (combate.Resultado == null) Sonido.Musica(Expedicion?.Actual is Nodo n && (n.Tipo == "jefe" || n.Tipo == "miniboss") ? "boss" : "combate");
 
             // Barra superior: ronda, botones (de derecha a izquierda) y orden de turnos.
             lienzo.Texto(M, M, m.W / 2, f * 1.8f, $"Ronda {combate.Ronda}", f * 1.2f, Colores.Acento, true);
             float bx = m.W - M;
-            void Arriba(string texto, Action accion)
+            var ic = ArteJuego.Iconos;
+            void Arriba(string texto, Action accion, string icono = null)
             {
-                float w = Lienzo.Ancho(texto, f * 0.8f, true) + f * 1.2f;
+                float w = Lienzo.AnchoBoton(texto, f * 0.8f, icono);
                 bx -= w;
-                lienzo.Boton(bx, M, texto, f * 0.8f, accion, true, null, w, texto == "Depuración" && depuracion);
+                lienzo.Boton(bx, M, texto, f * 0.8f, accion, true, null, w, texto == "Depuración" && depuracion, false, icono);
                 bx -= M / 2;
             }
             if (Expedicion == null) Arriba("Otro combate", () => { combate = null; Dibujar(); });
-            else Arriba("Pausa", () => PantallaDialogo.Pausa(gameObject, null, AlSalirAlMenu, Dibujar));
-            Arriba("Depuración", () => { depuracion = !depuracion; Dibujar(); });
-            Arriba("Datos", () => PantallaDatos.Mostrar(gameObject));
+            else Arriba("Pausa", () => PantallaDialogo.Pausa(gameObject, null, AlSalirAlMenu, Dibujar), ic["pausa"]);
+            Arriba("Depuración", () => { depuracion = !depuracion; Dibujar(); }, ic["depuracion"]);
+            Arriba("Datos", () => PantallaDatos.Mostrar(gameObject), ic["datos"]);
             var turnos = string.Join(" → ", combate.Orden.Select((id, i) => i == combate.Turno ? $"[{Textos.Nombre(combate, data, id, idioma)}]" : Textos.Nombre(combate, data, id, idioma)));
             lienzo.Texto(M, M + f * 2.2f, m.W - M * 2, f * 1.4f, "Turnos: " + turnos, f * 0.8f, Colores.TextoTenue);
             float arriba = M + f * 3.8f;
@@ -837,7 +910,8 @@ namespace Juego
         {
             if (lista.Count == 0) return;
             float M = m.Margen, n = lista.Count;
-            float w = Mathf.Min(m.Letra * 11, (x1 - x0 - M * (n + 1)) / n);
+            // En horizontal, más anchas: si son bajas, la imagen va al lado de los textos.
+            float w = Mathf.Min(m.Letra * (m.Vertical ? 11 : 17), (x1 - x0 - M * (n + 1)) / n);
             float x = (x0 + x1) / 2 - (w * n + M * (n - 1)) / 2;
             foreach (var c in lista)
             {
@@ -858,29 +932,52 @@ namespace Juego
             var (_, color, _) = Textos.Def(data, c);
 
             // Lo de abajo tiene alto fijo; el cuadro de color usa lo que sobra.
-            var estados = c.Estados.Select(kv => $"{NombreEstado(kv.Key)} {kv.Value}")
-                .Concat(c.Inmunidades.Select(kv => $"inmune a {NombreEstado(kv.Key)} ({kv.Value})")).ToList();
-            float altoEstados = estados.Count > 0 ? f * 0.75f * 1.2f * Mathf.Min(4, estados.Count) : 0;
+            // Estados: su icono y su número; las inmunidades, apagadas y sin número (el detalle, al tocar la criatura).
+            var estados = c.Estados.Select(kv => ("estados/" + kv.Key, Colores.Estado(data.Estado(kv.Key).Tipo), kv.Value))
+                .Concat(c.Inmunidades.Select(kv => ("estados/" + kv.Key, Colores.TextoTenue, 0))).ToList();
+            float celda = f * 2.3f;
+            int porFila = Mathf.Max(1, Mathf.FloorToInt((w - pad * 2) / celda));
+            float altoEstados = (estados.Count + porFila - 1) / porFila * f * 1.4f;
             float altoTextos = f * 1.4f + (f * 0.6f + f * 0.9f) * 2 + f * 0.9f + altoEstados;
-            float lado = Mathf.Max(f, Mathf.Min(w - pad * 2, h - pad * 3 - altoTextos));
-            lienzo.Rect((w - lado) / 2, pad, lado, lado, c.Salud > 0 ? Colores.Hex(color) : Colores.Borde, null, t).GetComponent<Image>().raycastTarget = false;
-            float cy = pad * 2 + lado;
-            lienzo.Texto(pad, cy, w - pad * 2, f * 1.4f, Textos.Nombre(combate, data, c.Id, idioma), f, Colores.Texto, true, TextAnchor.UpperCenter, t);
+            float lado = Mathf.Max(f, Mathf.Min(w - pad * 2, f * 10, h - pad * 3 - altoTextos));
+            // Poco alto (pantallas bajas): la imagen a la izquierda, del alto de la caja, y los textos a su lado.
+            bool alLado = lado < f * 4 && w > f * 12;
+            float px = pad, tw = w - pad * 2;
+            if (alLado)
+            {
+                lado = Mathf.Min(h - pad * 2, w * 0.4f);
+                px = pad * 2 + lado;
+                tw = w - px - pad;
+                porFila = Mathf.Max(1, Mathf.FloorToInt(tw / celda));
+            }
+            // Su imagen de /arte (o un cuadrado de su color), animada. Los que cayeron antes de abrir la pantalla, ya caídos.
+            if (c.Salud <= 0 && animando.GetValueOrDefault(c.Id).Nombre != "derrota") animando[c.Id] = new EstadoAnimacion { Nombre = "derrota", Inicio = -100 };
+            string id = c.Id;
+            var img = lienzo.Retrato(alLado ? pad : (w - lado) / 2, alLado ? (h - lado) / 2 : pad, lado, lado, TipoArte(c), c.DefId, c.Salud > 0 ? Colores.Hex(color) : Colores.Borde, t);
+            Animador.Poner(img, TipoArte(c), c.DefId, "reposo", () => animando.GetValueOrDefault(id));
+            float cy = alLado ? pad : pad * 2 + lado;
+            lienzo.Texto(px, cy, tw, f * 1.4f, Textos.Nombre(combate, data, c.Id, idioma), f, Colores.Texto, true, TextAnchor.UpperCenter, t);
             cy += f * 1.4f;
-            cy = Barra(t, pad, cy, w - pad * 2, f, c.Salud, c.VidaMaxima, Colores.Vida, $"Vida {c.Salud}/{c.VidaMaxima}");
-            cy = Barra(t, pad, cy, w - pad * 2, f, c.Concentracion, c.ConcentracionMax, Colores.Concentracion, $"Concentración {c.Concentracion}/{c.ConcentracionMax}");
+            cy = Barra(t, px, cy, tw, f, c.Salud, c.VidaMaxima, Colores.Vida, $"Vida {c.Salud}/{c.VidaMaxima}", "iconos/vida", Colores.Hex("#8fd99a"));
+            cy = Barra(t, px, cy, tw, f, c.Concentracion, c.ConcentracionMax, Colores.Concentracion, $"Concentración {c.Concentracion}/{c.ConcentracionMax}", "iconos/concentracion", Colores.Hex("#8fb0f5"));
             int armadura = c.ArmaduraBase + c.Armadura;
-            lienzo.Texto(pad, cy, w - pad * 2, f * 0.9f, armadura > 0 ? $"Armadura {armadura}" : "", f * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
+            lienzo.Texto(px, cy, tw, f * 0.9f, armadura > 0 ? $"Armadura {armadura}" : "", f * 0.7f, Colores.TextoTenue, false, TextAnchor.UpperLeft, t);
             cy += f * 0.9f;
-            if (estados.Count > 0)
-                lienzo.Texto(pad, cy, w - pad * 2, altoEstados, string.Join(", ", estados), f * 0.7f, Colores.Acento, false, TextAnchor.UpperLeft, t);
+            for (int i = 0; i < estados.Count; i++)
+            {
+                var (icono, tinta, n) = estados[i];
+                float ex = px + i % porFila * celda, ey = cy + i / porFila * f * 1.4f;
+                lienzo.Icono(ex, ey, f * 1.2f, icono, tinta, t);
+                if (n != 0) lienzo.Texto(ex + f * 1.2f, ey, celda - f * 1.2f, f * 1.2f, n.ToString(), f * 0.65f, tinta, true, TextAnchor.MiddleLeft, t);
+            }
             if (c.Salud <= 0) lienzo.Texto(0, 0, w, h, "Fuera de combate", f, Colores.Error, true, TextAnchor.MiddleCenter, t);
         }
 
         string NombreEstado(string id) => data.Estado(id).Nombre.T(idioma);
 
-        float Barra(Transform padre, float x, float y, float w, float f, int valor, int max, Color color, string texto)
+        float Barra(Transform padre, float x, float y, float w, float f, int valor, int max, Color color, string texto, string icono, Color colorIcono)
         {
+            lienzo.Icono(x, y + f * 0.55f, f * 0.95f, icono, colorIcono, padre);
             float alto = f * 0.6f;
             lienzo.Rect(x, y, w, alto, Colores.Barra, null, padre).GetComponent<Image>().raycastTarget = false;
             if (max > 0 && valor > 0) lienzo.Rect(x, y, w * Mathf.Min(1, (float)valor / max), alto, color, null, padre).GetComponent<Image>().raycastTarget = false;
@@ -899,14 +996,19 @@ namespace Juego
         void DibujarBotones(float y)
         {
             float s = m.Letra * 0.9f, x = m.Margen;
-            x += lienzo.Boton(x, y, "Ordenar", s, Ordenar) + m.Margen / 2;
-            lienzo.Boton(x, y, "Cambiar mano", s, CambiarMano, Interaccion.MotivoCambioMano(combate) == null);
-            string mazo = $"Mazo {combate.Mazo.Robo.Count}";
-            float wMazo = Lienzo.Ancho(mazo, s, true) + s * 1.4f;
+            var ic = ArteJuego.Iconos;
+            string ordenar = "Ordenar", cambiar = "Cambiar mano", mazo = $"Mazo {combate.Mazo.Robo.Count}";
+            float Total() => Lienzo.AnchoBoton(ordenar, s, ic["ordenar"]) + Lienzo.AnchoBoton(cambiar, s, ic["cambiarMano"])
+                + Lienzo.AnchoBoton("Terminar turno", s, ic["terminarTurno"]) + Lienzo.AnchoBoton(mazo, s, ic["mazo"]) + m.Margen * 1.5f;
+            // En pantallas estrechas no caben los cuatro con texto: esos tres se quedan con su icono.
+            if (Total() > m.W - m.Margen * 2) (ordenar, cambiar, mazo) = ("", "", combate.Mazo.Robo.Count.ToString());
+            x += lienzo.Boton(x, y, ordenar, s, Ordenar, true, null, null, false, false, ic["ordenar"]) + m.Margen / 2;
+            lienzo.Boton(x, y, cambiar, s, CambiarMano, Interaccion.MotivoCambioMano(combate) == null, null, null, false, false, ic["cambiarMano"]);
+            float wMazo = Lienzo.AnchoBoton(mazo, s, ic["mazo"]);
             rectMazo = new Rect(m.W - m.Margen - wMazo, y, wMazo, s * 2.2f);
-            lienzo.Boton(rectMazo.x, y, mazo, s, () => { if (!ocupado) { panel = "mazo"; Dibujar(); } });
-            float wFin = Lienzo.Ancho("Terminar turno", s, true) + s * 1.4f;
-            lienzo.Boton(rectMazo.x - m.Margen / 2 - wFin, y, "Terminar turno", s, TerminarTurno, combate.Resultado == null && combate.Actor == combate.Mascota);
+            lienzo.Boton(rectMazo.x, y, mazo, s, () => { if (!ocupado) { panel = "mazo"; Dibujar(); } }, true, null, wMazo, false, false, ic["mazo"]);
+            float wFin = Lienzo.AnchoBoton("Terminar turno", s, ic["terminarTurno"]);
+            lienzo.Boton(rectMazo.x - m.Margen / 2 - wFin, y, "Terminar turno", s, TerminarTurno, combate.Resultado == null && combate.Actor == combate.Mascota, null, wFin, false, false, ic["terminarTurno"]);
         }
 
         /// <summary>Descripción completa de la carta seleccionada, encima de ella.</summary>
@@ -951,6 +1053,8 @@ namespace Juego
             lienzoArriba.Texto(x + M / 2, y, w - M, s * 1.4f, semilla, s, Colores.Acento);
             y += s * 1.4f + M / 2;
             var botones = new List<(string, Action)> { ("Mano 5", () => ManoDePrueba(5)), ("Mano 10", () => ManoDePrueba(10)), ("Mano 20", () => ManoDePrueba(20)) };
+            botones.Add(("Galería", () => PantallaGaleria.Mostrar(gameObject, "arte")));
+            botones.Add(("Sonidos", () => PantallaGaleria.Mostrar(gameObject, "sonidos")));
             // En una expedición el combate es el del mapa: no se cambia ni se reinicia.
             if (Expedicion == null)
             {
